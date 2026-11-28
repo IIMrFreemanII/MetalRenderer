@@ -181,7 +181,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MetalRendererTests",
-            dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural", "MetalRenderer", "Editors", "Game"],
+            dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural", "MetalRenderer", "Editors", "Game", "NeuralPhysics"],
             path: "Tests/MetalRendererTests",
             exclude: ["Plants/Fixtures"]
         )

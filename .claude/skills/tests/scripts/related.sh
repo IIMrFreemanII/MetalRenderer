@@ -132,6 +132,7 @@ by_folder() {
     Sources/Materials/Painter/*.swift|Sources/MetalRenderer/Painter/*.swift) add PainterTests ;;
     Sources/Materials/MaterialGraph/*.swift|Sources/MetalRenderer/MaterialGraph/*.swift) add MaterialGraphTests MaterialEngineTests MaterialEditorTests MaterialDisplacementTests ;;
     Sources/Physics/Cars/*.swift|Sources/MetalRenderer/Cars/*.swift|Sources/Game/Cars/*.swift) add CarTests CarDamageTests CarContactTests PhysicsThreadsTests ;;
+    Sources/NeuralPhysics/*.swift|Sources/NeuralPhysicsTrainer/*.swift) add PileSceneTests DatasetTests PhysicsStepperTests ;;
     Sources/Physics/*.swift) add PhysicsTests PhysicsStepperTests PhysicsThreadsTests RagdollTests HairTests SoftBodyTests MuscleTests FluidTests DestructionTests ;;
     Sources/Characters/*.swift) add CharacterBaseTests CrowdTests CharacterEditorTests ;;
     Sources/Buildings/*.swift) add BuildingTests CityTests BuildingPlanTests BuildingEditorTests WalkerTests ;;
