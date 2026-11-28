@@ -20,4 +20,5 @@ if [[ ${1:-} == test ]]; then
   exec swift test "${flags[@]}" "$@"
 fi
 swift build "${flags[@]}" "$@" >&2
+"$repo/Tools/mlx-metallib.sh" "$repo/.build-dev" debug
 echo "$repo/.build-dev/debug/MetalRenderer"

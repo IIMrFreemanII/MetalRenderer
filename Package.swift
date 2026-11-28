@@ -25,7 +25,12 @@ let package = Package(
     // Metal 4 is the only API (macOS 26, an M3 or later for its ray tracing).
     platforms: [.macOS("26.0")],
     products: [
-        .executable(name: "MetalRenderer", targets: ["MetalRendererApp"])
+        .executable(name: "MetalRenderer", targets: ["MetalRendererApp"]),
+        .executable(name: "NeuralPhysicsTrainer", targets: ["NeuralPhysicsTrainer"])
+    ],
+    dependencies: [
+        // MLX: the learned rigid-body surrogate's networks and their training (the same pin as the locomotion trainer).
+        .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.33.0")
     ],
     targets: [
         // Atomic operations for the CPU physics' worker pool (Physics/PhysicsThreads.swift).
@@ -148,6 +153,25 @@ let package = Package(
             name: "Game",
             dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural", "MetalRenderer"],
             path: "Sources/Game",
+            swiftSettings: engineSettings
+        ),
+        // The learned rigid-body surrogate: its features, networks and runtime stepper. It reaches the solver only
+        // through Physics' RigidBodyStepper.
+        .target(
+            name: "NeuralPhysics",
+            dependencies: ["EngineCore", "Physics",
+                           .product(name: "MLX", package: "mlx-swift"), .product(name: "MLXNN", package: "mlx-swift")],
+            path: "Sources/NeuralPhysics",
+            swiftSettings: engineSettings
+        ),
+        // The surrogate's trainer: data generation, training, evaluation and export (Tools/mlx-metallib.sh builds the
+        // Metal library MLX needs next to its binary).
+        .executableTarget(
+            name: "NeuralPhysicsTrainer",
+            dependencies: ["NeuralPhysics", "EngineCore", "Physics",
+                           .product(name: "MLX", package: "mlx-swift"), .product(name: "MLXNN", package: "mlx-swift"),
+                           .product(name: "MLXOptimizers", package: "mlx-swift")],
+            path: "Sources/NeuralPhysicsTrainer",
             swiftSettings: engineSettings
         ),
         .executableTarget(

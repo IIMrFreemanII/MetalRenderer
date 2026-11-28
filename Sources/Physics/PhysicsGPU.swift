@@ -518,6 +518,7 @@ package final class PhysicsGPU {
     /// `steps` steps, in order, into a serial pass, with slot `slot`'s grab.
     package func encodeSteps(_ enc: ComputePass, pipelines: Pipelines, steps: Int, slot: Int = 0) {
         guard !empty, steps > 0 else { return }
+        precondition(world.stepper == nil, "Only the CPU steps a world with a stepper (PhysicsStepper.swift)")
         enc.useResources(sdfResources, usage: .read)
         enc.setBuffer(params, offset: 0, index: 0)
         // Liquids alone (no bodies, no particles): only their groups (the bodies' stages have nothing to dispatch).

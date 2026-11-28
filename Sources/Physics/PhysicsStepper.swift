@@ -1,0 +1,60 @@
+import EngineCore
+import simd
+
+/// What moves the bodies through a step in place of the solver's substeps: a learned surrogate (NeuralPhysics'
+/// stepper), or the solver itself (`SolverStepper`, the check that the hook changes nothing). The physics module knows
+/// no network: a stepper is all it sees.
+///
+/// The CPU step (PhysicsCPU.swift) runs as ever up to the substeps: the step's commands (shots, blasts: they change
+/// the bodies' velocities, which a stepper then reads), the broad phase, waking, `listMoving` and the step's narrow
+/// phase. Then `step` runs instead of the colouring and the substeps, and the step ends as ever: `settle` (who sleeps),
+/// then the step's count. Only the CPU steps a world with a stepper; the GPU (PhysicsGPU) refuses one.
+package protocol RigidBodyStepper: AnyObject {
+    /// One step (`PhysicsWorld.stepLength`) of every body in `world.movingBodies` that moves (`PhysicsWorld.moves`, and
+    /// the held one, `world.grab`, woken): reads the bodies, this step's pairs and contacts (`pairs`, `pairCounts`,
+    /// `contacts`), the grab and gravity (`p.gravity`); writes those bodies' `position`, `rotation`, `velocity`,
+    /// `angular`, and their `prevPosition` / `prevRotation` as the solver leaves them (the pose at the step's last
+    /// substep's start; `prevPosition.w` is the body's still time, which only `settle` and waking change). It runs
+    /// inside `PhysicsPool.shared.run`, so it may use the pool's `parallel`.
+    func step(_ world: PhysicsWorld, _ p: GPUPhysicsParams)
+    /// The world went back to its start (`PhysicsWorld.reset`): forget whatever was kept from the steps (a history of
+    /// velocities), so that a replay gives the same steps.
+    func reset(_ world: PhysicsWorld)
+}
+
+/// The solver's substeps as a stepper: a world with it steps exactly as one without (StepperTests checks the bits).
+package final class SolverStepper: RigidBodyStepper {
+    package init() {}
+    package func step(_ world: PhysicsWorld, _ p: GPUPhysicsParams) { world.solveSubsteps(p) }
+    package func reset(_ world: PhysicsWorld) {}
+}
+
+extension PhysicsWorld {
+    /// What a stepper can't step: the systems the solver's substeps move along with the bodies (their particles,
+    /// cloth, soft bodies, joints, hair...), each by name; empty if a stepper may take the world. `use(_:)` refuses
+    /// a stepper otherwise.
+    package var stepperBlockers: [String] {
+        var out: [String] = []
+        if !particles.isEmpty { out.append("particles") }
+        if !cloths.isEmpty || !unsortedConstraints.isEmpty { out.append("cloth") }
+        if !joints.isEmpty || !ragdolls.isEmpty { out.append("joints") }
+        if !unsortedTets.isEmpty || !softVertices.isEmpty { out.append("soft bodies") }
+        if !hairVertices.isEmpty { out.append("hair") }
+        if !muscles.isEmpty || !pins.isEmpty || !skinAttachments.isEmpty { out.append("flesh") }
+        if kinematicRows > 0 { out.append("kinematic bodies") }
+        if fractures { out.append("fractured objects") }
+        if hasCars { out.append("cars") }
+        if fluid != nil { out.append("liquids") }
+        return out
+    }
+
+    /// Steps the bodies with `stepper` from now on (nil: the solver again). Fails, saying why, for a world a stepper
+    /// can't take (`stepperBlockers`).
+    package func use(_ stepper: RigidBodyStepper?) {
+        if stepper != nil {
+            let blockers = stepperBlockers
+            precondition(blockers.isEmpty, "A stepper can't step a world with \(blockers.joined(separator: ", "))")
+        }
+        self.stepper = stepper
+    }
+}

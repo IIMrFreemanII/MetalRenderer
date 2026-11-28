@@ -14,4 +14,5 @@ if [[ ${1:-} == test ]]; then
   shift
   exec swift test -c release --package-path "$repo" "$@"
 fi
-exec swift build -c release --package-path "$repo" "$@"
+swift build -c release --package-path "$repo" "$@"
+"$repo/Tools/mlx-metallib.sh" "$repo/.build" release

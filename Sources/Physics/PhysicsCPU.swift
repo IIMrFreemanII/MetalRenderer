@@ -30,6 +30,18 @@ extension PhysicsWorld {
         listMoving()
         let start = bodies.map { SIMD8<Float>(lowHalf: $0.position, highHalf: $0.rotation) }
         narrowPhase(p, refresh: false)
+        if let stepper { stepper.step(self, p) } else { solveSubsteps(p) }   // (a learned one: PhysicsStepper.swift)
+        if hasCars { endCarStep() }
+        settle(p, start)
+        stepHair(start)
+        if fractures { endFractureStep() }     // what broke, what came free, what faded
+        if fractures && hasCars { carsGiveWay() }   // a car through what gave way (Physics+Cars.swift)
+        stepIndex += 1
+    }
+
+    /// The solver: the step's pairs coloured, then `substeps` substeps of everything the world has (the bodies'
+    /// contacts and joints, the particles, cloth, soft bodies, flesh and cars). `SolverStepper` runs it as a stepper.
+    package func solveSubsteps(_ p: GPUPhysicsParams) {
         colourPairs()
         for sub in 0..<substeps {
             // The contacts again where the substeps have taken the bodies: found once a step, a turning body's
@@ -54,12 +66,6 @@ extension PhysicsWorld {
             solvePositions(p)
             solveVelocities(p)
         }
-        if hasCars { endCarStep() }
-        settle(p, start)
-        stepHair(start)
-        if fractures { endFractureStep() }     // what broke, what came free, what faded
-        if fractures && hasCars { carsGiveWay() }   // a car through what gave way (Physics+Cars.swift)
-        stepIndex += 1
     }
 }
 
