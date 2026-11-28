@@ -144,6 +144,8 @@ package final class PhysicsWorld {
     /// The body the mouse holds, if any (`target.w` = 1), which the substeps pull to the target; the GPU takes a copy
     /// each frame (PhysicsGPU.setGrab).
     package var grab = GPUPhysicsGrab()
+    /// What steps the bodies in place of the substeps (PhysicsStepper.swift; set with `use`): nil, the solver.
+    package internal(set) var stepper: RigidBodyStepper?
     /// The poses the bodies were last drawn with when the GPU steps them (its snapshot, a position and a rotation per
     /// body): what picking sees. Empty when the CPU steps them (then `bodies` are).
     package var drawnPoses: [SIMD4<Float>] = []
@@ -696,6 +698,7 @@ package final class PhysicsWorld {
         narrowEpoch = -1   // (its welds are back)
         resetFluids()
         stepIndex = 0
+        stepper?.reset(self)
     }
 
     /// The grid's cell: twice the largest bounding sphere a body may have in a step (its radius, its travel, the margin).
