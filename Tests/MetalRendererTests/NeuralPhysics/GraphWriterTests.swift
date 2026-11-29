@@ -58,6 +58,7 @@ final class GraphWriterTests: XCTestCase {
             XCTAssertEqual(fast.receivers, slow.receivers)
             XCTAssertEqual(fast.neighbours, slow.neighbours)
             XCTAssertEqual(fast.moving, slow.moving)
+            XCTAssertEqual(fast.radii, slow.radii)
             close(fast.nodes, slow.nodes, "nodes")
             close(fast.edges, slow.edges, "edges")
             close(fast.targets, slow.targets, "targets", accuracy: 1e-4)

@@ -253,6 +253,7 @@ package enum FeatureBuilder {
         g.nodes = [Float](repeating: 0, count: B * N)
         g.moving = [Float](repeating: 0, count: B)
         g.targets = [Float](repeating: 0, count: B * FeatureLayout.target)
+        g.radii = constants.prefix(B).map(FeatureBuilder.spinRadius)
         for i in 0..<B {
             let o = i * N, c = constants[i], q = f.rotations[i], r = FeatureBuilder.spinRadius(c)
             // (Angular velocities as their speed at the body's surface, ω r: a small body's spins are far faster

@@ -52,6 +52,24 @@ final class ContactGNNTests: XCTestCase {
         }
     }
 
+    /// The incoming lists (GraphTensors.incoming: a sum in a fixed order) give the scatter-add's output, and the
+    /// lists hold each node's edges in order, padded with the zero row.
+    func testIncomingListsSumAsTheScatterDoes() {
+        let (lists, width) = GraphTensors.incomingLists(receivers: [2, 0, 2, 1, 2], nodeCount: 4, edgeCount: 5)
+        XCTAssertEqual(width, 3)
+        XCTAssertEqual(lists, [1, 5, 5, 3, 5, 5, 0, 2, 4, 5, 5, 5])
+        Device.withDefaultDevice(.cpu) {
+            let net = ContactGNN(width: 16, rounds: 3)
+            let b = batch(graphs: 2, nodesPer: 6, edgesPer: 11, seed: 4)
+            var g = tensors(b)
+            let scattered = net(g)
+            g.incoming = GraphTensors.incomingArray(receivers: b.receivers, nodeCount: b.nodeCount, edgeCount: b.edgeCount)
+            let summed = net(g)
+            eval(scattered, summed)
+            for (x, y) in zip(scattered.asArray(Float.self), summed.asArray(Float.self)) { XCTAssertEqual(x, y, accuracy: 1e-4) }
+        }
+    }
+
     func testNoEdges() {
         Device.withDefaultDevice(.cpu) {
             let net = ContactGNN(width: 16, rounds: 2)

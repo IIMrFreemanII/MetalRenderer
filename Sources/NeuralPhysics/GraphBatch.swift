@@ -38,6 +38,9 @@ package struct GraphBatch {
     package var moving: [Float] = []
     /// [nodeCount x FeatureLayout.target]: 0 where not moving.
     package var targets: [Float] = []
+    /// [nodeCount]: each body's spin radius (`FeatureBuilder.spinRadius`: what its angular velocities and targets are
+    /// scaled by), for losses that need its spin in rad/s.
+    package var radii: [Float] = []
     /// Where each graph's nodes start (and the end): [graphs + 1].
     package var nodeStarts: [Int32] = [0]
     /// Scaled already, as the networks take it (GraphWriter with a normaliser): the edges have the extra zero row
@@ -59,6 +62,7 @@ package struct GraphBatch {
             out.neighbours += g.neighbours.map { $0 < 0 ? -1 : $0 + e }
             out.moving += g.moving
             out.targets += g.targets
+            out.radii += g.radii
             for k in 1..<g.nodeStarts.count { out.nodeStarts.append(g.nodeStarts[k] + n) }
             out.nodeCount += g.nodeCount
             out.edgeCount += g.edgeCount
@@ -78,11 +82,16 @@ package struct GraphTensors {
     package var neighbourMask: MLXArray  // [N, neighbours] float
     package var moving: MLXArray         // [N, 1] float
     package var targets: MLXArray        // [N, target]
+    package var radii: MLXArray?         // [N, 1] (GraphBatch.radii), if the batch has them
+    /// [N, Kin] int32: each node's incoming edges in the edges' order, then `edgeCount` (a zero row the GNN appends)
+    /// up to the batch's most: what the GNN sums its messages over, in an order that doesn't change (a scatter-add
+    /// on the GPU adds in whatever order its atomics land, so the same input gave other bits, and a replay drifted).
+    package var incoming: MLXArray?
     package var nodeCount: Int
     package var edgeCount: Int
 
     package init(nodes: MLXArray, edges: MLXArray, senders: MLXArray, receivers: MLXArray, neighbours: MLXArray, neighbourMask: MLXArray,
-                 moving: MLXArray, targets: MLXArray, nodeCount: Int, edgeCount: Int) {
+                 moving: MLXArray, targets: MLXArray, nodeCount: Int, edgeCount: Int, radii: MLXArray? = nil, incoming: MLXArray? = nil) {
         self.nodes = nodes
         self.edges = edges
         self.senders = senders
@@ -91,8 +100,35 @@ package struct GraphTensors {
         self.neighbourMask = neighbourMask
         self.moving = moving
         self.targets = targets
+        self.radii = radii
+        self.incoming = incoming
         self.nodeCount = nodeCount
         self.edgeCount = edgeCount
+    }
+}
+
+extension GraphTensors {
+    /// Per node its incoming edges (by `receivers`), in the edges' order, padded with `edgeCount` to the most any node
+    /// has (at least 1): [nodeCount x width] and the width.
+    package static func incomingLists(receivers: [Int32], nodeCount: Int, edgeCount: Int) -> ([Int32], Int) {
+        var counts = [Int](repeating: 0, count: nodeCount)
+        for r in receivers { counts[Int(r)] += 1 }
+        let width = max(counts.max() ?? 0, 1)
+        var lists = [Int32](repeating: Int32(edgeCount), count: nodeCount * width)
+        var fill = [Int](repeating: 0, count: nodeCount)
+        for (e, r) in receivers.enumerated() {
+            let n = Int(r)
+            lists[n * width + fill[n]] = Int32(e)
+            fill[n] += 1
+        }
+        return (lists, width)
+    }
+
+    /// `incomingLists` as an array.
+    package static func incomingArray(receivers: [Int32], nodeCount: Int, edgeCount: Int) -> MLXArray? {
+        guard nodeCount > 0 else { return nil }
+        let (lists, width) = incomingLists(receivers: receivers, nodeCount: nodeCount, edgeCount: edgeCount)
+        return MLXArray(lists, [nodeCount, width])
     }
 }
 
