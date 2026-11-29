@@ -38,6 +38,7 @@ final class PhysicsTests: XCTestCase {
         XCTAssertEqual(physicsNone, PhysicsWorld.none)
         XCTAssertEqual(physicsAsleep, PhysicsWorld.asleep)
         XCTAssertEqual(physicsDisabledBit, PhysicsWorld.disabledBit)
+        XCTAssertEqual(physicsKinematicBit, PhysicsWorld.kinematicBit)
         for (mass, flags): (Float, UInt32) in [(1, 0), (0, 0), (1, PhysicsWorld.asleep), (1, PhysicsWorld.disabledBit)] {
             var b = GPUPhysicsBody()
             b.position.w = mass

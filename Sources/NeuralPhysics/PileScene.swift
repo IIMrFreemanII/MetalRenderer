@@ -100,7 +100,7 @@ package struct PileSpec {
 
 package enum PileScene {
     /// Bump on any change to what a seed builds (the dataset's shards refuse another).
-    package static let version = 1
+    package static let version = 2   // (2: episodes keep their kicks)
     /// The steps of an episode.
     package static let episodeSteps = 600
 

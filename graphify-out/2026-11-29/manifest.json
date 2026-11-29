@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "Package.swift": {
-    "mtime": 1795906103.9785383,
-    "seen": 1795906450.0911841,
-    "ast_hash": "603e0107f3e81c667ea93d3714379624",
+    "mtime": 1795906954.5221584,
+    "seen": 1795907314.119732,
+    "ast_hash": "bff67a25015bbba1404cd98e358eae66",
     "semantic_hash": ""
   },
   "Tools/eval/columns.py": {
@@ -384,9 +384,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/tests/scripts/related.sh": {
-    "mtime": 1795906228.3416152,
-    "seen": 1795906450.0911481,
-    "ast_hash": "698e955d166e3667b1a81caee065fef4",
+    "mtime": 1795906776.7643542,
+    "seen": 1795907314.118432,
+    "ast_hash": "99452185439bdb502f508f61cb8bfb53",
     "semantic_hash": ""
   },
   ".claude/skills/tests/SKILL.md": {
@@ -6522,9 +6522,9 @@
     "semantic_hash": ""
   },
   "Sources/NeuralPhysicsTrainer/main.swift": {
-    "mtime": 1795906103.9862688,
-    "seen": 1795906450.091454,
-    "ast_hash": "f8ff15834a6482e7db9403abf021e532",
+    "mtime": 1795906988.0526993,
+    "seen": 1795907314.130352,
+    "ast_hash": "52fd873a00c7c845a46cdaebd1a35862",
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsStepper.swift": {
@@ -6561,6 +6561,54 @@
     "mtime": 1795906103.9880507,
     "seen": 1795906450.091578,
     "ast_hash": "6da557efe1ff1eed47ee8f3d7a895fa1",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysics/Dataset.swift": {
+    "mtime": 1795906954.5029852,
+    "seen": 1795907314.1303282,
+    "ast_hash": "c5ff9c9cd3ddda955f2c23ab30e8031f",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysics/Episode.swift": {
+    "mtime": 1795906924.9797027,
+    "seen": 1795907314.1303291,
+    "ast_hash": "13b6ff4136fe7acc637baaa62f46eda2",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysics/PileScene.swift": {
+    "mtime": 1795907197.9032454,
+    "seen": 1795907314.1303492,
+    "ast_hash": "9e9fa31ddf6f1808ef406985844e97fc",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysics/SafeTensors.swift": {
+    "mtime": 1795906924.981616,
+    "seen": 1795907314.1303492,
+    "ast_hash": "ed8cbfe9672b5d887673a258f670ee47",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysicsTrainer/Check.swift": {
+    "mtime": 1795906988.073601,
+    "seen": 1795907314.13035,
+    "ast_hash": "92a8132e7a54ab6d7abaca57b029aaee",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysicsTrainer/Generate.swift": {
+    "mtime": 1795906988.065048,
+    "seen": 1795907314.130351,
+    "ast_hash": "01331af066c2c26ae5c80fd7ac2bdc2c",
+    "semantic_hash": ""
+  },
+  "Tests/MetalRendererTests/NeuralPhysics/DatasetTests.swift": {
+    "mtime": 1795907020.1943002,
+    "seen": 1795907314.133398,
+    "ast_hash": "70457204928ca0dda2a49e60fe2a4a4e",
+    "semantic_hash": ""
+  },
+  "Tests/MetalRendererTests/NeuralPhysics/PileSceneTests.swift": {
+    "mtime": 1795907207.9858122,
+    "seen": 1795907314.133399,
+    "ast_hash": "ab693d55d0e6162707f212bb4c684003",
     "semantic_hash": ""
   }
 }

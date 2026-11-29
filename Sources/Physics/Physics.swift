@@ -854,6 +854,7 @@ package final class PhysicsWorld {
 @inlinable package var physicsNone: UInt32 { ~0 }
 @inlinable package var physicsAsleep: UInt32 { 1 }
 @inlinable package var physicsDisabledBit: UInt32 { 4 }
+@inlinable package var physicsKinematicBit: UInt32 { 2 }
 
 /// What a joint keeps (PhysicsWorld.addJoint): GPUPhysicsJoint.info.z.
 package enum PhysicsJointKind: UInt32 {

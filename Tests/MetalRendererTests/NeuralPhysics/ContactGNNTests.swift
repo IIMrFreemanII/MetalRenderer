@@ -1,0 +1,119 @@
+import XCTest
+import MLX
+import MLXNN
+@testable import NeuralPhysics
+
+final class ContactGNNTests: XCTestCase {
+    /// A random batch of `graphs` graphs of `nodesPer` nodes and `edgesPer` edges each.
+    private func batch(graphs: Int, nodesPer: Int, edgesPer: Int, seed: UInt64) -> GraphBatch {
+        var state = seed
+        func next() -> Float {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return Float(state >> 40) / Float(1 << 24) * 2 - 1
+        }
+        var parts: [GraphBatch] = []
+        for _ in 0..<graphs {
+            var b = GraphBatch()
+            b.nodeCount = nodesPer
+            b.edgeCount = edgesPer
+            b.nodes = (0..<nodesPer * FeatureLayout.node).map { _ in next() }
+            b.edges = (0..<edgesPer * FeatureLayout.edge).map { _ in next() }
+            for k in 0..<edgesPer {
+                b.senders.append(Int32(k % nodesPer))
+                b.receivers.append(Int32((k * 3 + 1) % nodesPer))
+            }
+            b.moving = [Float](repeating: 1, count: nodesPer)
+            b.targets = (0..<nodesPer * FeatureLayout.target).map { _ in next() }
+            b.nodeStarts = [0, Int32(nodesPer)]
+            parts.append(b)
+        }
+        return GraphBatch.concat(parts)
+    }
+
+    private func tensors(_ b: GraphBatch) -> GraphTensors {
+        let n = b.nodeCount, e = b.edgeCount
+        return GraphTensors(
+            nodes: MLXArray(b.nodes, [n, FeatureLayout.node]),
+            edges: MLXArray(b.edges + [Float](repeating: 0, count: FeatureLayout.edge), [e + 1, FeatureLayout.edge]),
+            senders: MLXArray(b.senders), receivers: MLXArray(b.receivers),
+            neighbours: MLXArray([Int32](repeating: Int32(e), count: n * FeatureLayout.neighbours),
+                                 [n, FeatureLayout.neighbours]),
+            neighbourMask: MLXArray.zeros([n, FeatureLayout.neighbours]),
+            moving: MLXArray(b.moving, [n, 1]),
+            targets: MLXArray(b.targets, [n, FeatureLayout.target]),
+            nodeCount: n, edgeCount: e)
+    }
+
+    func testOutputShape() {
+        Device.withDefaultDevice(.cpu) {
+            let net = ContactGNN(width: 16, rounds: 2)
+            let out = net(tensors(batch(graphs: 2, nodesPer: 5, edgesPer: 7, seed: 1)))
+            XCTAssertEqual(out.shape, [10, FeatureLayout.target])
+        }
+    }
+
+    func testNoEdges() {
+        Device.withDefaultDevice(.cpu) {
+            let net = ContactGNN(width: 16, rounds: 2)
+            let out = net(tensors(batch(graphs: 1, nodesPer: 4, edgesPer: 0, seed: 2)))
+            eval(out)
+            XCTAssertEqual(out.shape, [4, FeatureLayout.target])
+            XCTAssertFalse(out.asArray(Float.self).contains { !$0.isFinite })
+        }
+    }
+
+    func testPermutationEquivariance() {
+        Device.withDefaultDevice(.cpu) {
+            let net = ContactGNN(width: 16, rounds: 3)
+            let b = batch(graphs: 1, nodesPer: 6, edgesPer: 9, seed: 3)
+            // perm[old] = new
+            let perm: [Int] = [3, 0, 5, 1, 4, 2]
+            var p = b
+            for old in 0..<b.nodeCount {
+                let new = perm[old]
+                for k in 0..<FeatureLayout.node {
+                    p.nodes[new * FeatureLayout.node + k] = b.nodes[old * FeatureLayout.node + k]
+                }
+            }
+            p.senders = b.senders.map { Int32(perm[Int($0)]) }
+            p.receivers = b.receivers.map { Int32(perm[Int($0)]) }
+            let a = net(tensors(b)), c = net(tensors(p))
+            eval(a, c)
+            let av = a.asArray(Float.self), cv = c.asArray(Float.self)
+            let w = FeatureLayout.target
+            var worst: Float = 0
+            for old in 0..<b.nodeCount {
+                for k in 0..<w { worst = max(worst, abs(av[old * w + k] - cv[perm[old] * w + k])) }
+            }
+            XCTAssertLessThan(worst, 1e-4)
+        }
+    }
+
+    func testSGDStepLowersLoss() {
+        Device.withDefaultDevice(.cpu) {
+            let net = ContactGNN(width: 16, rounds: 2)
+            let g = tensors(batch(graphs: 2, nodesPer: 5, edgesPer: 7, seed: 4))
+            let loss = valueAndGrad(model: net) { (m: ContactGNN, x: MLXArray, y: MLXArray) -> MLXArray in
+                mean(square(m(g) - y))
+            }
+            let dummy = MLXArray.zeros([1])
+            let (before, grads) = loss(net, dummy, g.targets)
+            eval(before)
+            let params = net.parameters()
+            let updated = params.mapValues(grads) { (p: MLXArray, d: MLXArray?) -> MLXArray in
+                p - 0.1 * (d ?? MLXArray.zeros(like: p))
+            }
+            net.update(parameters: updated)
+            let (after, _) = loss(net, dummy, g.targets)
+            eval(after)
+            XCTAssertLessThan(after.item(Float.self), before.item(Float.self))
+        }
+    }
+
+    func testParameterCount() {
+        let net = ContactGNN()
+        let count = net.parameters().flattened().reduce(0) { $0 + $1.1.size }
+        print("ContactGNN parameters at 128 x 8:", count)
+        XCTAssertGreaterThan(count, 0)
+    }
+}
