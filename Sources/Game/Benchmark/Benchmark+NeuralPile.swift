@@ -12,7 +12,7 @@ import MetalRenderer
 extension Benchmark {
     static let neuralPileModes: [String: () -> [Config]] = [
         "neuralpile": { neuralPile(.neural) }, "neuralpilereal": { neuralPile(.solver) },
-        "neuralpilevideo": { neuralPileVideo() },
+        "neuralpilevideo": { neuralPileVideo() }, "neuralpileshowcase": { neuralPileShowcase() },
     ]
 
     /// The neural pile's video (`recording`; `.claude/skills/offscreen/scripts/video.sh -m neuralpilevideo` writes one mp4
@@ -27,6 +27,29 @@ extension Benchmark {
             var c = Config(stepper == .neural ? "network" : "solver", scale: RenderSettings.physicsScale, upscale: 3, gi: nil,
                            scene: scene) { $0.usePhysicsLook() }.frames(601).recording()
             c.startTime = -Float(60) / 60   // Benchmark.warmupFrames x fixedDt
+            return c
+        }
+    }
+
+    /// What the network steps, one recorded shot each (`video.sh -m neuralpileshowcase`, the frames kept to caption and
+    /// join them): test seeds it never saw, from the scene's camera. A drop into a bowl, a box and ramps (269), a spill
+    /// (29), a stack (259), a heightfield (149), shots and a blast (669), a far pile of 824 bodies with an arch (any
+    /// SDF: a box less a cylinder), and seed 269 again stepped by the solver, to set beside the first.
+    static func neuralPileShowcase() -> [Config] {
+        let shots: [(name: String, seed: Int, far: Bool, stepper: PhysicsSettings.Stepper, seconds: Int)] = [
+            ("1-drop", 269, false, .neural, 8), ("2-spill", 29, false, .neural, 8), ("3-stack", 259, false, .neural, 8),
+            ("4-heightfield", 149, false, .neural, 8), ("5-shots", 669, false, .neural, 10), ("6-far", 269, true, .neural, 10),
+            ("7-solver", 269, false, .solver, 8),
+        ]
+        return shots.map { s in
+            var scene = SceneSettings(kind: .neuralPile)
+            scene.physics.stepper = s.stepper
+            scene.physics.pileSeed = s.seed
+            scene.physics.pileFar = s.far
+            var c = Config(s.name, scale: RenderSettings.physicsScale, upscale: 3, gi: nil, scene: scene) { $0.usePhysicsLook() }
+                .frames(60 * s.seconds + 1).recording()
+            c.startTime = -Float(60) / 60   // (as neuralPileVideo)
+            if s.far { c.camera = Scene.camera([0, 4.6, 10.5], pitch: -0.42) }   // (back far enough for the whole pile)
             return c
         }
     }
