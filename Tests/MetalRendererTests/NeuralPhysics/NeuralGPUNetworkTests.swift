@@ -42,12 +42,15 @@ final class NeuralGPUNetworkTests: XCTestCase {
         a.withUnsafeBytes { if !$0.isEmpty { b.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
     }
 
-    private func check(seed: Int, far: Bool, steps: Int) throws {
+    /// float16: against GNNInference in float16 (`within`, the same graph) and in float32 (`within32`).
+    private func check(seed: Int, far: Bool, steps: Int, precision: NeuralGPUStepper.Precision = .float32,
+                       within: Float = 3e-5, within32: Float? = nil, wholeWithin: Float = 1e-3) throws {
         let m = try metal()
         guard FileManager.default.fileExists(atPath: NeuralModels.pileURL.path) else { throw XCTSkip("no pile.safetensors (Git LFS)") }
         let surrogate = try Surrogate(url: NeuralModels.pileURL)
         let module = try XCTUnwrap(surrogate.module as? ContactGNN)
-        let reference = GNNInference(module)
+        let reference = GNNInference(module, precision: precision == .float16 ? .float16 : .float32)
+        let reference32 = GNNInference(module)
         var settings = SceneSettings(kind: .neuralPile)
         settings.physics.stepper = .solver
         settings.physics.backend = .cpu
@@ -61,8 +64,8 @@ final class NeuralGPUNetworkTests: XCTestCase {
         let scale = GraphWriter.Scale(surrogate.normaliser)
         let pack = GNNWeightPack(module, normaliser: surrogate.normaliser)
         // Two steppers: one given the CPU's graphs (the network alone), one making its own (the whole path).
-        let alone = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser, constants: constants, weights: pack)
-        let whole = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser, constants: constants, weights: pack)
+        let alone = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser, constants: constants, weights: pack, precision: precision)
+        let whole = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser, constants: constants, weights: pack, precision: precision)
         let B = world.bodies.count, k = PhysicsWorld.maxPairs
         func shared(_ length: Int) -> MTLBuffer { m.device.makeBuffer(length: max(length, 256), options: .storageModeShared)! }
         let bodies = shared(B * MemoryLayout<GPUPhysicsBody>.stride), statics = shared(world.statics.count * MemoryLayout<GPUPhysicsBody>.stride)
@@ -85,7 +88,7 @@ final class NeuralGPUNetworkTests: XCTestCase {
         }
 
         var track: Rollout.Track?
-        var step = 0, worst: Float = 0, worstWhole: Float = 0, edges = 0, noEdges = 0
+        var step = 0, worst: Float = 0, worst32: Float = 0, worstWhole: Float = 0, edges = 0, noEdges = 0
         let watcher = Watcher { w, before in
             if var t = track { t.advance(kicks: before); track = t } else { track = Rollout.Track(world: w, constants: constants) }
             track!.capture()
@@ -93,6 +96,9 @@ final class NeuralGPUNetworkTests: XCTestCase {
             let want = reference(surrogate.normaliser.tensors(batch))
             eval(want)
             let wanted = want.asArray(Float.self)
+            let want32 = reference32(surrogate.normaliser.tensors(batch))
+            eval(want32)
+            let wanted32 = want32.asArray(Float.self)
 
             alone.loadGraph(batch)
             _ = run { alone.encodeNetworkOnly($0, pipelines: m.pipelines) }
@@ -100,6 +106,7 @@ final class NeuralGPUNetworkTests: XCTestCase {
             _ = run { alone.encodeNetworkOnly($0, pipelines: m.pipelines) }
             XCTAssertEqual(alone.readOutput().map(\.bitPattern), got.map(\.bitPattern), "step \(step): the same bits again")
             for (x, y) in zip(got, wanted) { worst = max(worst, abs(x - y)) }
+            for (x, y) in zip(got, wanted32) { worst32 = max(worst32, abs(x - y)) }
 
             // The whole path: the GPU's graph from the world, then the network.
             if let before {
@@ -121,11 +128,13 @@ final class NeuralGPUNetworkTests: XCTestCase {
         world.use(nil)
         world.use(watcher)
         for _ in 0..<steps { world.step() }
-        print(String(format: "Neural GPU network, seed %d%@: %d steps (%d without edges), %d edges; output against GNNInference's within %.2g (the same graph), %.2g (the GPU's own graph)",
-                     seed, far ? " far" : "", steps, noEdges, edges, worst, worstWhole))
-        // (The GEMMs sum in another order than MLX's: GNNInference itself is about 1e-5 from the module. Measured: 1.1e-5.)
-        XCTAssertLessThan(worst, 3e-5, "the network on the same graph")
-        XCTAssertLessThan(worstWhole, 1e-3, "the whole path")
+        print(String(format: "Neural GPU network (%@), seed %d%@: %d steps (%d without edges), %d edges; output against GNNInference's (the same precision) within %.2g (the same graph), %.2g (the GPU's own graph); against float32 GNNInference's within %.2g",
+                     precision.rawValue, seed, far ? " far" : "", steps, noEdges, edges, worst, worstWhole, worst32))
+        // (float32: the GEMMs sum in another order than MLX's: GNNInference itself is about 1e-5 from the module. Measured:
+        // 1.1e-5.)
+        XCTAssertLessThan(worst, within, "the network on the same graph")
+        XCTAssertLessThan(worstWhole, wholeWithin, "the whole path")
+        if let within32 { XCTAssertLessThan(worst32, within32, "against float32") }
     }
 
     /// The forward's cost against GNNInference's (run with NEURAL_GPU_TIMING=1): a pile's graph (seed 269, 60 steps in)
@@ -157,33 +166,42 @@ final class NeuralGPUNetworkTests: XCTestCase {
         let pack = GNNWeightPack(module, normaliser: surrogate.normaliser), scale = GraphWriter.Scale(surrogate.normaliser)
         let B = world.bodies.count
         func median(_ v: [Double]) -> Double { v.sorted()[v.count / 2] }
-        var lines = ["| bodies | edges | GPU forward (ms) | GNNInference (ms) | GPU / MLX |", "|---:|---:|---:|---:|---:|"]
+        let reference16 = GNNInference(module, precision: .float16)
+        var lines = ["| bodies | edges | GPU float32 (ms) | GPU float16 (ms) | GNNInference float32 (ms) | GNNInference float16 (ms) |",
+                     "|---:|---:|---:|---:|---:|---:|"]
         for target in [182, 1024, 4096, 16384] {
             let K = max(1, (target + B / 2) / B)
             let batch = GraphWriter.batch(Array(repeating: window!, count: K), (0..<K).map { GraphWriter.Item(episode: $0, step: 2, noiseSeed: 0) },
                                           noise: nil, scale: scale)
             let tensors = surrogate.normaliser.tensors(batch)
-            let gpu = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser,
-                                           constants: Array((0..<K).map { _ in constants }.joined()), weights: pack)
-            gpu.loadGraph(batch)
-            var g: [Double] = [], x: [Double] = []
-            for k in 0..<20 {
-                let cmd = m.queue.makeCommandBuffer()!
-                let enc = cmd.makeComputeCommandEncoder(dispatchType: .serial)!
-                gpu.encodeNetworkOnly(Metal3Pass(enc: enc), pipelines: m.pipelines)
-                enc.endEncoding()
-                cmd.commit()
-                cmd.waitUntilCompleted()
-                let t0 = Date()
-                let out = reference(tensors)
-                eval(out)
-                let t1 = Date()
-                if k >= 5 {
-                    g.append((cmd.gpuEndTime - cmd.gpuStartTime) * 1000)
-                    x.append(t1.timeIntervalSince(t0) * 1000)
+            var row: [Double] = []
+            for precision in NeuralGPUStepper.Precision.allCases {
+                let gpu = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser,
+                                               constants: Array((0..<K).map { _ in constants }.joined()), weights: pack, precision: precision)
+                gpu.loadGraph(batch)
+                var g: [Double] = []
+                for k in 0..<20 {
+                    let cmd = m.queue.makeCommandBuffer()!
+                    let enc = cmd.makeComputeCommandEncoder(dispatchType: .serial)!
+                    gpu.encodeNetworkOnly(Metal3Pass(enc: enc), pipelines: m.pipelines)
+                    enc.endEncoding()
+                    cmd.commit()
+                    cmd.waitUntilCompleted()
+                    if k >= 5 { g.append((cmd.gpuEndTime - cmd.gpuStartTime) * 1000) }
                 }
+                row.append(median(g))
             }
-            lines.append(String(format: "| %d | %d | %.2f | %.2f | %.2f |", K * B, batch.edgeCount, median(g), median(x), median(g) / median(x)))
+            for r in [reference, reference16] {
+                var x: [Double] = []
+                for k in 0..<20 {
+                    let t0 = Date()
+                    let out = r(tensors)
+                    eval(out)
+                    if k >= 5 { x.append(Date().timeIntervalSince(t0) * 1000) }
+                }
+                row.append(median(x))
+            }
+            lines.append(String(format: "| %d | %d | %.2f | %.2f | %.2f | %.2f |", K * B, batch.edgeCount, row[0], row[1], row[2], row[3]))
         }
         print("Neural GPU network timing:\n" + lines.joined(separator: "\n"))
     }
@@ -191,5 +209,12 @@ final class NeuralGPUNetworkTests: XCTestCase {
     func testTheNetworkIsGNNInferences() throws {
         try check(seed: 269, far: false, steps: 40)
         try check(seed: 269, far: true, steps: 10)
+    }
+
+    /// float16 (the weights and latents in half, the products accumulating in float): near GNNInference's float16, and
+    /// near float32 as GNNInference's float16 is (ContactGNNTests allows it 5e-2).
+    func testFloat16() throws {
+        try check(seed: 269, far: false, steps: 40, precision: .float16, within: 1, within32: 1, wholeWithin: 1)
+        try check(seed: 269, far: true, steps: 10, precision: .float16, within: 1, within32: 1, wholeWithin: 1)
     }
 }

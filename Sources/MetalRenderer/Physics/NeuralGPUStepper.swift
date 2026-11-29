@@ -55,9 +55,9 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     static let nodeStride = 48, edgeStride = 24   // (multiples of 8: the fused blocks' K)
 
     /// For a world of `constants.count` bodies (`BodyConstants.of`), its features scaled by `normaliser`; with `weights`
-    /// (the network's, float32), its forward too.
+    /// (the network's, float32), its forward too, its latents and matrices in `precision`.
     package init(device: MTLDevice, normaliser: Normaliser, constants c: [BodyConstants], weights: GNNWeightPack? = nil,
-                 substeps: Int = 16) throws {
+                 precision: Precision = .float32, substeps: Int = 16) throws {
         let B = c.count
         count = B
         maxEdges = 2 * PhysicsWorld.maxPairs * max(B, 1)
@@ -99,7 +99,7 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
         edgeArgs = try buffer(12, "neuralEdgeArgs")
         incomingArgs = try buffer(12, "neuralIncomingArgs")
         let most = maxEdges
-        network = try weights.map { try Network(device: device, pack: $0, bodies: B, maxEdges: most) }
+        network = try weights.map { try Network(device: device, pack: $0, precision: precision, bodies: B, maxEdges: most) }
 
         let bodies = constants.contents().bindMemory(to: GPUNeuralBody.self, capacity: max(B, 1))
         for i in 0..<B {

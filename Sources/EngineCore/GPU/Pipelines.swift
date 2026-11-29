@@ -36,8 +36,10 @@ package enum Kernel: Int, CaseIterable {
     // The neural pile's step on the GPU (NeuralGPUStepper, Shaders/NeuralStep.metal): its graph.
     case neuralBeforeCommands, neuralAdvance, neuralCountEdges, neuralScan, neuralWriteEdges, neuralWriteNodes
     case neuralIncomingCount, neuralIncomingWrite
-    case neuralGemm, neuralEdgeArgs   // its network: the decoder's products, the edge passes' arguments
-    case neuralEdgeBlock8, neuralEdgeBlock16, neuralNodeBlock8, neuralNodeBlock16   // its rounds, fused (8 or 16 rows a group)
+    case neuralEdgeArgs   // its network: the edge passes' arguments
+    // Its fused blocks, 8 or 16 rows a group, in float and in half (NeuralGPUStepper.Precision).
+    case neuralEdgeBlock8, neuralEdgeBlock16, neuralNodeBlock8, neuralNodeBlock16, neuralDecoder8, neuralDecoder16
+    case neuralEdgeBlockHalf8, neuralEdgeBlockHalf16, neuralNodeBlockHalf8, neuralNodeBlockHalf16, neuralDecoderHalf8, neuralDecoderHalf16
     case neuralMove, neuralHold   // its moves
     case neuralSetFlags
     case physicsParticleInsert, physicsParticleNeighbours

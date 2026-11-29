@@ -350,7 +350,7 @@ kernel void neuralIncomingWriteKernel(constant NeuralParams&    np        [[buff
 // LayerNorm's gain and bias), at offsets in floats (`NeuralOp.at`, `at2`). GNNInference's round, 10 passes there, is
 // two here (the fused blocks below): the edge update (a = relu(e · W_e + b + p[s, :W] + p[r, W:]), m = a · W_2 + b,
 // e = e + LN(m)) and the node update (u = relu([h, Σ incoming e] · W_n1 + b), v = u · W_n2 + b, h = h + LN(v), then the
-// next round's p = h · W_sr). The encoders are those blocks too; the decoder is two `neuralGemm`s. The edge passes read
+// next round's p = h · W_sr). The encoders are those blocks too, the decoder one of its own. The edge passes read
 // their row count from the GPU (`rows[op.dims.x]`, the scan's total) and are dispatched indirectly (neuralEdgeArgs):
 // no CPU readback. Sums are in fixed orders (the products step through K by 8, the incoming lists in order): the same
 // bits every call, and the same as the unfused passes were.
@@ -364,57 +364,8 @@ inline uint neuralRows(constant NeuralOp& op, device const uint* rows) {
     return (op.dims.w & NEURAL_ROWS_FROM) != 0 ? rows[op.dims.x] : op.dims.x;
 }
 
-// Y = act(X · W + b): a threadgroup of 4 simdgroups a 32 x 32 tile of Y, each simdgroup 16 x 16 (2 x 2 8 x 8
-// accumulators), K in steps of 8 through threadgroup memory (zeros past the edges of X and W).
-kernel void neuralGemmKernel(constant NeuralOp&  op      [[buffer(0)]],
-                             device const float* x       [[buffer(1)]],
-                             device const float* weights [[buffer(2)]],
-                             device float*       y       [[buffer(3)]],
-                             device const uint*  rows    [[buffer(4)]],
-                             uint2 tile [[threadgroup_position_in_grid]],
-                             uint t [[thread_index_in_threadgroup]],
-                             uint sg [[simdgroup_index_in_threadgroup]])
-{
-    uint R = neuralRows(op, rows), K = op.dims.y, C = op.dims.z;
-    uint r0 = tile.x * 32, c0 = tile.y * 32;
-    if (r0 >= R || c0 >= C) return;   // (the whole group: no barrier skipped by some)
-    uint xs = op.at.x, ys = op.at.y;
-    device const float* w = weights + op.at.z;
-    threadgroup float tx[32 * 8], tw[8 * 32];
-    threadgroup float ty[32 * 32];
-    simdgroup_float8x8 acc[2][2];
-    for (uint i = 0; i < 2; ++i) for (uint j = 0; j < 2; ++j) acc[i][j] = simdgroup_float8x8(0.0f);
-    uint sr = (sg / 2) * 16, sc = (sg % 2) * 16;
-    for (uint k0 = 0; k0 < K; k0 += 8) {
-        for (uint q = t; q < 256; q += 128) {
-            uint rr = q / 8, kk = q % 8;   // X: 32 rows x 8
-            uint row = r0 + rr, k = k0 + kk;
-            tx[q] = row < R && k < K ? x[row * xs + k] : 0.0f;
-            uint wk = q / 32, wc = q % 32;   // W: 8 x 32 columns
-            uint kw = k0 + wk, col = c0 + wc;
-            tw[q] = kw < K && col < C ? w[kw * C + col] : 0.0f;
-        }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-        simdgroup_float8x8 a[2], b[2];
-        for (uint i = 0; i < 2; ++i) simdgroup_load(a[i], tx + (sr + 8 * i) * 8, 8);
-        for (uint j = 0; j < 2; ++j) simdgroup_load(b[j], tw + sc + 8 * j, 32);
-        for (uint i = 0; i < 2; ++i) for (uint j = 0; j < 2; ++j) simdgroup_multiply_accumulate(acc[i][j], a[i], b[j], acc[i][j]);
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    for (uint i = 0; i < 2; ++i) for (uint j = 0; j < 2; ++j) simdgroup_store(acc[i][j], ty + (sr + 8 * i) * 32 + sc + 8 * j, 32);
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    bool bias = (op.dims.w & NEURAL_BIAS) != 0, relu = (op.dims.w & NEURAL_RELU) != 0;
-    for (uint q = t; q < 32 * 32; q += 128) {
-        uint row = r0 + q / 32, col = c0 + q % 32;
-        if (row >= R || col >= C) continue;
-        float v = ty[q];
-        if (bias) v += weights[op.at.w + col];
-        if (relu) v = max(v, 0.0f);
-        y[row * ys + col] = v;
-    }
-}
-
-// The edge passes' indirect arguments from the edge count (`starts[n]`): the blocks' groups of 8 rows [0..2], of 16 [3..5].
+// The edge passes' indirect arguments from the edge count (`starts[n]`): the blocks' groups of 8 rows [0..2], of 16
+// [3..5], of 32 [6..8].
 kernel void neuralEdgeArgsKernel(device const uint* starts [[buffer(0)]],
                                  constant uint&     n      [[buffer(1)]],
                                  device uint*       args   [[buffer(2)]],
@@ -424,6 +375,7 @@ kernel void neuralEdgeArgsKernel(device const uint* starts [[buffer(0)]],
     uint E = starts[n];
     args[0] = (E + 7) / 8;   args[1] = 1;                 args[2] = 1;
     args[3] = (E + 15) / 16; args[4] = 1;                 args[5] = 1;
+    args[6] = (E + 31) / 32; args[7] = 1;                 args[8] = 1;
 }
 
 // MARK: The moves (Rollout.moveBodies, Rollout.hold)
@@ -510,166 +462,177 @@ kernel void neuralHoldKernel(constant NeuralParams& np     [[buffer(0)]],
 
 // MARK: Fused blocks: a round in two passes
 //
-// A GNN block (Linear, ReLU, Linear, LayerNorm, with or without the residual) on 32 rows at a time, its intermediates
-// in threadgroup memory: 4 simdgroups, each 32 of the 128 columns (4 x 4 accumulators of 8 x 8), the weights read
-// straight from the device (every K a multiple of 8: node rows 48 wide, edge rows 24, the encoders' first layers padded
-// with zero rows). Two 32 x 128 float buffers: the threadgroup's 32 KB.
+// A GNN block (Linear, ReLU, Linear, LayerNorm, with or without the residual) on ROWS rows at a time, its intermediates
+// in threadgroup memory, the weights read straight from the device (every K a multiple of 8: node rows 48 wide, edge
+// rows 24, the encoders' first layers padded with zero rows):
 //   neuralEdgeBlock: the edge encoder (edges -> e) or a round's edge update (e += LN(W2 relu(We e + b + p[s, :W] +
 //     p[r, W:]) + b2)), in place;
 //   neuralNodeBlock: the node encoder (nodes -> h) or a round's node update (h += LN(...) over [h, Σ incoming e]),
-//     then the next round's edge-update node parts p = h W_sr (NEURAL_PROJECT).
+//     then the next round's edge-update node parts p = h W_sr (NEURAL_PROJECT);
+//   neuralDecoder: out = W2 relu(W1 h + b1) + b2 (the output's 6 columns padded to 8).
 // The sums keep GNNInference's orders (the incoming lists in order; a + p_s, then + p_r); the products sum in their own.
+//
+// T, the latents' type: float, or half (NeuralGPUStepper's float16: the weights, e, h, p and the threadgroup's
+// intermediates in half, as GNNInference's float16 keeps its latents; the products accumulate in float, the sums,
+// biases and norms are float, the output float). ROWS: 8 or 16 rows a threadgroup (NeuralGPUStepper picks by the body
+// count: 8 a step's fewer passes' latency; for big piles, where each group reads the weights again, 16 in float, 32 in
+// half). 256 threads, 8 simdgroups of 16 columns, each ROWS / 8 x 2 accumulators of 8 x 8; ROWS x 128 values of T twice:
+// 2 to 16 KB of threadgroup memory, several groups a core (32 rows of float, 32 KB, one group a core, was four times
+// slower). The kernels' names: neural<Block><8|16> in float, neural<Block>Half<8|16> in half (Half16: 32 rows).
 
 constant uint NEURAL_GATHER = 16, NEURAL_PROJECT = 32, NEURAL_ENCODER = 64;
-// A threadgroup: ROWS rows (8 or 16: the kernels' two variants, NeuralGPUStepper picks by the body count; 8 a step's fewer
-// passes' latency, 16 for big piles, where each group reads the weights again), 256 threads, 8 simdgroups of 16 columns,
-// each ROWS / 8 x 2 accumulators of 8 x 8. ROWS x 128 floats twice: 4 or 8 KB of threadgroup memory, several groups a
-// core (32 rows, 32 KB, one group a core, was four times slower).
 constant uint NEURAL_THREADS = 256, NEURAL_CJ = 2;
 
 // acc += a (ROWS x K, row stride 128, threadgroup) · w (K x C, device), columns c0... (the simdgroup's 16).
-template <uint ROWS>
-inline void neuralBlockGemm(thread simdgroup_float8x8 (&acc)[ROWS / 8][NEURAL_CJ], threadgroup const float* a, uint K,
-                            device const float* w, uint C, uint c0)
+template <typename T, uint ROWS>
+inline void neuralBlockGemm(thread simdgroup_float8x8 (&acc)[ROWS / 8][NEURAL_CJ], threadgroup const T* a, uint K,
+                            device const T* w, uint C, uint c0)
 {
     for (uint k = 0; k < K; k += 8) {
-        simdgroup_float8x8 x[(ROWS / 8)], y[NEURAL_CJ];
-        for (uint i = 0; i < (ROWS / 8); ++i) simdgroup_load(x[i], a + 8 * i * NEURAL_WIDTH + k, NEURAL_WIDTH);
+        simdgroup_matrix<T, 8, 8> x[ROWS / 8], y[NEURAL_CJ];
+        for (uint i = 0; i < ROWS / 8; ++i) simdgroup_load(x[i], a + 8 * i * NEURAL_WIDTH + k, NEURAL_WIDTH);
         for (uint j = 0; j < NEURAL_CJ; ++j) simdgroup_load(y[j], w + k * C + c0 + 8 * j, C);
-        for (uint i = 0; i < (ROWS / 8); ++i) for (uint j = 0; j < NEURAL_CJ; ++j) simdgroup_multiply_accumulate(acc[i][j], x[i], y[j], acc[i][j]);
+        for (uint i = 0; i < ROWS / 8; ++i) for (uint j = 0; j < NEURAL_CJ; ++j) simdgroup_multiply_accumulate(acc[i][j], x[i], y[j], acc[i][j]);
     }
 }
 
 template <uint ROWS>
 inline void neuralClear(thread simdgroup_float8x8 (&acc)[ROWS / 8][NEURAL_CJ]) {
-    for (uint i = 0; i < (ROWS / 8); ++i) for (uint j = 0; j < NEURAL_CJ; ++j) acc[i][j] = simdgroup_float8x8(0.0f);
+    for (uint i = 0; i < ROWS / 8; ++i) for (uint j = 0; j < NEURAL_CJ; ++j) acc[i][j] = simdgroup_float8x8(0.0f);
 }
 
-template <uint ROWS>
-inline void neuralStore(thread simdgroup_float8x8 (&acc)[ROWS / 8][NEURAL_CJ], threadgroup float* out, uint c0) {
-    for (uint i = 0; i < (ROWS / 8); ++i) for (uint j = 0; j < NEURAL_CJ; ++j) simdgroup_store(acc[i][j], out + 8 * i * NEURAL_WIDTH + c0 + 8 * j, NEURAL_WIDTH);
+// The accumulators into `out` (ROWS x 128 of T), rounded to T.
+template <typename T, uint ROWS>
+inline void neuralStore(thread simdgroup_float8x8 (&acc)[ROWS / 8][NEURAL_CJ], threadgroup T* out, uint c0) {
+    for (uint i = 0; i < ROWS / 8; ++i) for (uint j = 0; j < NEURAL_CJ; ++j) {
+        simdgroup_matrix<T, 8, 8> m;
+        m.thread_elements()[0] = T(acc[i][j].thread_elements()[0]);
+        m.thread_elements()[1] = T(acc[i][j].thread_elements()[1]);
+        simdgroup_store(m, out + 8 * i * NEURAL_WIDTH + c0 + 8 * j, NEURAL_WIDTH);
+    }
 }
 
 // Rows of `m` (+ bias) LayerNormed (gain, beta), plus `base`'s rows when `residual`, into `out` (device, rows < R)
-// and, with `keep`, back into `base`'s rows (threadgroup). A simdgroup ROWS / 8 rows, a lane 4 columns (neuralNorm's arithmetic).
-template <uint ROWS>
-inline void neuralBlockNorm(threadgroup const float* m, device const float* bias, device const float* gain, device const float* beta,
-                            float eps, threadgroup float* base, bool residual, device float* out, bool keep,
-                            uint r0, uint R, uint lane, uint sg)
+// and, with `keep`, back into `base`'s rows. A simdgroup ROWS / 8 rows, a lane 4 columns; in float.
+template <typename T, uint ROWS>
+inline void neuralBlockNorm(threadgroup const T* m, device const float* bias, device const float* gain, device const float* beta,
+                            float eps, threadgroup T* base, bool residual, device T* out, bool keep, uint r0, uint R, uint lane, uint sg)
 {
     for (uint rr = sg * (ROWS / 8); rr < (sg + 1) * (ROWS / 8); ++rr) {
         float v[NEURAL_PER];
         float s = 0;
-        for (uint i = 0; i < NEURAL_PER; i++) { uint c = lane + 32 * i; v[i] = m[rr * NEURAL_WIDTH + c] + bias[c]; s += v[i]; }
+        for (uint i = 0; i < NEURAL_PER; i++) { uint c = lane + 32 * i; v[i] = float(m[rr * NEURAL_WIDTH + c]) + bias[c]; s += v[i]; }
         float mean = simd_sum(s) / float(NEURAL_WIDTH);
         float q = 0;
         for (uint i = 0; i < NEURAL_PER; i++) { float d = v[i] - mean; q += d * d; }
         float inv = precise::rsqrt(simd_sum(q) / float(NEURAL_WIDTH) + eps);
         for (uint i = 0; i < NEURAL_PER; i++) {
             uint c = lane + 32 * i;
-            float o = (residual ? base[rr * NEURAL_WIDTH + c] : 0.0f) + (v[i] - mean) * inv * gain[c] + beta[c];
-            if (keep) base[rr * NEURAL_WIDTH + c] = o;
-            if (r0 + rr < R) out[(r0 + rr) * NEURAL_WIDTH + c] = o;
+            float o = (residual ? float(base[rr * NEURAL_WIDTH + c]) : 0.0f) + (v[i] - mean) * inv * gain[c] + beta[c];
+            if (keep) base[rr * NEURAL_WIDTH + c] = T(o);
+            if (r0 + rr < R) out[(r0 + rr) * NEURAL_WIDTH + c] = T(o);
         }
     }
 }
 
 // op: dims (rows or their index, K, -, flags), at (input row stride, W1, b1, W2), at2 (b2, gain, beta, -), more.x eps.
-template <uint ROWS>
-inline void neuralEdgeBlock(constant NeuralOp& op, device const float* x, device const float* weights, device float* e,
-                            device const uint* rows, device const float* p, device const uint* senders, device const uint* receivers,
-                            threadgroup float* tx, threadgroup float* ta, uint tile, uint t, uint lane, uint sg)
+// `wm`: the matrices (T); `weights`: the biases and norms (float), at the same offsets.
+template <typename T, uint ROWS>
+inline void neuralEdgeBlock(constant NeuralOp& op, device const float* edges, device T* e, device const T* wm,
+                            device const float* weights, device const uint* rows, device const T* p, device const uint* senders,
+                            device const uint* receivers, threadgroup T* tx, threadgroup T* ta, uint tile, uint t, uint lane, uint sg)
 {
     uint R = neuralRows(op, rows), r0 = tile * ROWS, K = op.dims.y, xs = op.at.x, W = NEURAL_WIDTH;
     if (r0 >= R) return;
     bool gather = (op.dims.w & NEURAL_GATHER) != 0, residual = (op.dims.w & NEURAL_RESIDUAL) != 0;
+    bool encoder = (op.dims.w & NEURAL_ENCODER) != 0;
     for (uint q = t; q < ROWS * K; q += NEURAL_THREADS) {
         uint rr = q / K, k = q % K;
-        tx[rr * W + k] = r0 + rr < R ? x[(r0 + rr) * xs + k] : 0.0f;
+        tx[rr * W + k] = r0 + rr >= R ? T(0) : encoder ? T(edges[(r0 + rr) * xs + k]) : e[(r0 + rr) * xs + k];
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    simdgroup_float8x8 acc[(ROWS / 8)][NEURAL_CJ];
+    simdgroup_float8x8 acc[ROWS / 8][NEURAL_CJ];
     uint c0 = sg * 8 * NEURAL_CJ;
     neuralClear<ROWS>(acc);
-    neuralBlockGemm<ROWS>(acc, tx, K, weights + op.at.y, W, c0);
-    neuralStore<ROWS>(acc, ta, c0);
+    neuralBlockGemm<T, ROWS>(acc, tx, K, wm + op.at.y, W, c0);
+    neuralStore<T, ROWS>(acc, ta, c0);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     device const float* b1 = weights + op.at.z;
     for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) {
         uint rr = q / W, c = q % W, j = r0 + rr;
-        float v = ta[q] + b1[c];
+        float v = float(ta[q]) + b1[c];
         if (gather && j < R) {
-            v = v + p[senders[j] * 2 * W + c];
-            v = v + p[receivers[j] * 2 * W + W + c];
+            v = v + float(p[senders[j] * 2 * W + c]);
+            v = v + float(p[receivers[j] * 2 * W + W + c]);
         }
-        ta[q] = j < R ? max(v, 0.0f) : 0.0f;
+        ta[q] = j < R ? T(max(v, 0.0f)) : T(0);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     neuralClear<ROWS>(acc);
-    neuralBlockGemm<ROWS>(acc, ta, W, weights + op.at.w, W, c0);
+    neuralBlockGemm<T, ROWS>(acc, ta, W, wm + op.at.w, W, c0);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    neuralStore<ROWS>(acc, ta, c0);
+    neuralStore<T, ROWS>(acc, ta, c0);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    neuralBlockNorm<ROWS>(ta, weights + op.at2.x, weights + op.at2.y, weights + op.at2.z, op.more.x, tx, residual, e, false, r0, R, lane, sg);
+    neuralBlockNorm<T, ROWS>(ta, weights + op.at2.x, weights + op.at2.y, weights + op.at2.z, op.more.x, tx, residual, e, false, r0, R, lane, sg);
 }
 
 // op: dims (rows, K of the encoder's input, -, flags), at (input row stride, W1, b1, W2), at2 (b2, gain, beta, W_sr),
 // more.x eps. The update's W1 is [2W][W]: its first W rows take h, the rest the incoming sums.
-template <uint ROWS>
-inline void neuralNodeBlock(constant NeuralOp& op, device const float* nodes, device const float* weights, device float* h,
-                            device const float* e, device const uint* incomingStarts, device const uint* incoming, device float* p,
-                            threadgroup float* th, threadgroup float* ts, uint tile, uint t, uint lane, uint sg)
+template <typename T, uint ROWS>
+inline void neuralNodeBlock(constant NeuralOp& op, device const float* nodes, device T* h, device const T* wm, device const float* weights,
+                            device const T* e, device const uint* incomingStarts, device const uint* incoming, device T* p,
+                            threadgroup T* th, threadgroup T* ts, uint tile, uint t, uint lane, uint sg)
 {
     uint N = op.dims.x, r0 = tile * ROWS, W = NEURAL_WIDTH;
     if (r0 >= N) return;
     bool encoder = (op.dims.w & NEURAL_ENCODER) != 0;
-    simdgroup_float8x8 acc[(ROWS / 8)][NEURAL_CJ];
+    simdgroup_float8x8 acc[ROWS / 8][NEURAL_CJ];
     uint c0 = sg * 8 * NEURAL_CJ;
     neuralClear<ROWS>(acc);
-    device const float* w1 = weights + op.at.y;
+    device const T* w1 = wm + op.at.y;
     if (encoder) {
         uint K = op.dims.y, xs = op.at.x;
         for (uint q = t; q < ROWS * K; q += NEURAL_THREADS) {
             uint rr = q / K, k = q % K;
-            ts[rr * W + k] = r0 + rr < N ? nodes[(r0 + rr) * xs + k] : 0.0f;
+            ts[rr * W + k] = r0 + rr < N ? T(nodes[(r0 + rr) * xs + k]) : T(0);
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
-        neuralBlockGemm<ROWS>(acc, ts, K, w1, W, c0);
+        neuralBlockGemm<T, ROWS>(acc, ts, K, w1, W, c0);
     } else {
         for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) {
             uint rr = q / W, c = q % W, n = r0 + rr;
             float s = 0;
             if (n < N) {
                 th[q] = h[n * W + c];
-                for (uint k = incomingStarts[n]; k < incomingStarts[n + 1]; ++k) s += e[incoming[k] * W + c];
+                for (uint k = incomingStarts[n]; k < incomingStarts[n + 1]; ++k) s += float(e[incoming[k] * W + c]);
             } else {
-                th[q] = 0.0f;
+                th[q] = T(0);
             }
-            ts[q] = s;
+            ts[q] = T(s);
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
-        neuralBlockGemm<ROWS>(acc, th, W, w1, W, c0);
-        neuralBlockGemm<ROWS>(acc, ts, W, w1 + W * W, W, c0);
+        neuralBlockGemm<T, ROWS>(acc, th, W, w1, W, c0);
+        neuralBlockGemm<T, ROWS>(acc, ts, W, w1 + W * W, W, c0);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    neuralStore<ROWS>(acc, ts, c0);
+    neuralStore<T, ROWS>(acc, ts, c0);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     device const float* b1 = weights + op.at.z;
-    for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) ts[q] = max(ts[q] + b1[q % W], 0.0f);
+    for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) ts[q] = T(max(float(ts[q]) + b1[q % W], 0.0f));
     threadgroup_barrier(mem_flags::mem_threadgroup);
     neuralClear<ROWS>(acc);
-    neuralBlockGemm<ROWS>(acc, ts, W, weights + op.at.w, W, c0);
+    neuralBlockGemm<T, ROWS>(acc, ts, W, wm + op.at.w, W, c0);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    neuralStore<ROWS>(acc, ts, c0);
+    neuralStore<T, ROWS>(acc, ts, c0);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    neuralBlockNorm<ROWS>(ts, weights + op.at2.x, weights + op.at2.y, weights + op.at2.z, op.more.x, th, !encoder, h, true, r0, N, lane, sg);
+    neuralBlockNorm<T, ROWS>(ts, weights + op.at2.x, weights + op.at2.y, weights + op.at2.z, op.more.x, th, !encoder, h, true, r0, N, lane, sg);
     if ((op.dims.w & NEURAL_PROJECT) == 0) return;
     threadgroup_barrier(mem_flags::mem_threadgroup);
     // p = h W_sr ([W][2W]), a half of its columns at a time through `ts`.
     for (uint part = 0; part < 2; ++part) {
         neuralClear<ROWS>(acc);
-        neuralBlockGemm<ROWS>(acc, th, W, weights + op.at2.w + part * W, 2 * W, c0);
-        neuralStore<ROWS>(acc, ts, c0);
+        neuralBlockGemm<T, ROWS>(acc, th, W, wm + op.at2.w + part * W, 2 * W, c0);
+        neuralStore<T, ROWS>(acc, ts, c0);
         threadgroup_barrier(mem_flags::mem_threadgroup);
         for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) {
             uint rr = q / W, c = q % W;
@@ -679,26 +642,85 @@ inline void neuralNodeBlock(constant NeuralOp& op, device const float* nodes, de
     }
 }
 
-// The kernels: each block at 8 and at 16 rows a group (the threadgroup memory is the kernel's to declare).
-#define NEURAL_EDGE_BLOCK_KERNEL(NAME, R) \
-kernel void NAME(constant NeuralOp& op [[buffer(0)]], device const float* x [[buffer(1)]], device const float* weights [[buffer(2)]], \
-                 device float* e [[buffer(3)]], device const uint* rows [[buffer(4)]], device const float* p [[buffer(5)]], \
-                 device const uint* senders [[buffer(6)]], device const uint* receivers [[buffer(7)]], \
+// op: dims (rows, -, -, -), at (-, W1, b1, W2 padded to [W][8]), at2 (b2, -, -, -). out: [N][6] float.
+template <typename T, uint ROWS>
+inline void neuralDecoder(constant NeuralOp& op, device const T* h, device const T* wm, device const float* weights,
+                          device float* out, threadgroup T* th, threadgroup T* tu, uint tile, uint t, uint sg)
+{
+    uint N = op.dims.x, r0 = tile * ROWS, W = NEURAL_WIDTH;
+    if (r0 >= N) return;
+    for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) th[q] = r0 + q / W < N ? h[(r0 + q / W) * W + q % W] : T(0);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    simdgroup_float8x8 acc[ROWS / 8][NEURAL_CJ];
+    uint c0 = sg * 8 * NEURAL_CJ;
+    neuralClear<ROWS>(acc);
+    neuralBlockGemm<T, ROWS>(acc, th, W, wm + op.at.y, W, c0);
+    neuralStore<T, ROWS>(acc, tu, c0);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    device const float* b1 = weights + op.at.z;
+    for (uint q = t; q < ROWS * W; q += NEURAL_THREADS) tu[q] = T(max(float(tu[q]) + b1[q % W], 0.0f));
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    // The output: 8 columns (6 used), the first simdgroup's first column block.
+    if (sg == 0) {
+        simdgroup_float8x8 o[ROWS / 8];
+        for (uint i = 0; i < ROWS / 8; ++i) o[i] = simdgroup_float8x8(0.0f);
+        for (uint k = 0; k < W; k += 8) {
+            simdgroup_matrix<T, 8, 8> y;
+            simdgroup_load(y, wm + op.at.w + k * 8, 8);
+            for (uint i = 0; i < ROWS / 8; ++i) {
+                simdgroup_matrix<T, 8, 8> x;
+                simdgroup_load(x, tu + 8 * i * W + k, W);
+                simdgroup_multiply_accumulate(o[i], x, y, o[i]);
+            }
+        }
+        threadgroup float* to = (threadgroup float*)th;   // (h is read: its room takes ROWS x 8 floats)
+        for (uint i = 0; i < ROWS / 8; ++i) simdgroup_store(o[i], to + 8 * i * 8, 8);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    threadgroup const float* to = (threadgroup const float*)th;
+    device const float* b2 = weights + op.at2.x;
+    for (uint q = t; q < ROWS * 6; q += NEURAL_THREADS) {
+        uint rr = q / 6, c = q % 6;
+        if (r0 + rr < N) out[(r0 + rr) * 6 + c] = to[rr * 8 + c] + b2[c];
+    }
+}
+
+// The kernels: each block at 8 and 16 rows a group, in float and in half (the threadgroup memory is the kernel's to declare).
+#define NEURAL_EDGE_BLOCK_KERNEL(NAME, T, R) \
+kernel void NAME(constant NeuralOp& op [[buffer(0)]], device const float* edges [[buffer(1)]], device const float* weights [[buffer(2)]], \
+                 device T* e [[buffer(3)]], device const uint* rows [[buffer(4)]], device const T* p [[buffer(5)]], \
+                 device const uint* senders [[buffer(6)]], device const uint* receivers [[buffer(7)]], device const T* wm [[buffer(8)]], \
                  uint tile [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]], \
                  uint lane [[thread_index_in_simdgroup]], uint sg [[simdgroup_index_in_threadgroup]]) { \
-    threadgroup float tx[R * NEURAL_WIDTH], ta[R * NEURAL_WIDTH]; \
-    neuralEdgeBlock<R>(op, x, weights, e, rows, p, senders, receivers, tx, ta, tile, t, lane, sg); \
+    threadgroup T tx[R * NEURAL_WIDTH], ta[R * NEURAL_WIDTH]; \
+    neuralEdgeBlock<T, R>(op, edges, e, wm, weights, rows, p, senders, receivers, tx, ta, tile, t, lane, sg); \
 }
-#define NEURAL_NODE_BLOCK_KERNEL(NAME, R) \
+#define NEURAL_NODE_BLOCK_KERNEL(NAME, T, R) \
 kernel void NAME(constant NeuralOp& op [[buffer(0)]], device const float* nodes [[buffer(1)]], device const float* weights [[buffer(2)]], \
-                 device float* h [[buffer(3)]], device const float* e [[buffer(4)]], device const uint* incomingStarts [[buffer(5)]], \
-                 device const uint* incoming [[buffer(6)]], device float* p [[buffer(7)]], \
+                 device T* h [[buffer(3)]], device const T* e [[buffer(4)]], device const uint* incomingStarts [[buffer(5)]], \
+                 device const uint* incoming [[buffer(6)]], device T* p [[buffer(7)]], device const T* wm [[buffer(8)]], \
                  uint tile [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]], \
                  uint lane [[thread_index_in_simdgroup]], uint sg [[simdgroup_index_in_threadgroup]]) { \
-    threadgroup float th[R * NEURAL_WIDTH], ts[R * NEURAL_WIDTH]; \
-    neuralNodeBlock<R>(op, nodes, weights, h, e, incomingStarts, incoming, p, th, ts, tile, t, lane, sg); \
+    threadgroup T th[R * NEURAL_WIDTH], ts[R * NEURAL_WIDTH]; \
+    neuralNodeBlock<T, R>(op, nodes, h, wm, weights, e, incomingStarts, incoming, p, th, ts, tile, t, lane, sg); \
 }
-NEURAL_EDGE_BLOCK_KERNEL(neuralEdgeBlock8Kernel, 8)
-NEURAL_EDGE_BLOCK_KERNEL(neuralEdgeBlock16Kernel, 16)
-NEURAL_NODE_BLOCK_KERNEL(neuralNodeBlock8Kernel, 8)
-NEURAL_NODE_BLOCK_KERNEL(neuralNodeBlock16Kernel, 16)
+#define NEURAL_DECODER_KERNEL(NAME, T, R) \
+kernel void NAME(constant NeuralOp& op [[buffer(0)]], device const T* h [[buffer(1)]], device const float* weights [[buffer(2)]], \
+                 device float* out [[buffer(3)]], device const T* wm [[buffer(8)]], \
+                 uint tile [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]], \
+                 uint sg [[simdgroup_index_in_threadgroup]]) { \
+    threadgroup T th[R * NEURAL_WIDTH], tu[R * NEURAL_WIDTH]; \
+    neuralDecoder<T, R>(op, h, wm, weights, out, th, tu, tile, t, sg); \
+}
+NEURAL_EDGE_BLOCK_KERNEL(neuralEdgeBlock8Kernel, float, 8)
+NEURAL_EDGE_BLOCK_KERNEL(neuralEdgeBlock16Kernel, float, 16)
+NEURAL_EDGE_BLOCK_KERNEL(neuralEdgeBlockHalf8Kernel, half, 8)
+NEURAL_EDGE_BLOCK_KERNEL(neuralEdgeBlockHalf16Kernel, half, 32)
+NEURAL_NODE_BLOCK_KERNEL(neuralNodeBlock8Kernel, float, 8)
+NEURAL_NODE_BLOCK_KERNEL(neuralNodeBlock16Kernel, float, 16)
+NEURAL_NODE_BLOCK_KERNEL(neuralNodeBlockHalf8Kernel, half, 8)
+NEURAL_NODE_BLOCK_KERNEL(neuralNodeBlockHalf16Kernel, half, 32)
+NEURAL_DECODER_KERNEL(neuralDecoder8Kernel, float, 8)
+NEURAL_DECODER_KERNEL(neuralDecoder16Kernel, float, 16)
+NEURAL_DECODER_KERNEL(neuralDecoderHalf8Kernel, half, 8)
+NEURAL_DECODER_KERNEL(neuralDecoderHalf16Kernel, half, 32)
