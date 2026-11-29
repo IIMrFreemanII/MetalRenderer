@@ -130,10 +130,10 @@ def convergence_remote(count: int, spps: list[int], variant: str = "cuda_ad_rgb"
                 secs[spp] = time.time() - t0
             ref = display.to_display(imgs[max(spps)])
             rows.append({"seed": seed, "view": v,
-                         "psnr": {spp: display.psnr(display.to_display(imgs[spp]), ref) for spp in spps
+                         "psnr": {spp: float(display.psnr(display.to_display(imgs[spp]), ref)) for spp in spps
                                   if spp != max(spps)},
-                         "seconds": secs})
-    return rows
+                         "seconds": {k: float(s) for k, s in secs.items()}})
+    return rows   # plain Python values only: the local client has no numpy to unpickle with
 
 
 @app.function(image=image, gpu="A100-80GB", volumes={VOL: volume}, timeout=12 * 3600, memory=65536)
