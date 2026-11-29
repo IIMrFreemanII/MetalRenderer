@@ -154,6 +154,14 @@ struct GPUNeuralParams {
     var step = SIMD4<Float>()      // the step's length, 1 / PhysicsWorld.maxContacts
 }
 
+/// MSL NeuralOp: one pass of the neural GPU step's network (a GEMM, a norm, a gather).
+struct GPUNeuralOp {
+    var dims = SIMD4<UInt32>()   // rows (or the index of the count in the rows buffer), in, out, flags
+    var at = SIMD4<UInt32>()     // x's row stride, y's row stride, weight or gain offset, bias offset (floats)
+    var more = SIMD4<Float>()    // the LayerNorm's epsilon
+    static let relu: UInt32 = 1, bias: UInt32 = 2, rowsFrom: UInt32 = 4, residual: UInt32 = 8
+}
+
 /// MSL NeuralBody: a body's BodyConstants as the neural GPU step's features read them.
 struct GPUNeuralBody {
     var kind = SIMD4<Float>()      // one-hot kind, bounding radius
@@ -165,6 +173,7 @@ struct GPUNeuralBody {
 func validateGPULayouts() {
     precondition(MemoryLayout<GPUNeuralParams>.stride == 32, "GPUNeuralParams layout mismatch")
     precondition(MemoryLayout<GPUNeuralBody>.stride == 64, "GPUNeuralBody layout mismatch")
+    precondition(MemoryLayout<GPUNeuralOp>.stride == 48, "GPUNeuralOp layout mismatch")
     precondition(MemoryLayout<GPUWaterLook>.stride == 64, "GPUWaterLook layout mismatch")
     precondition(MemoryLayout<GPUWaterScene>.stride == 256, "GPUWaterScene layout mismatch")
     precondition(MemoryLayout<Uniforms>.stride == 336, "Uniforms layout mismatch")
