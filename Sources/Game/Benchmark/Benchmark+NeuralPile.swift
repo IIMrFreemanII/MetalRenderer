@@ -46,8 +46,15 @@ extension Benchmark {
             scene.physics.stepper = s.stepper
             scene.physics.pileSeed = s.seed
             scene.physics.pileFar = s.far
-            var c = Config(s.name, scale: RenderSettings.physicsScale, upscale: 3, gi: nil, scene: scene) { $0.usePhysicsLook() }
-                .frames(60 * s.seconds + 1).recording()
+            // A clean look, not the scene's fast one (0.375x upscaled 3x, 3 shadow rays: speckled soft shadows and blocky
+            // edges): traced at the output's resolution with temporal AA and 8 shadow rays a pixel.
+            var c = Config(s.name, scale: 2, upscale: 0, gi: nil, scene: scene) {
+                $0.usePhysicsLook()
+                $0.renderScale = 2
+                $0.upscaleFactor = 0
+                $0.taa = true
+                $0.megaLights.samples = 8
+            }.frames(60 * s.seconds + 1).recording()
             c.startTime = -Float(60) / 60   // (as neuralPileVideo)
             if s.far { c.camera = Scene.camera([0, 4.6, 10.5], pitch: -0.42) }   // (back far enough for the whole pile)
             return c

@@ -123418,7 +123418,7 @@
       "file_type": "code",
       "norm_label": ".neuralpile()",
       "source_file": "Sources/Game/Benchmark/Benchmark+NeuralPile.swift",
-      "source_location": "L57"
+      "source_location": "L64"
     },
     {
       "id": "sources_game_benchmark_benchmark_neuralpile_benchmark_neuralpileshowcase",
@@ -622133,7 +622133,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "Sources/Game/Benchmark/Benchmark+NeuralPile.swift",
-      "source_location": "L57",
+      "source_location": "L64",
       "weight": 1.0
     },
     {
@@ -767753,7 +767753,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "Sources/Game/Benchmark/Benchmark+NeuralPile.swift",
-      "source_location": "L57",
+      "source_location": "L64",
       "weight": 1.0
     },
     {
@@ -924342,7 +924342,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/Game/Benchmark/Benchmark+NeuralPile.swift",
-      "source_location": "L57",
+      "source_location": "L64",
       "weight": 1.0
     },
     {
@@ -1050541,7 +1050541,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/Game/Benchmark/Benchmark+NeuralPile.swift",
-      "source_location": "L58",
+      "source_location": "L65",
       "weight": 1.0
     },
     {
@@ -1118691,5 +1118691,5 @@
       "source_file": "Tools/eval/refs/gi/ref8-0.5x.png"
     }
   ],
-  "built_at_commit": "74dcf781d58c65b5fe397a524f37b69c96796114"
+  "built_at_commit": "b807c99a5699560b680b3e8f91d1478bd58eeea9"
 }
