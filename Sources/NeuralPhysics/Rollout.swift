@@ -14,12 +14,13 @@ import MLX
 /// row t's plus the row's kicks (what `apply`'s shots and blasts changed), so a body put to sleep, its velocity
 /// zeroed, still has the step it last took.
 ///
-/// The evaluation (`eval`) and the rollout fine-tuning (`finetune`) of NeuralPhysicsTrainer use it; the runtime's
-/// stepper (M4) steps one world the same way.
+/// The evaluation (`eval`) and the rollout fine-tuning (`finetune`) of NeuralPhysicsTrainer use it; the app's stepper
+/// (`NeuralStepper`) steps one live world with a track's parts (`capture`, `move`, `advance`) in the same order.
 package final class Rollout {
     /// One world being stepped.
     package struct Track {
-        package var spec: PileSpec
+        /// The pile it follows (its commands, row by row); nil for a live world (the app's: `NeuralStepper`).
+        package var spec: PileSpec?
         package let world: PhysicsWorld
         package var constants: [BodyConstants]
         /// The row the world is at: its state at that step's start, after its commands.
@@ -44,6 +45,160 @@ package final class Rollout {
         package func velocity(_ i: Int) -> (SIMD3<Float>, SIMD3<Float>) {
             let o = (2 * bodyCount + i) * 6, u = window.motion.u
             return (SIMD3(u[o], u[o + 1], u[o + 2]), SIMD3(u[o + 3], u[o + 4], u[o + 5]))
+        }
+
+        /// A world as it is, at its row 0: its velocity history its bodies' own velocities, in all three rows (as
+        /// `EpisodeMotion`'s row 0, the solver's).
+        package init(world: PhysicsWorld, constants: [BodyConstants]) {
+            let B = world.bodies.count
+            precondition(constants.count == B)
+            var u = [Float](repeating: 0, count: 3 * B * 6)
+            for i in 0..<B {
+                let v = world.bodies[i].velocity, w = world.bodies[i].angular
+                for k in 0..<3 {
+                    let o = (k * B + i) * 6
+                    u[o] = v.x; u[o + 1] = v.y; u[o + 2] = v.z
+                    u[o + 3] = w.x; u[o + 4] = w.y; u[o + 5] = w.z
+                }
+            }
+            self.init(spec: nil, world: world, constants: constants, row: 0, u: u)
+        }
+
+        /// A track whose window's velocity rows are `u` ([3 x B x 6]).
+        init(spec: PileSpec?, world: PhysicsWorld, constants: [BodyConstants], row: Int, u: [Float]) {
+            let B = world.bodies.count
+            let window = Episode(seed: spec?.seed ?? 0, version: PileScene.version, steps: 3, bodyCount: B,
+                                 state: [Float](repeating: 0, count: 3 * B * Episode.stateWidth), flags: [UInt32](repeating: 0, count: 3 * B),
+                                 grab: [Float](repeating: 0, count: 3 * Episode.grabWidth))
+            self.spec = spec
+            self.world = world
+            self.constants = constants
+            self.row = row
+            self.window = LoadedEpisode(episode: window, contacts: StepContacts(bodyCount: B),
+                                        motion: EpisodeMotion(u: u, targets: [Float](repeating: 0, count: 3 * B * 6)), constants: constants)
+        }
+
+        /// The step's start, after the world's `beginStep`: its contacts, poses and grab into the window (as step 2).
+        package mutating func capture() {
+            let B = bodyCount, world = world
+            // (The window's contacts kept and refilled: no arrays made a step.)
+            window.contacts.steps = 2
+            window.contacts.pairStarts.removeAll(keepingCapacity: true)
+            window.contacts.pairStarts.append(contentsOf: repeatElement(0, count: 3))
+            window.contacts.pairBodies.removeAll(keepingCapacity: true)
+            window.contacts.pairData.removeAll(keepingCapacity: true)
+            window.contacts.flags.removeAll(keepingCapacity: true)
+            window.contacts.flags.append(contentsOf: repeatElement(0, count: 2 * B))
+            window.contacts.append(world)
+            let stateWidth = Episode.stateWidth
+            world.bodies.withUnsafeBufferPointer { b in
+                window.episode.state.withUnsafeMutableBufferPointer { x in Rollout.writePoses(b, into: x, row: 2, stateWidth: stateWidth) }
+            }
+            let g = world.grab, r = 2 * Episode.grabWidth
+            window.episode.grab.withUnsafeMutableBufferPointer { x in
+                x[r] = g.target.x; x[r + 1] = g.target.y; x[r + 2] = g.target.z; x[r + 3] = g.target.w
+                x[r + 4] = g.anchor.x; x[r + 5] = g.anchor.y; x[r + 6] = g.anchor.z; x[r + 7] = Float(g.body)
+            }
+        }
+
+        /// The moving bodies (`moving[base + i] > 0`) stepped by a network's output for them (`out` from node `base`:
+        /// per body the change of step velocity and of step angular velocity times its spin radius). False if an
+        /// output wasn't finite (that body stays where it was).
+        package mutating func move(_ out: UnsafeBufferPointer<Float>, base: Int, moving: UnsafeBufferPointer<Float>) -> Bool {
+            let dt = PhysicsWorld.stepLength, asleep = PhysicsWorld.asleep, world = world
+            return constants.withUnsafeBufferPointer { constants in
+                window.motion.u.withUnsafeBufferPointer { u in
+                    world.bodies.withUnsafeMutableBufferPointer { bodies in
+                        Rollout.moveBodies(bodies, constants, u, out, base: base, moving: moving, dt: dt, asleep: asleep)
+                    }
+                }
+            }
+        }
+
+        /// The next row's velocities, once the world is there: rows 1, 2 to 0, 1, and u(t + 1) the step velocity from
+        /// the window's poses (the last `capture`'s) to the world's now, plus the kicks (each body's velocity now less
+        /// its velocity in `before`, the bodies before the row's commands; nil: none).
+        package mutating func advance(kicks before: [GPUPhysicsBody]?) {
+            let dt = PhysicsWorld.stepLength, stateWidth = Episode.stateWidth, world = world
+            let state = window.episode.state   // (read while the u rows are written)
+            window.motion.u.withUnsafeMutableBufferPointer { u in
+                state.withUnsafeBufferPointer { x in
+                    world.bodies.withUnsafeBufferPointer { bodies in
+                        if let before {
+                            before.withUnsafeBufferPointer { before in
+                                Rollout.advanceVelocities(u, x, bodies, kicks: before, dt: dt, stateWidth: stateWidth)
+                            }
+                        } else {
+                            Rollout.advanceVelocities(u, x, bodies, kicks: nil, dt: dt, stateWidth: stateWidth)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: A step's loops over the bodies (the fast subset: Tools/perf/hot-functions.txt; the app's stepper runs them
+    // every step). Physics' constants are passed in: a static let of another module is a call.
+
+    /// The bodies' poses into row `row` of a window's state.
+    static func writePoses(_ b: UnsafeBufferPointer<GPUPhysicsBody>, into x: UnsafeMutableBufferPointer<Float>, row: Int, stateWidth: Int) {
+        let B = b.count
+        for i in 0..<B {
+            let s = (row * B + i) * stateWidth
+            x[s] = b[i].position.x; x[s + 1] = b[i].position.y; x[s + 2] = b[i].position.z
+            x[s + 3] = b[i].rotation.x; x[s + 4] = b[i].rotation.y; x[s + 5] = b[i].rotation.z; x[s + 6] = b[i].rotation.w
+        }
+    }
+
+    /// The moving bodies (`moving[base + i] > 0`) stepped by `out` (Track.move); false if an output wasn't finite.
+    static func moveBodies(_ bodies: UnsafeMutableBufferPointer<GPUPhysicsBody>, _ constants: UnsafeBufferPointer<BodyConstants>,
+                           _ u: UnsafeBufferPointer<Float>, _ out: UnsafeBufferPointer<Float>, base: Int, moving: UnsafeBufferPointer<Float>,
+                           dt: Float, asleep: UInt32) -> Bool {
+        let B = bodies.count
+        var ok = true
+        for i in 0..<B where moving[base + i] > 0 {
+            let o = (base + i) * 6, h = (2 * B + i) * 6, r = FeatureBuilder.spinRadius(constants[i])
+            let v = SIMD3(u[h], u[h + 1], u[h + 2]) + SIMD3(out[o], out[o + 1], out[o + 2])
+            let w = SIMD3(u[h + 3], u[h + 4], u[h + 5]) + SIMD3(out[o + 3], out[o + 4], out[o + 5]) / r
+            var b = bodies[i]
+            let x = dropW(b.position), q = b.rotation
+            let (x1, q1) = integrate(x, q, v, w, dt)
+            guard x1.x.isFinite && x1.y.isFinite && x1.z.isFinite && q1.x.isFinite && q1.y.isFinite && q1.z.isFinite && q1.w.isFinite else {
+                ok = false
+                continue
+            }
+            b.prevPosition = SIMD4(x, b.prevPosition.w)
+            b.prevRotation = q
+            b.position = SIMD4(x1, b.position.w)
+            b.rotation = q1
+            b.velocity = SIMD4(v, b.velocity.w)
+            b.angular = SIMD4(w, b.angular.w)
+            if b.info.y & asleep != 0 {   // (the held body, as the solver's integrate wakes it)
+                b.info.y &= ~asleep
+                b.prevPosition.w = 0
+            }
+            bodies[i] = b
+        }
+        return ok
+    }
+
+    /// A window's velocity rows moved on a row (Track.advance): rows 1, 2 to 0, 1, and row 2 the step velocities from
+    /// the state's row 2 to the bodies now, plus their kicks (velocity now less in `kicks`).
+    static func advanceVelocities(_ u: UnsafeMutableBufferPointer<Float>, _ x: UnsafeBufferPointer<Float>, _ bodies: UnsafeBufferPointer<GPUPhysicsBody>,
+                                  kicks before: UnsafeBufferPointer<GPUPhysicsBody>?, dt: Float, stateWidth: Int) {
+        let B = bodies.count
+        for m in 0..<(2 * B * 6) { u[m] = u[m + B * 6] }   // (rows 1, 2 to 0, 1)
+        for i in 0..<B {
+            let s = (2 * B + i) * stateWidth, b = bodies[i]
+            var v = stepVelocity(SIMD3(x[s], x[s + 1], x[s + 2]), dropW(b.position), dt)
+            var w = stepAngular(SIMD4(x[s + 3], x[s + 4], x[s + 5], x[s + 6]), b.rotation, dt)
+            if let before {
+                v += dropW(b.velocity) - dropW(before[i].velocity)
+                w += dropW(b.angular) - dropW(before[i].angular)
+            }
+            let o = (2 * B + i) * 6
+            u[o] = v.x; u[o + 1] = v.y; u[o + 2] = v.z
+            u[o + 3] = w.x; u[o + 4] = w.y; u[o + 5] = w.z
         }
     }
 
@@ -94,13 +249,7 @@ package final class Rollout {
             let source = max(row - 2 + k, 0)
             for j in 0..<(B * 6) { u[k * B * 6 + j] = motion.u[source * B * 6 + j] }
         }
-        let window = Episode(seed: e.seed, version: e.version, steps: 3, bodyCount: B,
-                             state: [Float](repeating: 0, count: 3 * B * Episode.stateWidth), flags: [UInt32](repeating: 0, count: 3 * B),
-                             grab: [Float](repeating: 0, count: 3 * Episode.grabWidth))
-        let track = Track(spec: spec, world: world, constants: constants, row: row,
-                          window: LoadedEpisode(episode: window, contacts: StepContacts(bodyCount: B),
-                                                motion: EpisodeMotion(u: u, targets: [Float](repeating: 0, count: 3 * B * 6)), constants: constants))
-        tracks.append(track)
+        tracks.append(Track(spec: spec, world: world, constants: constants, row: row, u: u))
         return tracks.count - 1
     }
 
@@ -120,24 +269,7 @@ package final class Rollout {
             precondition(tracks[k].pending == nil, "begin twice")
             let world = tracks[k].world
             tracks[k].pending = PhysicsPool.shared.run { world.beginStep() }
-            let B = tracks[k].bodyCount
-            var contacts = StepContacts(steps: 2, bodyCount: B)
-            contacts.pairStarts = [0, 0, 0]
-            contacts.flags = [UInt32](repeating: 0, count: 2 * B)
-            contacts.append(world)
-            tracks[k].window.contacts = contacts
-            world.bodies.withUnsafeBufferPointer { b in
-                tracks[k].window.episode.state.withUnsafeMutableBufferPointer { x in
-                    for i in 0..<B {
-                        let s = (2 * B + i) * Episode.stateWidth
-                        x[s] = b[i].position.x; x[s + 1] = b[i].position.y; x[s + 2] = b[i].position.z
-                        x[s + 3] = b[i].rotation.x; x[s + 4] = b[i].rotation.y; x[s + 5] = b[i].rotation.z; x[s + 6] = b[i].rotation.w
-                    }
-                }
-            }
-            let g = world.grab, r = 2 * Episode.grabWidth
-            tracks[k].window.episode.grab.replaceSubrange(r..<(r + Episode.grabWidth),
-                                                          with: [g.target.x, g.target.y, g.target.z, g.target.w, g.anchor.x, g.anchor.y, g.anchor.z, Float(g.body)])
+            tracks[k].capture()
         }
         timing.physics += Date().timeIntervalSince(t0)
     }
@@ -197,86 +329,45 @@ package final class Rollout {
     /// times the body's spin radius (m/s), [N x 6].
     package func predict(_ batch: GraphBatch) -> [Float] {
         let t0 = Date()
-        let out = normaliser.targets(network(normaliser.tensors(batch)))
-        eval(out)
-        let values = out.asArray(Float.self)
+        let values = Rollout.predict(network, normaliser, batch)
         timing.network += Date().timeIntervalSince(t0)
         timing.steps += 1
         timing.graphs += batch.nodeStarts.count - 1
         return values
     }
 
+    /// `network`'s output for a batch the writer scaled (`predict`).
+    package static func predict(_ network: SurrogateNetwork, _ normaliser: Normaliser, _ batch: GraphBatch) -> [Float] {
+        let out = normaliser.targets(network(normaliser.tensors(batch)))
+        eval(out)
+        return out.asArray(Float.self)
+    }
+
     /// The step's end on each world: its moving bodies stepped by `out` (`predict`'s, for `batch` of `which`), the
     /// world's step ended, its next row's commands applied and its velocities found.
     package func finish(_ which: [Int], _ batch: GraphBatch, _ out: [Float]) {
-        let dt = PhysicsWorld.stepLength
         for (j, k) in which.enumerated() {
             let t0 = Date()
             guard let (p, start) = tracks[k].pending else { preconditionFailure("finish before begin") }
             tracks[k].pending = nil
-            let world = tracks[k].world, B = tracks[k].bodyCount, base = Int(batch.nodeStarts[j])
-            var failed = false
-            tracks[k].constants.withUnsafeBufferPointer { constants in
-            tracks[k].window.motion.u.withUnsafeBufferPointer { u in
-            world.bodies.withUnsafeMutableBufferPointer { bodies in
-                for i in 0..<B where batch.moving[base + i] > 0 {
-                    let o = (base + i) * 6, h = (2 * B + i) * 6, r = FeatureBuilder.spinRadius(constants[i])
-                    let v = SIMD3(u[h], u[h + 1], u[h + 2]) + SIMD3(out[o], out[o + 1], out[o + 2])
-                    let w = SIMD3(u[h + 3], u[h + 4], u[h + 5]) + SIMD3(out[o + 3], out[o + 4], out[o + 5]) / r
-                    var b = bodies[i]
-                    let x = PhysicsMath.xyz(b.position), q = b.rotation
-                    let (x1, q1) = integrate(x, q, v, w, dt)
-                    guard x1.x.isFinite && x1.y.isFinite && x1.z.isFinite && q1.x.isFinite && q1.y.isFinite && q1.z.isFinite && q1.w.isFinite else {
-                        failed = true
-                        continue
-                    }
-                    b.prevPosition = SIMD4(x, b.prevPosition.w)
-                    b.prevRotation = q
-                    b.position = SIMD4(x1, b.position.w)
-                    b.rotation = q1
-                    b.velocity = SIMD4(v, b.velocity.w)
-                    b.angular = SIMD4(w, b.angular.w)
-                    if b.info.y & PhysicsWorld.asleep != 0 {   // (the held body, as the solver's integrate wakes it)
-                        b.info.y &= ~PhysicsWorld.asleep
-                        b.prevPosition.w = 0
-                    }
-                    bodies[i] = b
-                }
+            let world = tracks[k].world, base = Int(batch.nodeStarts[j])
+            let ok = out.withUnsafeBufferPointer { out in
+                batch.moving.withUnsafeBufferPointer { moving in tracks[k].move(out, base: base, moving: moving) }
             }
-            }
-            }
-            if failed { tracks[k].failures += 1 }
+            if !ok { tracks[k].failures += 1 }
             let t1 = Date()
             timing.integrate += t1.timeIntervalSince(t0)
 
             PhysicsPool.shared.run { world.endStep(p, start) }
             let row = tracks[k].row + 1
             tracks[k].row = row
-            let spec = tracks[k].spec
-            let kicked = spec.events.contains { $0.step == row }
-            let before = kicked ? world.bodies : []
-            PileScene.apply(spec, step: row, to: world)
-            // The row's step velocities: from the last row's poses (the window's row 2) to these, plus the kicks.
-            let state = tracks[k].window.episode.state   // (read while the track's u is written)
-            tracks[k].window.motion.u.withUnsafeMutableBufferPointer { u in
-                for m in 0..<(2 * B * 6) { u[m] = u[m + B * 6] }   // (rows 1, 2 to 0, 1)
-                state.withUnsafeBufferPointer { x in
-                    world.bodies.withUnsafeBufferPointer { bodies in
-                        for i in 0..<B {
-                            let s = (2 * B + i) * Episode.stateWidth, b = bodies[i]
-                            var v = stepVelocity(SIMD3(x[s], x[s + 1], x[s + 2]), PhysicsMath.xyz(b.position), dt)
-                            var w = stepAngular(SIMD4(x[s + 3], x[s + 4], x[s + 5], x[s + 6]), b.rotation, dt)
-                            if kicked {
-                                v += PhysicsMath.xyz(b.velocity) - PhysicsMath.xyz(before[i].velocity)
-                                w += PhysicsMath.xyz(b.angular) - PhysicsMath.xyz(before[i].angular)
-                            }
-                            let o = (2 * B + i) * 6
-                            u[o] = v.x; u[o + 1] = v.y; u[o + 2] = v.z
-                            u[o + 3] = w.x; u[o + 4] = w.y; u[o + 5] = w.z
-                        }
-                    }
-                }
+            var before: [GPUPhysicsBody]?
+            if let spec = tracks[k].spec {
+                if spec.events.contains(where: { $0.step == row }) { before = world.bodies }
+                PileScene.apply(spec, step: row, to: world)
             }
+            // The row's step velocities: from the last row's poses (the window's row 2) to these, plus the kicks.
+            tracks[k].advance(kicks: before)
             timing.physics += Date().timeIntervalSince(t1)
         }
     }

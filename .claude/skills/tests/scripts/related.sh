@@ -74,6 +74,7 @@ by_name() {
     Scene+Plants.swift) add PlantWorkshopTests PlantGoldenTests ;;
     Voxel*.swift) add FoliageRuntimeTests SceneBuffersTests ;;
     SDF*.swift|Scene+Shapes.swift) add SDFTests SceneBuffersTests PhysicsTests CharacterBaseTests ;;
+    Scene+NeuralPile.swift|Scene+NeuralPhysics.swift) add NeuralPileTests NeuralStepperTests ;;
     Physics*.swift|Scene+Physics.swift|Scene+Ragdolls.swift|Scene+Hair.swift|Scene+Soft.swift|Scene+Muscles.swift) add PhysicsTests PhysicsStepperTests RagdollTests HairTests SoftBodyTests MuscleTests FluidTests ProjectGraphTests ;;
     FluidSurface.swift|Scene+Fluids.swift) add FluidTests ;;
     Particle*.swift|Scene+Particles.swift|Scene+Effects.swift) add ParticleTests VFXTests ;;
@@ -132,7 +133,7 @@ by_folder() {
     Sources/Materials/Painter/*.swift|Sources/MetalRenderer/Painter/*.swift) add PainterTests ;;
     Sources/Materials/MaterialGraph/*.swift|Sources/MetalRenderer/MaterialGraph/*.swift) add MaterialGraphTests MaterialEngineTests MaterialEditorTests MaterialDisplacementTests ;;
     Sources/Physics/Cars/*.swift|Sources/MetalRenderer/Cars/*.swift|Sources/Game/Cars/*.swift) add CarTests CarDamageTests CarContactTests PhysicsThreadsTests ;;
-    Sources/NeuralPhysics/*.swift|Sources/NeuralPhysicsTrainer/*.swift) add PileSceneTests DatasetTests ContactsTests FeaturesTests GraphWriterTests LoaderTests ContactGNNTests NeighbourMLPTests PhysicsStepperTests RolloutTests ;;
+    Sources/NeuralPhysics/*.swift|Sources/NeuralPhysicsTrainer/*.swift) add PileSceneTests DatasetTests ContactsTests FeaturesTests GraphWriterTests LoaderTests ContactGNNTests NeighbourMLPTests PhysicsStepperTests RolloutTests NeuralStepperTests NeuralPileTests ;;
     Sources/Physics/*.swift) add PhysicsTests PhysicsStepperTests PhysicsThreadsTests RagdollTests HairTests SoftBodyTests MuscleTests FluidTests DestructionTests ;;
     Sources/Characters/*.swift) add CharacterBaseTests CrowdTests CharacterEditorTests ;;
     Sources/Buildings/*.swift) add BuildingTests CityTests BuildingPlanTests BuildingEditorTests WalkerTests ;;

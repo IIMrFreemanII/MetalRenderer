@@ -106,6 +106,7 @@ extension PhysicsSettings.Body: EnvNamed {}
 extension PhysicsSettings.Liquids: EnvNamed {}
 extension PhysicsSettings.Solver: EnvNamed {}
 extension PhysicsSettings.Solvers: EnvNamed {}
+extension PhysicsSettings.Stepper: EnvNamed {}
 extension CarStyle: EnvNamed {}
 extension CarSettings.Demo: EnvNamed {}
 extension Foliage.Age: EnvNamed {}

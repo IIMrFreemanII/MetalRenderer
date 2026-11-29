@@ -32,7 +32,7 @@ static NarrowMemo.key(_:)
 closure #1 in closure #1 in closure #1 in closure #1 in PhysicsWorld.eachColour(_:_:)
 static PhysicsWorld.pushPair(_:_:h:)
 static PhysicsWorld.kickPair(_:_:_:)
-static PhysicsWorld.pushFracturePair(_:_:h:substeps:)
+static PhysicsWorld.pushFracturePair(_:_:h:substeps:loose:)
 static PhysicsWorld.kickFracturePair(_:_:_:)
 static PhysicsWorld.liveWeld(_:_:bodies:starts:list:welds:)
 static PhysicsWorld.giveWay(_:_:_:)
@@ -117,3 +117,11 @@ closure #1 in closure #1 in closure #1 in closure #3 in static ScatterNodes.scat
 closure #1 in closure #1 in closure #1 in closure #1 in closure #1 in static ScatterNodes.scatter(_:)
 # Parameter expressions per element (Attribute Create's Value, Group Create's and Sort's expressions): the stack VM.
 closure #1 in closure #1 in closure #1 in closure #1 in closure #1 in ProcExprProgram.run()
+
+# The learned surrogate's step (NeuralPhysics: NeuralStepper, and the trainer's rollouts), per body and pair: the
+# step's contacts, the graph's writer, the new poses and the velocity history.
+static StepContacts.collect(_:_:_:_:_:maxPairs:maxContacts:staticBit:into:_:from:)
+static GraphWriter.write(_:_:nodeBase:edgeBase:_:noise:scale:perContact:rng:)
+static Rollout.writePoses(_:into:row:stateWidth:)
+static Rollout.moveBodies(_:_:_:_:base:moving:dt:asleep:)
+static Rollout.advanceVelocities(_:_:_:kicks:dt:stateWidth:)

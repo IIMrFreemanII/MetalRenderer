@@ -111,6 +111,9 @@ package final class SceneDefinition {
     package var physicsLook = false
     /// Its physics stays on the CPU when the backend is Automatic (fractured worlds: the GPU is latency-bound there).
     package var cpuPhysics = false
+    /// Its bodies may be stepped by the learned surrogate (`PhysicsSettings.stepper`, Scene+NeuralPhysics.swift): every
+    /// body a box, sphere or cylinder, and nothing the network can't step (`PhysicsWorld.stepperBlockers`).
+    package var learnedBodies = false
     /// Built with `SceneSettings.lights` lights (the panel's Lights slider): how many it starts with.
     package var lights: Int? = nil
     /// Length of the sun's day cycle in seconds, or nil; and the day bar's clock of it.

@@ -662,6 +662,7 @@ package final class Scene {
         finishSoftBodies()
         finishLiquids()
         physics?.finish()
+        installBodyStepper()
         applyPaintAssignments()
         applySceneOverrides()
         hasBorrowedMeshes = !borrowed.isEmpty

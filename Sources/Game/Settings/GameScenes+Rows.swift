@@ -53,6 +53,11 @@ extension GameScenes {
                 .when { $0.scene.kind == .muscles && $0.scene.physics.body == .skin },
             S.slider("Muscle strength", \.scene.physics.muscleGain, PhysicsSettings.muscleGainRange, step: 0.05, live: false) { String(format: "%.2f", $0) }
                 .env(.scene, "muscle").when { $0.scene.kind == .muscles },
+            S.popup("Bodies stepped by", \.scene.physics.stepper, SettingsTable.titled(\.title)).env(.scene, "stepper")
+                .when { $0.scene.kind == .neuralPile },
+            S.slider("Pile", \.scene.physics.pileSeed, PhysicsSettings.pileSeedRange, live: false) { "seed \($0)" }
+                .env(.scene, "pileseed").when { $0.scene.kind == .neuralPile },
+            S.check("Far pile", \.scene.physics.pileFar).env(.scene, "pilefar").when { $0.scene.kind == .neuralPile },
             S.popup("Liquids", \.scene.physics.liquids, SettingsTable.titled(\.title)).env(.scene, "liquid").when { $0.scene.kind == .fluids },
             S.popup("Solver", \.scene.physics.solver, SettingsTable.titled(\.title)).env(.scene, "solver").when { $0.scene.kind == .fluids },
             S.popup("Water", \.scene.physics.waterSolver, SettingsTable.titled(\.title)).env(.scene, "water")

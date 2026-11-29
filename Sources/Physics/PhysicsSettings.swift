@@ -219,8 +219,21 @@ package struct PhysicsSettings: Equatable, Codable {
     package var bloodSolver = Solver.pbf
     package var honeySolver = Solver.mpm
     package var fluidParticles = 32768
+    /// What steps the bodies of a scene that may be stepped by the learned surrogate (`SceneDefinition.learnedBodies`:
+    /// the neural pile): the network (NeuralPhysics' NeuralStepper, on the CPU's steps) or the solver.
+    package enum Stepper: Int, CaseIterable, Codable {
+        case neural, solver
+        package var title: String { ["Network (learned)", "Solver (XPBD)"][rawValue] }
+    }
+    package var stepper = Stepper.neural
+    /// The neural pile's seed (NeuralPhysics' PileScene.spec; 269 is one of the test split's, which no training saw:
+    /// 182 bodies dropped over a bowl, a box and a ramp) and whether it is a far one (more bodies than trained on, and a
+    /// static never seen).
+    package var pileSeed = 269
+    package var pileFar = false
 
     package static let substepRange = 1...32
+    package static let pileSeedRange = 0...999
     package static let bodyRange = 0...4096
     package static let particleRange = 0...16384
     package static let clothRange = 0...96
@@ -251,7 +264,7 @@ package struct PhysicsSettings: Equatable, Codable {
     }
 
     /// (As the memberwise initializer, for the modules above this one.)
-    package init(backend: Backend = Backend.auto, asynchronous: Bool = true, everyCore: Bool = true, substeps: Int = 16, bodies: Int = 96, particles: Int = 2048, cloth: Int = 36, ragdolls: Int = 24, hair: Int = 12, furBodies: Int = 6, softBodies: Int = 16, softCells: Int = 6, muscleCharacter: Bool = true, muscleRagdolls: Int = 3, fleshCell: Float = 3.5, skin: Skin = Skin.embedded, muscleGain: Float = 1, body: Body = Body.skin, liquids: Liquids = Liquids.all, solver: Solvers = Solvers.auto, waterSolver: Solver = Solver.pbf, bloodSolver: Solver = Solver.pbf, honeySolver: Solver = Solver.mpm, fluidParticles: Int = 32768) {
+    package init(backend: Backend = Backend.auto, asynchronous: Bool = true, everyCore: Bool = true, substeps: Int = 16, bodies: Int = 96, particles: Int = 2048, cloth: Int = 36, ragdolls: Int = 24, hair: Int = 12, furBodies: Int = 6, softBodies: Int = 16, softCells: Int = 6, muscleCharacter: Bool = true, muscleRagdolls: Int = 3, fleshCell: Float = 3.5, skin: Skin = Skin.embedded, muscleGain: Float = 1, body: Body = Body.skin, liquids: Liquids = Liquids.all, solver: Solvers = Solvers.auto, waterSolver: Solver = Solver.pbf, bloodSolver: Solver = Solver.pbf, honeySolver: Solver = Solver.mpm, fluidParticles: Int = 32768, stepper: Stepper = Stepper.neural, pileSeed: Int = 269, pileFar: Bool = false) {
         self.backend = backend
         self.asynchronous = asynchronous
         self.everyCore = everyCore
@@ -276,5 +289,8 @@ package struct PhysicsSettings: Equatable, Codable {
         self.bloodSolver = bloodSolver
         self.honeySolver = honeySolver
         self.fluidParticles = fluidParticles
+        self.stepper = stepper
+        self.pileSeed = pileSeed
+        self.pileFar = pileFar
     }
 }

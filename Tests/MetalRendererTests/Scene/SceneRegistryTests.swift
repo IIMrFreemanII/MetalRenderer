@@ -17,7 +17,7 @@ final class SceneRegistryTests: XCTestCase {
     func testEveryOldSceneIsRegistered() {
         let kinds = SceneRegistry.kinds
         // (Scenes added since are saved by name only: after the enum's.)
-        XCTAssertEqual(kinds.map(\.name), SceneKind.numbered + ["modelingStage", "cars", "procedural", "furnace", "lobes", "vglab", "level"], "the panel lists them in the enum's order")
+        XCTAssertEqual(kinds.map(\.name), SceneKind.numbered + ["modelingStage", "neuralpile", "cars", "procedural", "furnace", "lobes", "vglab", "level"], "the panel lists them in the enum's order")
         XCTAssertEqual(Set(kinds.map(\.definition.envName)).count, kinds.count, "env names are unique")
         for kind in kinds { XCTAssertEqual(kind.definition.kind, kind) }
     }
@@ -59,8 +59,8 @@ final class SceneRegistryTests: XCTestCase {
         XCTAssertEqual(SceneRegistry.kind(for: .forest), .forest)
         XCTAssertEqual(SceneRegistry.kind(for: .fracture), .destruction)
         XCTAssertEqual(SceneRegistry.kinds.filter(\.simulates).map(\.name),
-                       ["physics", "ragdolls", "hair", "softBodies", "muscles", "fluids", "destruction", "demolition", "cars"])
-        XCTAssertEqual(SceneRegistry.kinds.filter(\.usesPhysicsLook).count, 6)
+                       ["physics", "ragdolls", "hair", "softBodies", "muscles", "fluids", "destruction", "demolition", "neuralpile", "cars"])
+        XCTAssertEqual(SceneRegistry.kinds.filter(\.usesPhysicsLook).count, 7)
         XCTAssertEqual(SceneRegistry.kinds.filter(\.hasRealisticLook).map(\.name),
                        ["sun", "valley", "forest", "crowd", "world", "plants", "buildings", "terrain", "lobes", "level"])
         XCTAssertEqual(SceneRegistry.kinds.filter { $0.dayCycle != nil }.map(\.name), ["sun", "valley", "forest", "city", "world", "terrain"])

@@ -30,6 +30,21 @@ package enum PileShape {
         case .cylinder(let h, let r): return SDFShape(.cylinder(halfHeight: h, radius: r))
         }
     }
+
+    /// The shape an SDF shape is, if it is one of these: one primitive at the shape's origin, not turned. (A rounded
+    /// box or cylinder counts as a sharp one: the network has seen only sharp ones, and a rounding is a small change of
+    /// its contacts.) Nil for anything else (the network knows no other shape).
+    package init?(sdf: SDFShape) {
+        guard sdf.nodes.count == 1 else { return nil }
+        let n = sdf.nodes[0], q = n.rotation.vector
+        guard n.op == .union, n.position == .zero, abs(q.w) > 0.99999 else { return nil }
+        switch n.primitive {
+        case .box(let h, _): self = .box(halfExtents: h)
+        case .sphere(let r): self = .sphere(radius: r)
+        case .cylinder(let h, let r, _): self = .cylinder(halfHeight: h, radius: r)
+        default: return nil
+        }
+    }
 }
 
 package struct PileBody {
