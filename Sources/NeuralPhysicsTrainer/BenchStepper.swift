@@ -37,7 +37,7 @@ func printSpec(_ arguments: [String]) -> Int32 {
     return 0
 }
 
-/// `bench-stepper [--seed S] [--far] [--steps N] [--weights PATH] [--cpu] [--module]`: the app's stepper (NeuralStepper)
+/// `bench-stepper [--seed S] [--far] [--steps N] [--weights PATH] [--cpu] [--module] [--precision P]`: the app's stepper (NeuralStepper)
 /// alone, outside the app, on a pile (without its grab and events) for N steps: its ms per step by part, and the
 /// solver's. `--module` steps with training's forward instead of `GNNInference`'s (the cost before it).
 func benchStepper(_ arguments: [String]) -> Int32 {
@@ -49,7 +49,8 @@ func benchStepper(_ arguments: [String]) -> Int32 {
     do {
         Memory.cacheLimit = 1 << 30
         let loaded = try Surrogate(url: url)
-        let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        var surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        if let p = try precision(options) { surrogate = surrogate.stepping(in: p) }
         var spec = PileScene.spec(seed: seed, far: options.flags.contains("far"))
         spec.grab = nil
         spec.events = []
@@ -109,7 +110,7 @@ func tiledPile(_ base: PileSpec, count: Int, margin: Float = 5) -> PileSpec {
     return spec
 }
 
-/// `bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]`: the stepper's and the solver's
+/// `bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]`: the stepper's and the solver's
 /// ms per step on piles of growing body count (tiles of seed 39's pile), after S untimed steps; the table is printed
 /// and written to `~/MetalRendererNeuralPhysics/bench-curve.md`.
 func benchCurve(_ arguments: [String]) -> Int32 {
@@ -120,13 +121,14 @@ func benchCurve(_ arguments: [String]) -> Int32 {
     let url = options.values["weights"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
         ?? Assets.directory.appendingPathComponent("NeuralPhysics/pile.safetensors")
     guard !counts.isEmpty, steps > 0 else {
-        print("usage: bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]")
+        print("usage: bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]")
         return 2
     }
     do {
         Memory.cacheLimit = 1 << 30
         let loaded = try Surrogate(url: url)
-        let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        var surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        if let p = try precision(options) { surrogate = surrogate.stepping(in: p) }
         let base = PileScene.spec(seed: 39, far: false)
         let device = options.flags.contains("cpu") ? "CPU" : "GPU"
         var lines = ["| bodies | stepper ms | features | network | integrate | rest | solver ms | stepper / solver |",

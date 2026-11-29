@@ -157,6 +157,30 @@ final class ContactGNNTests: XCTestCase {
         }
     }
 
+    /// Each precision runs, gives the same bits on every call, and the halves stay near the module's output.
+    func testInferencePrecisions() {
+        let net = ContactGNN(width: 64, rounds: 2)
+        let b = batch(graphs: 1, nodesPer: 30, edgesPer: 200, seed: 7)
+        var g = tensors(b)
+        g.incoming = GraphTensors.incomingArray(receivers: b.receivers, nodeCount: b.nodeCount, edgeCount: b.edgeCount)
+        let want = net(g)
+        eval(want)
+        let w = want.asArray(Float.self)
+        for p in GNNInference.Precision.allCases {
+            let fast = GNNInference(net, precision: p)
+            let got = fast(g), again = fast(g)
+            eval(got, again)
+            let x = got.asArray(Float.self)
+            XCTAssertEqual(got.shape, want.shape, "\(p)")
+            XCTAssertFalse(x.contains { !$0.isFinite }, "\(p)")
+            XCTAssertEqual(x.map(\.bitPattern), again.asArray(Float.self).map(\.bitPattern), "\(p)")
+            let worst = zip(w, x).map { abs($0 - $1) }.max() ?? 0
+            if p == .float32 { XCTAssertLessThan(worst, 1e-4) }
+            if p == .float16 { XCTAssertLessThan(worst, 5e-2, "float16") }
+        }
+        XCTAssertLessThan(GNNInference(net, precision: .int8).weightBytes, GNNInference(net, precision: .float32).weightBytes / 2)
+    }
+
     func testPaddedEdgeCounts() {
         var last = 0
         for n in [1, 255, 256, 257, 1000, 5000, 8191, 8192, 8193, 20000, 100_000] {

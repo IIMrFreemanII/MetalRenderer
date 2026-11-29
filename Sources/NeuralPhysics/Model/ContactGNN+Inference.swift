@@ -20,18 +20,61 @@ import MLXNN
 ///
 /// On the CPU (MLX's CPU device has no custom kernels) it runs the module.
 package final class GNNInference: SurrogateNetwork {
+    /// How the weights are stored and the arithmetic done (the weights' count and the network the same):
+    /// * float32: 4 bytes a weight;
+    /// * float16, bfloat16: 2 bytes, the latents in that type too (sums and norms accumulate in float);
+    /// * int8, int4: MLX's affine group quantization (groups of 64 inputs, each a float scale and offset), the latents
+    ///   in float32; the encoders' first layers (41 and 19 inputs, no whole groups) stay float32.
+    package enum Precision: String, CaseIterable {
+        case float32, float16, bfloat16, int8, int4
+        var dtype: DType {
+            switch self {
+            case .float16: return .float16
+            case .bfloat16: return .bfloat16
+            default: return .float32
+            }
+        }
+        var bits: Int? { self == .int8 ? 8 : self == .int4 ? 4 : nil }
+    }
+
+    static let groupSize = 64
+
     struct Dense {
-        let w: MLXArray   // [in, out] (transposed for matmul)
+        /// [in, out] (transposed for matmul), or quantized: [out, in] packed, with `scales` and `offsets` per group.
+        let w: MLXArray
+        let scales: MLXArray?, offsets: MLXArray?
+        let bits: Int
         let b: MLXArray?
-        init(_ l: Linear, _ t: DType, columns: Range<Int>? = nil, bias: Bool = true) {
-            let weight = columns.map { l.weight[0..., $0] } ?? l.weight
-            w = weight.T.asType(t)
-            b = bias ? l.bias?.asType(t) : nil
+        /// `weight` [out, in], `bias` [out].
+        init(weight: MLXArray, bias: MLXArray?, _ p: Precision) {
+            if let bits = p.bits, weight.dim(1) % GNNInference.groupSize == 0 {
+                let q = quantized(weight, groupSize: GNNInference.groupSize, bits: bits)
+                w = q.wq
+                scales = q.scales
+                offsets = q.biases
+                self.bits = bits
+            } else {
+                w = weight.T.asType(p.dtype)
+                scales = nil
+                offsets = nil
+                bits = 0
+            }
+            b = bias?.asType(p.dtype)
+        }
+        init(_ l: Linear, _ p: Precision, columns: Range<Int>? = nil, bias: Bool = true) {
+            self.init(weight: columns.map { l.weight[0..., $0] } ?? l.weight, bias: bias ? l.bias : nil, p)
         }
         func callAsFunction(_ x: MLXArray) -> MLXArray {
+            if let scales {
+                let y = quantizedMatmul(x, w, scales: scales, biases: offsets, transpose: true, groupSize: GNNInference.groupSize, bits: bits)
+                return b.map { y + $0 } ?? y
+            }
             if let b { return addMM(b, x, w) }
             return matmul(x, w)
         }
+        var arrays: [MLXArray] { [w] + [scales, offsets, b].compactMap { $0 } }
+        /// Bytes its weights take as stored.
+        var bytes: Int { arrays.reduce(0) { $0 + $1.nbytes } }
     }
 
     struct Norm {
@@ -46,31 +89,33 @@ package final class GNNInference: SurrogateNetwork {
 
     struct Block {
         let first: Dense, second: Dense, norm: Norm
-        init(_ b: GNNBlock, _ t: DType) {
-            first = Dense(b.first, t)
-            second = Dense(b.second, t)
-            norm = Norm(b.norm, t)
+        init(_ b: GNNBlock, _ p: Precision) {
+            first = Dense(b.first, p)
+            second = Dense(b.second, p)
+            norm = Norm(b.norm, p.dtype)
         }
         func callAsFunction(_ x: MLXArray) -> MLXArray { norm(second(relu(first(x)))) }
     }
 
     struct Round {
         let edgeE: Dense, edgeSecond: Dense, edgeNorm: Norm
-        /// [W, 2W]: the edge update's sender and receiver parts side by side.
-        let edgeSR: MLXArray
+        /// h -> [N, 2W]: the edge update's sender and receiver parts side by side.
+        let edgeSR: Dense
         let node: Block
-        init(_ r: GNNRound, width w: Int, _ t: DType) {
+        init(_ r: GNNRound, width w: Int, _ p: Precision) {
             let first = r.edgeUpdate.first
-            edgeE = Dense(first, t, columns: 0..<w)
-            edgeSR = concatenated([first.weight[0..., w..<(2 * w)].T, first.weight[0..., (2 * w)..<(3 * w)].T], axis: 1).asType(t)
-            edgeSecond = Dense(r.edgeUpdate.second, t)
-            edgeNorm = Norm(r.edgeUpdate.norm, t)
-            node = Block(r.nodeUpdate, t)
+            edgeE = Dense(first, p, columns: 0..<w)
+            edgeSR = Dense(weight: concatenated([first.weight[0..., w..<(2 * w)], first.weight[0..., (2 * w)..<(3 * w)]], axis: 0),
+                           bias: nil, p)
+            edgeSecond = Dense(r.edgeUpdate.second, p)
+            edgeNorm = Norm(r.edgeUpdate.norm, p.dtype)
+            node = Block(r.nodeUpdate, p)
         }
     }
 
     /// The module (the CPU's forward).
     let module: ContactGNN
+    package let precision: Precision
     let dtype: DType
     let width: Int
     let nodeEncoder: Block, edgeEncoder: Block
@@ -80,30 +125,32 @@ package final class GNNInference: SurrogateNetwork {
     /// The edges' padded count: the largest bucket yet (`padded`), down only once the edges fit in half of it, so
     /// that a growing pile's sizes don't come back to smaller buckets whose buffers are gone.
     private var edgeCapacity = 0
+    /// Bytes the weights take as stored (the norms' included).
+    package let weightBytes: Int
 
-    /// `m`'s weights as they are now (a copy: later training doesn't reach it), in `dtype` (float16 is about 1.6 times
-    /// faster at 16k bodies and 1e-2 off the module's normalised output; unused).
-    package init(_ m: ContactGNN, dtype: DType = .float32) {
+    /// `m`'s weights as they are now (a copy: later training doesn't reach it), in `precision`.
+    package init(_ m: ContactGNN, precision: Precision = .float32) {
         precondition(m.config.width % 32 == 0, "normKernel: a simdgroup a row")
         module = m
-        self.dtype = dtype
+        self.precision = precision
+        dtype = precision.dtype
         let w = m.config.width
         width = w
-        nodeEncoder = Block(m.nodeEncoder, dtype)
-        edgeEncoder = Block(m.edgeEncoder, dtype)
-        rounds = m.processors.map { Round($0, width: w, dtype) }
-        decoderHidden = Dense(m.decoderHidden, dtype)
-        decoderOut = Dense(m.decoderOut, dtype)
+        nodeEncoder = Block(m.nodeEncoder, precision)
+        edgeEncoder = Block(m.edgeEncoder, precision)
+        rounds = m.processors.map { Round($0, width: w, precision) }
+        decoderHidden = Dense(m.decoderHidden, precision)
+        decoderOut = Dense(m.decoderOut, precision)
         normKernel = GNNInference.normKernel(eps: m.processors.first?.edgeUpdate.norm.eps ?? 1e-5)
-        var all: [MLXArray] = []
-        func add(_ d: Dense) { all.append(d.w); if let b = d.b { all.append(b) } }
-        func add(_ b: Block) { add(b.first); add(b.second); all += [b.norm.w, b.norm.b] }
-        add(nodeEncoder); add(edgeEncoder); add(decoderHidden); add(decoderOut)
+        var dense: [Dense] = [decoderHidden, decoderOut], norms: [Norm] = []
+        for b in [nodeEncoder, edgeEncoder] { dense += [b.first, b.second]; norms.append(b.norm) }
         for r in rounds {
-            add(r.edgeE); add(r.edgeSecond); add(r.node)
-            all += [r.edgeSR, r.edgeNorm.w, r.edgeNorm.b]
+            dense += [r.edgeE, r.edgeSR, r.edgeSecond, r.node.first, r.node.second]
+            norms += [r.edgeNorm, r.node.norm]
         }
+        let all = dense.flatMap(\.arrays) + norms.flatMap { [$0.w, $0.b] }
         eval(all)
+        weightBytes = all.reduce(0) { $0 + $1.nbytes }
     }
 
     /// relu(a + p[sender, :W] + p[receiver, W:]) per edge: the edge update's first layer, its node parts gathered.
@@ -196,7 +243,7 @@ package final class GNNInference: SurrogateNetwork {
             let count = MLXArray([Int32(E)])
             var e = edgeEncoder(edges.asType(t))
             for r in rounds {
-                let p = matmul(h, r.edgeSR)
+                let p = r.edgeSR(h)
                 let x = GNNInference.edgeKernel([r.edgeE(e), p, senders, receivers], template: [("T", t)], grid: (w, P, 1),
                                                 threadGroup: rows, outputShapes: [[P, w]], outputDTypes: [t])[0]
                 e = normResidual(e, r.edgeSecond(x), r.edgeNorm)

@@ -24,7 +24,9 @@ func explosionCheck(_ arguments: [String]) -> Int32 {
         Memory.cacheLimit = 1 << 30
         let folder = RunFolder(name: runName, runsRoot: options.values["runs-root"])
         let config = try folder.readConfig()
-        let loaded = try LoadedSurrogate(run: folder, step: options.values["step"].flatMap { Int($0) }).surrogate
+        var run = try LoadedSurrogate(run: folder, step: options.values["step"].flatMap { Int($0) })
+        try run.use(options)
+        let loaded = run.surrogate
         let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
         let rootPath = options.values["root"] ?? config.root
         let root = rootPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? Dataset.defaultRoot(name: config.data)
@@ -32,7 +34,8 @@ func explosionCheck(_ arguments: [String]) -> Int32 {
         let sets: [(name: String, far: Bool, seeds: [UInt64])] = [
             ("usual", false, dataset.seeds(split: .test, far: false)), ("far", true, dataset.seeds(split: nil, far: true)),
         ]
-        print("explosions \(runName) (\(options.flags.contains("module") ? "the module's forward" : "GNNInference")): \(K) rollouts a pile")
+        let forward = options.flags.contains("module") ? "the module's forward" : "GNNInference, \(try precision(options)?.rawValue ?? "float32")"
+        print("explosions \(runName) (\(forward)): \(K) rollouts a pile")
         let top = PhysicsWorld.topSpeed, disabled = PhysicsWorld.disabledBit
         func inside(_ x: SIMD3<Float>) -> Bool { x.x > -60 && x.x < 60 && x.z > -60 && x.z < 60 && x.y > -5 && x.y < 60 }
         let only = options.values["set"]

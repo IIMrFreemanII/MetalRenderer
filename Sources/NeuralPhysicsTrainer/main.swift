@@ -55,15 +55,15 @@ default:
             [--noise-linear V] [--noise-angular V] [--width W] [--rounds R] [--edge-width W] [--layers L]
             [--val-every N] [--checkpoint-every N] [--seed S] [--root DIR] [--runs-root DIR] [--from RUN]
                  one-step training into ~/MetalRendererNeuralPhysics/runs/<run>; --steps is the total, --from goes on
-      eval <run> [--step S] [--data <dataset>] [--episodes N] [--batch G] [--runs-root DIR] [--root DIR]
+      eval <run> [--step S] [--precision P] [--data <dataset>] [--episodes N] [--batch G] [--runs-root DIR] [--root DIR]
                  roll the test and far episodes out with the run's network; report.md and eval.json in the run
       finetune <run> --from <run> [flags]
                  rollout fine-tuning (pushforward) from a one-step run
-      rest <run>|solver [--episodes N] [--split test|val|train] [--steps N] [--step S]
+      rest <run>|solver [--episodes N] [--split test|val|train] [--steps N] [--step S] [--precision P]
                  the rest test: settled piles woken in place, stepped 3 s; nothing should move
-      explosions <run> [--nudges K] [--module] [--set usual|far] [--batch G] [--step S]
+      explosions <run> [--nudges K] [--module] [--precision P] [--set usual|far] [--batch G] [--step S]
                  each test and far pile rolled out from row 0 K times (nudged 0.1 mm): how many explode
-      bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]
+      bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]
                  the stepper's and the solver's ms per step by body count (tiled piles); writes ~/MetalRendererNeuralPhysics/bench-curve.md
       bench-network [--counts 256,1024,...] [--runs N] [--at STEP] [--weights PATH]
                  the GNN's forward alone: training's module, the stepper's GNNInference (and float16), and between solver steps
