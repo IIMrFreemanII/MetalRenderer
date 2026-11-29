@@ -7,11 +7,12 @@ import NeuralPhysics
 /// The neural pile's step on the GPU (.claude/plans/neural-gpu-step.md): what NeuralStepper does on the CPU, as a
 /// GPU stepper (Physics' `GPURigidBodyStepper`), so the whole step runs in the frame's command buffer.
 ///
-/// Built so far: the graph (Shaders/NeuralStep.metal). Each step: the velocity history and the step's poses
-/// (`neuralAdvance`, as `Rollout.Track.advance` and `capture`), the edges in the CPU's order (`neuralCountEdges`,
+/// Built so far: the graph and the network (Shaders/NeuralStep.metal). Each step: the velocity history and the step's
+/// poses (`neuralAdvance`, as `Rollout.Track.advance` and `capture`), the edges in the CPU's order (`neuralCountEdges`,
 /// `neuralScan`, `neuralWriteEdges`), the nodes (`neuralWriteNodes`), each node's incoming edges (`neuralIncoming*`),
-/// all scaled by the network's normaliser as `GraphWriter` writes them. The network and the moves are the plan's
-/// steps 4 and 5: until then `encodeStep` builds the graph and moves nothing.
+/// all scaled by the network's normaliser as `GraphWriter` writes them; then, with weights, the contact GNN's forward
+/// into `network.out` (`Network`, NeuralGPUStepper+Network.swift). The moves are the plan's step 5: until then
+/// `encodeStep` moves nothing.
 package final class NeuralGPUStepper: GPURigidBodyStepper {
     package let count: Int
     /// The most edges a step can have: every body's pair entries, two edges each.
@@ -34,6 +35,8 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     let nodes: MTLBuffer, moving: MTLBuffer
     /// The scans' indirect arguments (threadgroups of 64 over the edges): edges, incoming.
     let edgeArgs: MTLBuffer, incomingArgs: MTLBuffer
+    /// The network's weights and latents (nil: the graph alone).
+    package let network: Network?
     /// Whether a step ran since the start: the first takes the bodies' velocities as its history.
     private var started = false
     /// Whether this step's commands ran (`encodeCommandsWillRun`), for its kicks.
@@ -41,8 +44,9 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
 
     static let nodeStride = 44, edgeStride = 20
 
-    /// For a world of `constants.count` bodies (`BodyConstants.of`), its features scaled by `normaliser`.
-    package init(device: MTLDevice, normaliser: Normaliser, constants c: [BodyConstants]) throws {
+    /// For a world of `constants.count` bodies (`BodyConstants.of`), its features scaled by `normaliser`; with `weights`
+    /// (the network's, float32), its forward too.
+    package init(device: MTLDevice, normaliser: Normaliser, constants c: [BodyConstants], weights: GNNWeightPack? = nil) throws {
         let B = c.count
         count = B
         maxEdges = 2 * PhysicsWorld.maxPairs * max(B, 1)
@@ -71,6 +75,8 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
         moving = try buffer(B * 4, "neuralMoving")
         edgeArgs = try buffer(12, "neuralEdgeArgs")
         incomingArgs = try buffer(12, "neuralIncomingArgs")
+        let most = maxEdges
+        network = try weights.map { try Network(device: device, pack: $0, bodies: B, maxEdges: most) }
 
         let bodies = constants.contents().bindMemory(to: GPUNeuralBody.self, capacity: max(B, 1))
         for i in 0..<B {
@@ -106,6 +112,7 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
 
     package func encodeStep(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {
         encodeGraph(enc, pipelines: pipelines, b)
+        if let network { encodeNetwork(enc, pipelines: pipelines, network, concurrent: b.concurrent) }
     }
 
     package func encodeReset(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {

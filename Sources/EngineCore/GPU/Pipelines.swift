@@ -36,6 +36,7 @@ package enum Kernel: Int, CaseIterable {
     // The neural pile's step on the GPU (NeuralGPUStepper, Shaders/NeuralStep.metal): its graph.
     case neuralBeforeCommands, neuralAdvance, neuralCountEdges, neuralScan, neuralWriteEdges, neuralWriteNodes
     case neuralIncomingCount, neuralIncomingWrite
+    case neuralGemm, neuralNorm, neuralEdgePre, neuralNodeInput, neuralEdgeArgs   // its network
     case physicsParticleInsert, physicsParticleNeighbours
     case physicsSubsteps, physicsPose, physicsParticlePose, physicsClothMesh, physicsSoftMesh, physicsSoftNormals
     case physicsKeep, physicsDrawn   // a car world's frames between its steps (PhysicsGPU.encodeDrawn)

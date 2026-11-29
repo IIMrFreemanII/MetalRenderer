@@ -393,6 +393,13 @@ struct NeuralParams {
 };
 static_assert(sizeof(NeuralParams) == 32, "NeuralParams: GPUNeuralParams");
 
+struct NeuralOp {      // one pass of the network (GPUNeuralOp)
+    uint4  dims;      // rows (with NEURAL_ROWS_FROM: the index of the count in the rows buffer), in, out, flags
+    uint4  at;        // x's row stride, y's row stride, the weight's (or gain's) offset, the bias's (floats)
+    float4 more;      // x the LayerNorm's epsilon
+};
+static_assert(sizeof(NeuralOp) == 48, "NeuralOp: GPUNeuralOp");
+
 struct NeuralBody {   // a body's BodyConstants, as the features read them
     float4 kind;      // xyz box, sphere, cylinder (one-hot); w its bounding radius
     float4 extents;   // xyz its half extents; w log mass
