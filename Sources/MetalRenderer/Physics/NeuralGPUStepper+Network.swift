@@ -5,19 +5,24 @@ import Physics
 import NeuralPhysics
 
 extension NeuralGPUStepper {
-    /// The contact GNN's forward on the GPU (Shaders/NeuralStep.metal's network part): GNNInference's passes as engine
-    /// kernels, its weights in one buffer (`GNNWeightPack`, float32), its latents sized for the world. The edge passes
-    /// are dispatched from the GPU's edge count (`neuralEdgeArgs`), so nothing is read back.
+    /// The contact GNN's forward on the GPU (Shaders/NeuralStep.metal's network part): GNNInference's network as engine
+    /// kernels, a round of message passing in two fused passes (`neuralEdgeBlock`, `neuralNodeBlock`: each block's two
+    /// layers, its LayerNorm and residual, the gather or the incoming sum, and the next round's node parts, on 32 rows
+    /// at a time in threadgroup memory), the decoder in two GEMMs. Its weights are one buffer (`GNNWeightPack`, float32,
+    /// with the encoders' first layers again at the end, padded with zero rows to a multiple of 8), its latents sized for
+    /// the world. The edge passes are dispatched from the GPU's edge count (`neuralEdgeArgs`): nothing is read back.
     package final class Network {
         let pack: GNNWeightPack
         let weights: MTLBuffer
         let width: Int
-        /// Node latents: h, the edge update's node parts p ([B][2W]), the node update's input hs ([B][2W]), u, v
-        /// (scratch), the output ([B][6], normalised: the network's own).
-        let h: MTLBuffer, p: MTLBuffer, hs: MTLBuffer, u: MTLBuffer, v: MTLBuffer, out: MTLBuffer
-        /// Edge latents ([maxEdges][W]): e, a (the edge update's first layer, then its ReLU), m (its second).
-        let e: MTLBuffer, a: MTLBuffer, m: MTLBuffer
-        /// The edge passes' indirect arguments: GEMM tiles, then row groups.
+        /// The encoders' first layers padded (offsets in floats into `weights`): node [48][W], edge [24][W].
+        let nodeFirst: UInt32, edgeFirst: UInt32
+        /// Node latents: h, the next edge update's node parts p ([B][2W]), u (the decoder's hidden), the output ([B][6],
+        /// normalised: the network's own).
+        let h: MTLBuffer, p: MTLBuffer, u: MTLBuffer, out: MTLBuffer
+        /// Edge latents ([maxEdges][W]).
+        let e: MTLBuffer
+        /// The edge passes' indirect arguments: groups of 32 rows, of 8.
         let args: MTLBuffer
         /// Every pass's NeuralOp, in encoding order: made on the first encode (the same every step), bound by offset, so
         /// nothing goes through the frame's constants.
@@ -37,19 +42,27 @@ extension NeuralGPUStepper {
                 b.label = label
                 return b
             }
-            let packed = try buffer(pack.bytes.count, "neuralWeights")
-            pack.bytes.withUnsafeBytes { packed.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
-            weights = packed
             let W = pack.width
+            // The pack, then the two first layers with zero rows to the rows' strides.
+            func padded(_ name: String, rows: Int) -> [Float] {
+                let e = pack.entry(name), values = pack.floats(name)
+                precondition(e.columns == W && e.rows <= rows)
+                return values + [Float](repeating: 0, count: (rows - e.rows) * W)
+            }
+            let node = padded("nodeEncoder.first.weight", rows: NeuralGPUStepper.nodeStride)
+            let edge = padded("edgeEncoder.first.weight", rows: NeuralGPUStepper.edgeStride)
+            let base = pack.bytes.count / 4
+            nodeFirst = UInt32(base)
+            edgeFirst = UInt32(base + node.count)
+            let packed = try buffer(pack.bytes.count + (node.count + edge.count) * 4, "neuralWeights")
+            pack.bytes.withUnsafeBytes { packed.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+            (node + edge).withUnsafeBytes { packed.contents().advanced(by: pack.bytes.count).copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+            weights = packed
             h = try buffer(B * W * 4, "neuralH")
             p = try buffer(B * 2 * W * 4, "neuralP")
-            hs = try buffer(B * 2 * W * 4, "neuralHS")
             u = try buffer(B * W * 4, "neuralU")
-            v = try buffer(B * W * 4, "neuralV")
             out = try buffer(B * FeatureLayout.target * 4, "neuralOut")
             e = try buffer(maxEdges * W * 4, "neuralE")
-            a = try buffer(maxEdges * W * 4, "neuralA")
-            m = try buffer(maxEdges * W * 4, "neuralM")
             args = try buffer(6 * 4, "neuralNetworkArgs")
             ops = try buffer(128 * MemoryLayout<GPUNeuralOp>.stride, "neuralOps")
         }
@@ -70,55 +83,60 @@ extension NeuralGPUStepper {
             enc.setBuffer(net.ops, offset: nextOp * MemoryLayout<GPUNeuralOp>.stride, index: 0)
             nextOp += 1
         }
+        // (The fused blocks: 256 threads a group, 8 rows a group up to 1024 bodies (a step's latency), 16 above (each group
+        // reads the weights again): M4 Max, the network alone, 0.34 / 0.60 ms at 198 / 990 bodies with 8 against 0.48 / 0.63
+        // with 16, and 1.51 / 5.09 at 4158 / 16434 with 16 against 1.70 / 6.02.)
+        let small = B <= 1024, rowsPer = small ? 8 : 16
+        let block = MTLSize(width: 256, height: 1, depth: 1), nodeGroups = MTLSize(width: (B + rowsPer - 1) / rowsPer, height: 1, depth: 1)
+        let gemmGroup = MTLSize(width: 128, height: 1, depth: 1)
 
-        /// y = act(x · W + b) over `rows` node rows, or over the edges.
-        func gemm(_ x: MTLBuffer, stride xs: Int, edges onEdges: Bool, in k: Int, out c: Int, _ layer: String, bias: Bool = true,
-                  relu: Bool = false, into y: MTLBuffer, stride ys: Int) {
-            var flags: UInt32 = 0
-            if bias { flags |= GPUNeuralOp.bias }
-            if relu { flags |= GPUNeuralOp.relu }
-            if onEdges { flags |= GPUNeuralOp.rowsFrom }
-            let op = GPUNeuralOp(dims: SIMD4(onEdges ? rowsFrom : UInt32(B), UInt32(k), UInt32(c), flags),
-                                 at: SIMD4(UInt32(xs), UInt32(ys), net.at(layer + ".weight"), bias ? net.at(layer + ".bias") : 0))
-            enc.setComputePipelineState(pipelines[.neuralGemm])
+        /// A block's ops: W1 (or its padded copy), b1, W2, b2, the norm, W_sr.
+        func blockOp(rows: UInt32, k: Int, stride: Int, flags: UInt32, first: UInt32, _ name: String, project: String? = nil) -> GPUNeuralOp {
+            GPUNeuralOp(dims: SIMD4(rows, UInt32(k), UInt32(W), flags),
+                        at: SIMD4(UInt32(stride), first, net.at(name + ".first.bias"), net.at(name + ".second.weight")),
+                        more: SIMD4(net.pack.eps, 0, 0, 0),
+                        at2: SIMD4(net.at(name + ".second.bias"), net.at(name + ".norm.weight"), net.at(name + ".norm.bias"),
+                                   project.map { net.at($0 + ".edgeSR.weight") } ?? 0))
+        }
+        /// The edge encoder or an edge update (names as GNNWeightPack's: the update's first layer is edgeE, its second
+        /// edgeSecond, its norm edgeNorm).
+        func edgeBlock(_ op: GPUNeuralOp, input: MTLBuffer) {
+            enc.setComputePipelineState(pipelines[small ? .neuralEdgeBlock8 : .neuralEdgeBlock16])
             bind(op)
+            enc.setBuffer(input, offset: 0, index: 1)
+            enc.setBuffer(net.weights, offset: 0, index: 2)
+            enc.setBuffer(net.e, offset: 0, index: 3)
+            enc.setBuffer(edgeStarts, offset: 0, index: 4)
+            enc.setBuffer(net.p, offset: 0, index: 5)
+            enc.setBuffer(senders, offset: 0, index: 6)
+            enc.setBuffer(receivers, offset: 0, index: 7)
+            barrier()
+            enc.dispatchThreadgroups(indirectBuffer: net.args, indirectBufferOffset: small ? 0 : 12, threadsPerThreadgroup: block)
+        }
+        func nodeBlock(_ op: GPUNeuralOp) {
+            enc.setComputePipelineState(pipelines[small ? .neuralNodeBlock8 : .neuralNodeBlock16])
+            bind(op)
+            enc.setBuffer(nodes, offset: 0, index: 1)
+            enc.setBuffer(net.weights, offset: 0, index: 2)
+            enc.setBuffer(net.h, offset: 0, index: 3)
+            enc.setBuffer(net.e, offset: 0, index: 4)
+            enc.setBuffer(incomingStarts, offset: 0, index: 5)
+            enc.setBuffer(incoming, offset: 0, index: 6)
+            enc.setBuffer(net.p, offset: 0, index: 7)
+            barrier()
+            enc.dispatchThreadgroups(nodeGroups, threadsPerThreadgroup: block)
+        }
+        /// y = act(x · W + b) over the node rows (the decoder).
+        func gemm(_ x: MTLBuffer, out c: Int, _ layer: String, relu: Bool, into y: MTLBuffer) {
+            enc.setComputePipelineState(pipelines[.neuralGemm])
+            bind(GPUNeuralOp(dims: SIMD4(UInt32(B), UInt32(W), UInt32(c), GPUNeuralOp.bias | (relu ? GPUNeuralOp.relu : 0)),
+                             at: SIMD4(UInt32(W), UInt32(c), net.at(layer + ".weight"), net.at(layer + ".bias"))))
             enc.setBuffer(x, offset: 0, index: 1)
             enc.setBuffer(net.weights, offset: 0, index: 2)
             enc.setBuffer(y, offset: 0, index: 3)
             enc.setBuffer(edgeStarts, offset: 0, index: 4)
             barrier()
-            let group = MTLSize(width: 128, height: 1, depth: 1)
-            if onEdges {
-                precondition(c == W, "neuralEdgeArgs' column tiles are W's")
-                enc.dispatchThreadgroups(indirectBuffer: net.args, indirectBufferOffset: 0, threadsPerThreadgroup: group)
-            } else {
-                enc.dispatchThreadgroups(MTLSize(width: (B + 31) / 32, height: (c + 31) / 32, depth: 1), threadsPerThreadgroup: group)
-            }
-        }
-        /// out = (residual ? x : 0) + LayerNorm(m), a row each (out may be x).
-        func norm(_ x: MTLBuffer, _ m: MTLBuffer, _ layer: String, residual: Bool, edges onEdges: Bool, into out: MTLBuffer) {
-            var flags: UInt32 = residual ? GPUNeuralOp.residual : 0
-            if onEdges { flags |= GPUNeuralOp.rowsFrom }
-            let op = GPUNeuralOp(dims: SIMD4(onEdges ? rowsFrom : UInt32(B), UInt32(W), UInt32(W), flags),
-                                 at: SIMD4(UInt32(W), UInt32(W), net.at(layer + ".weight"), net.at(layer + ".bias")),
-                                 more: SIMD4(net.pack.eps, 0, 0, 0))
-            enc.setComputePipelineState(pipelines[.neuralNorm])
-            bind(op)
-            enc.setBuffer(x, offset: 0, index: 1)
-            enc.setBuffer(net.weights, offset: 0, index: 2)
-            enc.setBuffer(out, offset: 0, index: 3)
-            enc.setBuffer(edgeStarts, offset: 0, index: 4)
-            enc.setBuffer(m, offset: 0, index: 5)
-            rowGroups(onEdges)
-        }
-        func rowGroups(_ onEdges: Bool) {
-            barrier()
-            let group = MTLSize(width: 256, height: 1, depth: 1)
-            if onEdges {
-                enc.dispatchThreadgroups(indirectBuffer: net.args, indirectBufferOffset: 12, threadsPerThreadgroup: group)
-            } else {
-                enc.dispatchThreadgroups(MTLSize(width: (B + 7) / 8, height: 1, depth: 1), threadsPerThreadgroup: group)
-            }
+            enc.dispatchThreadgroups(MTLSize(width: (B + 31) / 32, height: (c + 31) / 32, depth: 1), threadsPerThreadgroup: gemmGroup)
         }
 
         // The edge passes' arguments.
@@ -129,49 +147,30 @@ extension NeuralGPUStepper {
         barrier()
         enc.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
 
-        // The encoders.
-        gemm(nodes, stride: NeuralGPUStepper.nodeStride, edges: false, in: FeatureLayout.node, out: W, "nodeEncoder.first", relu: true,
-             into: net.u, stride: W)
-        gemm(net.u, stride: W, edges: false, in: W, out: W, "nodeEncoder.second", into: net.v, stride: W)
-        norm(net.v, net.v, "nodeEncoder.norm", residual: false, edges: false, into: net.h)
-        gemm(edges, stride: NeuralGPUStepper.edgeStride, edges: true, in: FeatureLayout.edge, out: W, "edgeEncoder.first", relu: true,
-             into: net.a, stride: W)
-        gemm(net.a, stride: W, edges: true, in: W, out: W, "edgeEncoder.second", into: net.m, stride: W)
-        norm(net.m, net.m, "edgeEncoder.norm", residual: false, edges: true, into: net.e)
+        // The encoders: h (and the first round's p), e.
+        let rounds = net.pack.rounds
+        nodeBlock(blockOp(rows: UInt32(B), k: NeuralGPUStepper.nodeStride, stride: NeuralGPUStepper.nodeStride,
+                          flags: GPUNeuralOp.encoder | (rounds > 0 ? GPUNeuralOp.project : 0), first: net.nodeFirst, "nodeEncoder",
+                          project: rounds > 0 ? "rounds.0" : nil))
+        edgeBlock(blockOp(rows: rowsFrom, k: NeuralGPUStepper.edgeStride, stride: NeuralGPUStepper.edgeStride,
+                          flags: GPUNeuralOp.rowsFrom, first: net.edgeFirst, "edgeEncoder"), input: edges)
 
-        // The rounds.
-        for r in 0..<net.pack.rounds {
+        // The rounds: the edges from both ends, then the nodes from their incoming edges (and the next round's p).
+        for r in 0..<rounds {
             let at = "rounds.\(r)."
-            gemm(net.h, stride: W, edges: false, in: W, out: 2 * W, at + "edgeSR", bias: false, into: net.p, stride: 2 * W)
-            gemm(net.e, stride: W, edges: true, in: W, out: W, at + "edgeE", into: net.a, stride: W)
-            enc.setComputePipelineState(pipelines[.neuralEdgePre])
-            bind(GPUNeuralOp(dims: SIMD4(rowsFrom, UInt32(W), UInt32(W), GPUNeuralOp.rowsFrom)))
-            enc.setBuffer(net.a, offset: 0, index: 1)
-            enc.setBuffer(net.p, offset: 0, index: 2)
-            enc.setBuffer(senders, offset: 0, index: 3)
-            enc.setBuffer(edgeStarts, offset: 0, index: 4)
-            enc.setBuffer(receivers, offset: 0, index: 5)
-            rowGroups(true)
-            gemm(net.a, stride: W, edges: true, in: W, out: W, at + "edgeSecond", into: net.m, stride: W)
-            norm(net.e, net.m, at + "edgeNorm", residual: true, edges: true, into: net.e)
-
-            enc.setComputePipelineState(pipelines[.neuralNodeInput])
-            bind(GPUNeuralOp(dims: SIMD4(UInt32(B), UInt32(W), UInt32(2 * W), 0)))
-            enc.setBuffer(net.h, offset: 0, index: 1)
-            enc.setBuffer(net.e, offset: 0, index: 2)
-            enc.setBuffer(net.hs, offset: 0, index: 3)
-            enc.setBuffer(incomingStarts, offset: 0, index: 4)
-            enc.setBuffer(incoming, offset: 0, index: 5)
-            barrier()
-            enc.dispatchThreads(MTLSize(width: W, height: max(B, 1), depth: 1), threadsPerThreadgroup: MTLSize(width: W, height: 1, depth: 1))
-            gemm(net.hs, stride: 2 * W, edges: false, in: 2 * W, out: W, at + "node.first", relu: true, into: net.u, stride: W)
-            gemm(net.u, stride: W, edges: false, in: W, out: W, at + "node.second", into: net.v, stride: W)
-            norm(net.h, net.v, at + "node.norm", residual: true, edges: false, into: net.h)
+            let edge = GPUNeuralOp(dims: SIMD4(rowsFrom, UInt32(W), UInt32(W), GPUNeuralOp.rowsFrom | GPUNeuralOp.gather | GPUNeuralOp.residual),
+                                   at: SIMD4(UInt32(W), net.at(at + "edgeE.weight"), net.at(at + "edgeE.bias"), net.at(at + "edgeSecond.weight")),
+                                   more: SIMD4(net.pack.eps, 0, 0, 0),
+                                   at2: SIMD4(net.at(at + "edgeSecond.bias"), net.at(at + "edgeNorm.weight"), net.at(at + "edgeNorm.bias"), 0))
+            edgeBlock(edge, input: net.e)
+            let next = r + 1 < rounds ? "rounds.\(r + 1)" : nil
+            nodeBlock(blockOp(rows: UInt32(B), k: 2 * W, stride: W, flags: GPUNeuralOp.residual | (next != nil ? GPUNeuralOp.project : 0),
+                              first: net.at(at + "node.first.weight"), at + "node", project: next))
         }
 
         // The decoder.
-        gemm(net.h, stride: W, edges: false, in: W, out: W, "decoderHidden", relu: true, into: net.u, stride: W)
-        gemm(net.u, stride: W, edges: false, in: W, out: FeatureLayout.target, "decoderOut", into: net.out, stride: FeatureLayout.target)
+        gemm(net.h, out: W, "decoderHidden", relu: true, into: net.u)
+        gemm(net.u, out: FeatureLayout.target, "decoderOut", relu: false, into: net.out)
         // (The passes, once: written before this command buffer is committed, read by its dispatches.)
         if !net.opsReady {
             net.opList.withUnsafeBytes { net.ops.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }

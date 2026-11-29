@@ -103333,7 +103333,7 @@
       "file_type": "code",
       "norm_label": ".testthegpuoptionleavestherendererastepper()",
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L92"
+      "source_location": "L93"
     },
     {
       "id": "tests_metalrenderertests_neuralphysics_neuralpiletests_neuralpiletests_testthenetworkstepsitwhenasked",
@@ -121153,7 +121153,7 @@
       "file_type": "code",
       "norm_label": ".editeffects()",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L386"
+      "source_location": "L388"
     },
     {
       "id": "tests_metalrenderertests_vfx_vfxeditortests_vfxeditortests_editor",
@@ -122977,7 +122977,7 @@
       "file_type": "code",
       "norm_label": ".testothersceneskeepthesolver()",
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L105"
+      "source_location": "L107"
     },
     {
       "id": "tests_metalrenderertests_renderer_filmlooktests_filmlooktests_testbenchmarkskeeptheclassiclook",
@@ -137453,7 +137453,7 @@
       "file_type": "code",
       "norm_label": ".installbodystepper()",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L39"
+      "source_location": "L40"
     },
     {
       "id": "sources_metalrenderer_neuralphysics_scene_neuralphysics_scene_neuralstepperblocker",
@@ -137465,7 +137465,7 @@
       "file_type": "code",
       "norm_label": ".neuralstepperblocker()",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L75"
+      "source_location": "L73"
     },
     {
       "id": "sources_neuralphysics_pilescene_pileshape_init",
@@ -141129,7 +141129,7 @@
             "callee": "environment",
             "receiver_type": "ProcessInfo",
             "lang": "swift",
-            "line": "L342"
+            "line": "L344"
           }
         ]
       },
@@ -239772,7 +239772,7 @@
       "file_type": "code",
       "norm_label": ".neuralgpustepper",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L90"
+      "source_location": "L88"
     },
     {
       "id": "sources_metalrenderer_neuralphysics_scene_neuralphysics_scene_neuralstepper",
@@ -239783,7 +239783,7 @@
       "file_type": "code",
       "norm_label": ".neuralstepper",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L88"
+      "source_location": "L86"
     },
     {
       "id": "sources_neuralphysics_pilescene_pileshape_boundingradius",
@@ -328494,7 +328494,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L46",
+      "source_location": "L47",
       "weight": 1.0
     },
     {
@@ -328506,7 +328506,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L57",
+      "source_location": "L58",
       "weight": 1.0
     },
     {
@@ -335478,7 +335478,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L356",
+      "source_location": "L358",
       "weight": 1.0
     },
     {
@@ -335490,7 +335490,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L368",
+      "source_location": "L370",
       "weight": 1.0
     },
     {
@@ -335502,7 +335502,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L373",
+      "source_location": "L375",
       "weight": 1.0
     },
     {
@@ -335514,7 +335514,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L397",
+      "source_location": "L399",
       "weight": 1.0
     },
     {
@@ -395334,7 +395334,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L95",
+      "source_location": "L97",
       "weight": 1.0
     },
     {
@@ -417186,7 +417186,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L378",
+      "source_location": "L380",
       "weight": 1.0
     },
     {
@@ -468390,7 +468390,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L88",
+      "source_location": "L86",
       "weight": 1.0
     },
     {
@@ -468402,7 +468402,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L90",
+      "source_location": "L88",
       "weight": 1.0
     },
     {
@@ -654126,7 +654126,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L75",
+      "source_location": "L73",
       "weight": 1.0
     },
     {
@@ -783927,7 +783927,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L75",
+      "source_location": "L73",
       "weight": 1.0
     },
     {
@@ -940413,7 +940413,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L39",
+      "source_location": "L40",
       "weight": 1.0
     },
     {
@@ -940424,7 +940424,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L75",
+      "source_location": "L73",
       "weight": 1.0
     },
     {
@@ -940435,7 +940435,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L88",
+      "source_location": "L86",
       "weight": 1.0
     },
     {
@@ -940446,7 +940446,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L90",
+      "source_location": "L88",
       "weight": 1.0
     },
     {
@@ -947585,7 +947585,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L386",
+      "source_location": "L388",
       "weight": 1.0
     },
     {
@@ -983940,7 +983940,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L105",
+      "source_location": "L107",
       "weight": 1.0
     },
     {
@@ -984006,7 +984006,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L92",
+      "source_location": "L93",
       "weight": 1.0
     },
     {
@@ -1010272,7 +1010272,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L44",
+      "source_location": "L45",
       "weight": 1.0
     },
     {
@@ -1077616,7 +1077616,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L44",
+      "source_location": "L45",
       "weight": 1.0
     },
     {
@@ -1077628,7 +1077628,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L45",
+      "source_location": "L46",
       "weight": 1.0
     },
     {
@@ -1077640,7 +1077640,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L55",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -1077652,7 +1077652,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L55",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -1077664,7 +1077664,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L68",
+      "source_location": "L66",
       "weight": 1.0
     },
     {
@@ -1077676,7 +1077676,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L82",
+      "source_location": "L80",
       "weight": 1.0
     },
     {
@@ -1077688,7 +1077688,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L82",
+      "source_location": "L80",
       "weight": 1.0
     },
     {
@@ -1082068,7 +1082068,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L333",
+      "source_location": "L335",
       "weight": 1.0
     },
     {
@@ -1082080,7 +1082080,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L346",
+      "source_location": "L348",
       "weight": 1.0
     },
     {
@@ -1082092,7 +1082092,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/Renderer/Renderer+Setup.swift",
-      "source_location": "L367",
+      "source_location": "L369",
       "weight": 1.0
     },
     {
@@ -1112116,7 +1112116,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L106",
+      "source_location": "L108",
       "weight": 1.0
     },
     {
@@ -1112140,7 +1112140,19 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
-      "source_location": "L98",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "tests_metalrenderertests_neuralphysics_neuralpiletests_neuralpiletests_testthegpuoptionleavestherendererastepper",
+      "target": "sources_metalrenderer_settings_scenesettings_scenesettings",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "context": "call",
+      "source_file": "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift",
+      "source_location": "L96",
       "weight": 1.0
     },
     {
@@ -1133502,5 +1133514,5 @@
       "source_file": "Tools/eval/refs/gi/ref8-0.5x.png"
     }
   ],
-  "built_at_commit": "10d231756a50bbf38c8d050ea539ecef0c0be682"
+  "built_at_commit": "c02c39d5dd6e7d969166f2569d75f6d5618143ef"
 }

@@ -52,7 +52,7 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     let flags: MTLBuffer
     static let paramsStarted = 32, paramsKicked = 40, paramsReset = 48
 
-    static let nodeStride = 44, edgeStride = 20
+    static let nodeStride = 48, edgeStride = 24   // (multiples of 8: the fused blocks' K)
 
     /// For a world of `constants.count` bodies (`BodyConstants.of`), its features scaled by `normaliser`; with `weights`
     /// (the network's, float32), its forward too.
