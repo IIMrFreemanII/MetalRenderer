@@ -11,8 +11,9 @@ import NeuralPhysics
 /// poses (`neuralAdvance`, as `Rollout.Track.advance` and `capture`), the edges in the CPU's order (`neuralCountEdges`,
 /// `neuralScan`, `neuralWriteEdges`), the nodes (`neuralWriteNodes`), each node's incoming edges (`neuralIncoming*`),
 /// all scaled by the network's normaliser as `GraphWriter` writes them; then, with weights, the contact GNN's forward
-/// into `network.out` (`Network`, NeuralGPUStepper+Network.swift). The moves are the plan's step 5: until then
-/// `encodeStep` moves nothing.
+/// into `network.out` (`Network`, NeuralGPUStepper+Network.swift), and the moves: each moving body stepped by it
+/// (`neuralMove`, Rollout.moveBodies), the held one pulled to the grab (`neuralHold`, Rollout.hold). Without weights
+/// `encodeStep` builds the graph and moves nothing. The physics step then settles the bodies (who sleeps).
 package final class NeuralGPUStepper: GPURigidBodyStepper {
     package let count: Int
     /// The most edges a step can have: every body's pair entries, two edges each.
@@ -24,7 +25,7 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     /// Per body its velocity and angular velocity before the step's commands.
     let before: MTLBuffer
     let constants: MTLBuffer
-    /// Node means, node 1/std, edge means, edge 1/std (MSL NEURAL_SCALE_*).
+    /// Node means, node 1/std, edge means, edge 1/std, target means and spreads (MSL NEURAL_SCALE_*).
     let scale: MTLBuffer
     let edgeCounts: MTLBuffer, edgeStarts: MTLBuffer, entryEdge: MTLBuffer
     /// [maxEdges][20] scaled (19 used), their senders and receivers.
@@ -37,16 +38,26 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     let edgeArgs: MTLBuffer, incomingArgs: MTLBuffer
     /// The network's weights and latents (nil: the graph alone).
     package let network: Network?
-    /// Whether a step ran since the start: the first takes the bodies' velocities as its history.
-    private var started = false
-    /// Whether this step's commands ran (`encodeCommandsWillRun`), for its kicks.
-    private var kicked = false
+    /// The world's substeps: the grab's pulls a step (Rollout.hold).
+    let substeps: Int
+    /// Bodies whose step wasn't finite (left where they were), over every step since the stepper was made.
+    let failureCount: MTLBuffer
+    package var failures: Int { Int(failureCount.contents().load(as: UInt32.self)) }
+    /// The stepper's constants (GPUNeuralParams), then the flags' values neuralSetFlags copies: after a step's history
+    /// (started, not kicked), on commands (kicked), on a reset (neither). Nothing goes through the frame's constants
+    /// (`setBytes`): a still's catch-up encodes hundreds of steps in one frame.
+    let params: MTLBuffer
+    /// On the GPU: whether a step ran since the start (the first takes the bodies' velocities as its history), whether
+    /// this step's commands ran (its kicks).
+    let flags: MTLBuffer
+    static let paramsStarted = 32, paramsKicked = 40, paramsReset = 48
 
     static let nodeStride = 44, edgeStride = 20
 
     /// For a world of `constants.count` bodies (`BodyConstants.of`), its features scaled by `normaliser`; with `weights`
     /// (the network's, float32), its forward too.
-    package init(device: MTLDevice, normaliser: Normaliser, constants c: [BodyConstants], weights: GNNWeightPack? = nil) throws {
+    package init(device: MTLDevice, normaliser: Normaliser, constants c: [BodyConstants], weights: GNNWeightPack? = nil,
+                 substeps: Int = 16) throws {
         let B = c.count
         count = B
         maxEdges = 2 * PhysicsWorld.maxPairs * max(B, 1)
@@ -61,7 +72,19 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
         poses = try buffer(B * 32, "neuralPoses")
         before = try buffer(B * 32, "neuralBefore")
         constants = try buffer(B * MemoryLayout<GPUNeuralBody>.stride, "neuralConstants")
-        scale = try buffer(128 * 4, "neuralScale")
+        scale = try buffer(144 * 4, "neuralScale")
+        params = try buffer(64, "neuralParams")
+        flags = try buffer(8, "neuralFlags")
+        params.contents().storeBytes(of: GPUNeuralParams(counts: SIMD4(UInt32(B), 0, 0, UInt32(substeps)),
+                                                         step: SIMD4(PhysicsWorld.stepLength, 1 / Float(PhysicsWorld.maxContacts), 0, 0)),
+                                     as: GPUNeuralParams.self)
+        let keep = UInt32.max
+        for (at, value) in [(NeuralGPUStepper.paramsStarted, SIMD2<UInt32>(1, 0)), (NeuralGPUStepper.paramsKicked, SIMD2(keep, 1)),
+                            (NeuralGPUStepper.paramsReset, SIMD2(0, 0))] {
+            params.contents().storeBytes(of: value, toByteOffset: at, as: SIMD2<UInt32>.self)
+        }
+        self.substeps = substeps
+        failureCount = try buffer(4, "neuralFailures")
         edgeCounts = try buffer(B * 4, "neuralEdgeCounts")
         edgeStarts = try buffer((B + 1) * 4, "neuralEdgeStarts")
         entryEdge = try buffer(B * PhysicsWorld.maxPairs * 4, "neuralEntryEdge")
@@ -86,7 +109,11 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
                                       more: SIMD4(k.restitution, FeatureBuilder.spinRadius(k), 0, 0))
         }
         // (1 / std as GraphWriter.Scale finds it, in Swift: the same bits.)
-        var s = [Float](repeating: 0, count: 128)
+        var s = [Float](repeating: 0, count: 144)
+        for k in 0..<FeatureLayout.target {
+            s[128 + k] = normaliser.targetMean[k]
+            s[136 + k] = normaliser.targetStd[k]
+        }
         for k in 0..<FeatureLayout.node {
             s[k] = normaliser.nodeMean[k]
             s[44 + k] = 1 / normaliser.nodeStd[k]
@@ -101,33 +128,37 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     // MARK: GPURigidBodyStepper
 
     package func encodeCommandsWillRun(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {
-        var p = params(b)
         enc.setComputePipelineState(pipelines[.neuralBeforeCommands])
-        enc.setBytes(&p, length: MemoryLayout<GPUNeuralParams>.stride, index: 0)
+        enc.setBuffer(params, offset: 0, index: 0)
         enc.setBuffer(b.bodies, offset: 0, index: 1)
         enc.setBuffer(before, offset: 0, index: 2)
         dispatch(enc, pipelines[.neuralBeforeCommands], count, b)
-        kicked = true
+        setFlags(enc, pipelines: pipelines, NeuralGPUStepper.paramsKicked, b)
+    }
+
+    /// The flags from the values at `at` in `params` (neuralSetFlags).
+    private func setFlags(_ enc: ComputePass, pipelines: Pipelines, _ at: Int, _ b: PhysicsGPU.StepBuffers?) {
+        enc.setComputePipelineState(pipelines[.neuralSetFlags])
+        enc.setBuffer(flags, offset: 0, index: 21)
+        enc.setBuffer(params, offset: at, index: 22)
+        if b?.concurrent ?? true { enc.memoryBarrier(scope: .buffers) }
+        enc.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
     }
 
     package func encodeStep(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {
         encodeGraph(enc, pipelines: pipelines, b)
-        if let network { encodeNetwork(enc, pipelines: pipelines, network, concurrent: b.concurrent) }
+        guard let network else { return }
+        encodeNetwork(enc, pipelines: pipelines, network, concurrent: b.concurrent)
+        encodeMoves(enc, pipelines: pipelines, network, b)
     }
 
     package func encodeReset(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {
-        started = false
-        kicked = false
+        setFlags(enc, pipelines: pipelines, NeuralGPUStepper.paramsReset, b)
     }
 
     // MARK: The graph
 
-    private func params(_ b: PhysicsGPU.StepBuffers) -> GPUNeuralParams {
-        GPUNeuralParams(counts: SIMD4(UInt32(count), started ? 1 : 0, kicked ? 1 : 0, 0),
-                        step: SIMD4(PhysicsWorld.stepLength, 1 / Float(PhysicsWorld.maxContacts), 0, 0))
-    }
-
-    private func dispatch(_ enc: ComputePass, _ state: MTLComputePipelineState, _ threads: Int, _ b: PhysicsGPU.StepBuffers) {
+    func dispatch(_ enc: ComputePass, _ state: MTLComputePipelineState, _ threads: Int, _ b: PhysicsGPU.StepBuffers) {
         if b.concurrent { enc.memoryBarrier(scope: .buffers) }
         let width = min(state.threadExecutionWidth, max(threads, 1))
         enc.dispatchThreads(MTLSize(width: max(threads, 1), height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: width, height: 1, depth: 1))
@@ -135,12 +166,11 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
 
     private func scan(_ enc: ComputePass, pipelines: Pipelines, _ counts: MTLBuffer, into starts: MTLBuffer, args: MTLBuffer,
                       _ b: PhysicsGPU.StepBuffers) {
-        var n = UInt32(count)
         let kernel = pipelines[.neuralScan]
         enc.setComputePipelineState(kernel)
         enc.setBuffer(counts, offset: 0, index: 0)
         enc.setBuffer(starts, offset: 0, index: 1)
-        enc.setBytes(&n, length: 4, index: 2)
+        enc.setBuffer(params, offset: 0, index: 2)   // (counts.x: the bodies)
         enc.setBuffer(args, offset: 0, index: 3)
         if b.concurrent { enc.memoryBarrier(scope: .buffers) }
         enc.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1024, height: 1, depth: 1))
@@ -149,19 +179,18 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     /// The step's graph from the world as the physics step leaves it, into `nodes`, `edges`, `senders`, `receivers`,
     /// `moving` and the incoming lists; the edges' count at `edgeStarts[count]`.
     package func encodeGraph(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {
-        var p = params(b)
-        started = true
-        kicked = false
         let bind = { (k: Kernel) in
             enc.setComputePipelineState(pipelines[k])
-            enc.setBytes(&p, length: MemoryLayout<GPUNeuralParams>.stride, index: 0)
+            enc.setBuffer(self.params, offset: 0, index: 0)
             enc.setBuffer(b.bodies, offset: 0, index: 1)
             enc.setBuffer(self.history, offset: 0, index: 2)
             enc.setBuffer(self.poses, offset: 0, index: 3)
         }
         bind(.neuralAdvance)
         enc.setBuffer(before, offset: 0, index: 4)
+        enc.setBuffer(flags, offset: 0, index: 21)
         dispatch(enc, pipelines[.neuralAdvance], count, b)
+        setFlags(enc, pipelines: pipelines, NeuralGPUStepper.paramsStarted, b)
 
         bind(.neuralCountEdges)
         enc.setBuffer(b.pairs, offset: 0, index: 5)

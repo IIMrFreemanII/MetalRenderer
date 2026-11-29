@@ -388,7 +388,7 @@ inline uint rayClass(uint mask) { return (mask >> RAY_CLASS_SHIFT) & 0xFu; }
 // integrated anyway. Texture filtering (traceSurface) uses it.
 // The neural pile's step on the GPU (NeuralStep.metal, NeuralGPUStepper): GPUNeuralParams, GPUNeuralBody.
 struct NeuralParams {
-    uint4  counts;   // x bodies, y 0 on the first step (the history from the bodies), z 1 when commands ran this step
+    uint4  counts;   // x bodies, w the world's substeps (the grab's pulls)
     float4 step;     // x the step's length (s), y 1 / PhysicsWorld.maxContacts
 };
 static_assert(sizeof(NeuralParams) == 32, "NeuralParams: GPUNeuralParams");

@@ -11,7 +11,7 @@ import MetalRenderer
 /// network its steps' time per part.
 extension Benchmark {
     static let neuralPileModes: [String: () -> [Config]] = [
-        "neuralpile": { neuralPile(.neural) }, "neuralpilereal": { neuralPile(.solver) },
+        "neuralpile": { neuralPile(.neural) }, "neuralpilereal": { neuralPile(.solver) }, "neuralpilegpu": { neuralPile(.neuralGPU) },
         "neuralpilevideo": { neuralPileVideo() }, "neuralpileshowcase": { neuralPileShowcase() },
     ]
 
@@ -24,7 +24,7 @@ extension Benchmark {
             var scene = SceneSettings(kind: .neuralPile)
             scene.physics.stepper = stepper
             scene.physics.pileSeed = seed
-            var c = Config(stepper == .neural ? "network" : "solver", scale: RenderSettings.physicsScale, upscale: 3, gi: nil,
+            var c = Config(stepper.name, scale: RenderSettings.physicsScale, upscale: 3, gi: nil,
                            scene: scene) { $0.usePhysicsLook() }.frames(601).recording()
             c.startTime = -Float(60) / 60   // Benchmark.warmupFrames x fixedDt
             return c
@@ -78,9 +78,15 @@ extension Benchmark {
             var c = c
             c.captureHook = { renderer in
                 if let w = renderer.scene.physics {
-                    let enabled = w.bodies.filter { $0.info.y & PhysicsWorld.disabledBit == 0 }
+                    // (A world the GPU steps: its bodies and steps are the GPU's, the CPU's copy stays at the start.)
+                    let gpu = renderer.physicsGPU.flatMap { $0.simulates ? $0 : nil }
+                    let bodies = gpu?.readBodies() ?? w.bodies, steps = gpu?.stepsEncoded ?? w.stepIndex
+                    let enabled = bodies.filter { $0.info.y & PhysicsWorld.disabledBit == 0 }
                     let asleep = enabled.filter { $0.info.y & PhysicsWorld.asleep != 0 }.count
-                    print("neural pile (\(c.name), \(stepper.title)): \(asleep) of \(enabled.count) bodies asleep at step \(w.stepIndex)")
+                    print("neural pile (\(c.name), \(stepper.title)): \(asleep) of \(enabled.count) bodies asleep at step \(steps)")
+                }
+                if let g = renderer.scene.neuralGPUStepper {
+                    print("neural GPU stepper (\(c.name)): \(g.failures) failed")
                 }
                 guard let s = renderer.scene.neuralStepper else { return }
                 let t = s.timing, n = Double(max(t.steps, 1)) / 1000

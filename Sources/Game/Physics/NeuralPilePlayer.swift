@@ -34,7 +34,8 @@ final class NeuralPilePlayer: SceneBehaviour {
     func keyDown(_ r: Renderer, _ key: String, isRepeat: Bool) -> Bool {
         if key.lowercased() == "n" {
             if !isRepeat {
-                r.settings.scene.physics.stepper = r.settings.scene.physics.stepper == .neural ? .solver : .neural
+                let all = PhysicsSettings.Stepper.allCases, now = r.settings.scene.physics.stepper
+                r.settings.scene.physics.stepper = all[(all.firstIndex(of: now)! + 1) % all.count]
             }
             return true
         }
@@ -88,8 +89,12 @@ final class NeuralPilePlayer: SceneBehaviour {
         let keys = NeuralPileTool.allCases.map { "\($0.rawValue + 1) \($0.title)" }.joined(separator: "   ")
         let toolLine = "\(tool.title): \(tool.help)      \(keys)"
         // (The steps' own counters, read while the physics' thread may be writing them: a figure to show, no more.)
+        if r.scene.neuralGPUStepper != nil {
+            lines = ["The network steps the bodies on the GPU (\(pile))", "N  the network on the CPU instead", toolLine]
+            return
+        }
         guard let t = r.scene.neuralStepper?.timing else {
-            lines = ["The solver steps the bodies (\(pile))", "N  the network instead", toolLine]
+            lines = ["The solver steps the bodies (\(pile))", "N  the network on the GPU instead", toolLine]
             return
         }
         let seconds = t.features + t.network + t.integrate

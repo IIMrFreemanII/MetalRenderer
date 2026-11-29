@@ -1,5 +1,6 @@
 import XCTest
 import simd
+import Metal
 @testable import EngineCore
 @testable import Game
 @testable import MetalRenderer
@@ -72,6 +73,21 @@ final class NeuralPileTests: XCTestCase {
         XCTAssertEqual(stepper.failures, 0)
         // Every body still in the room, nothing flung off.
         for b in w.bodies where b.info.y & PhysicsWorld.disabledBit == 0 { XCTAssertLessThan(length(PhysicsMath.xyz(b.position)), 20) }
+    }
+
+    /// The network on the GPU: no CPU stepper, a factory the renderer makes NeuralGPUStepper with (the module's
+    /// float32 weights, every body's constants); the network on the CPU or the solver: none.
+    func testTheGPUOptionLeavesTheRendererAStepper() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: NeuralModels.pileURL.path), "no network: Assets/NeuralPhysics/pile.safetensors (git lfs pull)")
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let scene = pile(.neuralGPU)
+        XCTAssertNil(scene.physics?.stepper)
+        let make = try XCTUnwrap(scene.gpuBodyStepper)
+        let stepper = try XCTUnwrap(try make(device) as? NeuralGPUStepper)
+        XCTAssertEqual(stepper.count, scene.physics!.bodies.count)
+        XCTAssertNotNil(stepper.network)
+        XCTAssertNil(pile(.neural).gpuBodyStepper)
+        XCTAssertNil(pile(.solver).gpuBodyStepper)
     }
 
     func testOtherScenesKeepTheSolver() {

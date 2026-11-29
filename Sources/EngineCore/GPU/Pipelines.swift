@@ -37,6 +37,8 @@ package enum Kernel: Int, CaseIterable {
     case neuralBeforeCommands, neuralAdvance, neuralCountEdges, neuralScan, neuralWriteEdges, neuralWriteNodes
     case neuralIncomingCount, neuralIncomingWrite
     case neuralGemm, neuralNorm, neuralEdgePre, neuralNodeInput, neuralEdgeArgs   // its network
+    case neuralMove, neuralHold   // its moves
+    case neuralSetFlags
     case physicsParticleInsert, physicsParticleNeighbours
     case physicsSubsteps, physicsPose, physicsParticlePose, physicsClothMesh, physicsSoftMesh, physicsSoftNormals
     case physicsKeep, physicsDrawn   // a car world's frames between its steps (PhysicsGPU.encodeDrawn)

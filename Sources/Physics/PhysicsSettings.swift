@@ -220,10 +220,14 @@ package struct PhysicsSettings: Equatable, Codable {
     package var honeySolver = Solver.mpm
     package var fluidParticles = 32768
     /// What steps the bodies of a scene that may be stepped by the learned surrogate (`SceneDefinition.learnedBodies`:
-    /// the neural pile): the network (NeuralPhysics' NeuralStepper, on the CPU's steps) or the solver.
+    /// the neural pile): the network (NeuralPhysics' NeuralStepper, on the CPU's steps), the solver, or the network on
+    /// the GPU (the engine's NeuralGPUStepper: the whole step in the frame's command buffer).
     package enum Stepper: Int, CaseIterable, Codable {
-        case neural, solver
-        package var title: String { ["Network (learned)", "Solver (XPBD)"][rawValue] }
+        case neural, solver, neuralGPU
+        package var title: String { ["Network (learned)", "Solver (XPBD)", "Network on the GPU"][rawValue] }
+        /// A short name (benchmark settings, the scene's detail line).
+        package var name: String { ["network", "solver", "network gpu"][rawValue] }
+        package var learned: Bool { self != .solver }
     }
     package var stepper = Stepper.neural
     /// The neural pile's seed (NeuralPhysics' PileScene.spec; 269 is one of the test split's, which no training saw:

@@ -31,13 +31,16 @@ extension Scene {
     /// Steps the scene's bodies with the learned surrogate (NeuralStepper) if the scene may (`learnedBodies`) and the
     /// settings ask for it (`PhysicsSettings.stepper`), after the world is finished (it takes the bodies' constants).
     /// Otherwise the solver steps them, as always; if the network was asked for and can't step this world, it says why.
-    /// A world with a stepper is stepped on the CPU (Renderer+Setup's `onGPU`). The solver steps such a scene as a
+    /// A world with a CPU stepper is stepped on the CPU (Renderer+Setup's `onGPU`). The solver steps such a scene as a
     /// stepper too (`SolverStepper`: the same steps as none), so that its shots and blasts, commands a world without
-    /// fractured objects runs only with a stepper, are the same with either.
+    /// fractured objects runs only with a stepper, are the same with either. The network on the GPU (`.neuralGPU`) is no
+    /// CPU stepper: the scene leaves the renderer a factory (`gpuBodyStepper`) for NeuralGPUStepper, which needs its
+    /// device, and the GPU steps the world.
     func installBodyStepper() {
+        gpuBodyStepper = nil
         guard settings.kind.definition.learnedBodies, let world = physics else { return }
         let solver = { if world.stepperBlockers.isEmpty { world.use(SolverStepper()) } }
-        guard settings.physics.stepper == .neural else { return solver() }
+        guard settings.physics.stepper.learned else { return solver() }
         if let reason = neuralStepperBlocker(world) {
             print("Neural physics: the solver steps this scene's bodies (\(reason))")
             return solver()
@@ -49,7 +52,21 @@ extension Scene {
             let sdf = instances[Int(b.info.z)].sdf
             shapes.append(PileShape(sdf: sdfShapes[sdf])!)   // (neuralStepperBlocker checked them)
         }
-        world.use(NeuralStepper(surrogate: surrogate, world: world, constants: BodyConstants.of(shapes: shapes, world)))
+        let constants = BodyConstants.of(shapes: shapes, world)
+        guard settings.physics.stepper == .neuralGPU else {
+            world.use(NeuralStepper(surrogate: surrogate, world: world, constants: constants))
+            return
+        }
+        guard let module = surrogate.module as? ContactGNN, module.config.width == 128, surrogate.contacts == .narrow else {
+            print("Neural physics: the GPU steps only a 128-wide contact GNN on the narrow phase's contacts; the network steps on the CPU")
+            world.use(NeuralStepper(surrogate: surrogate, world: world, constants: constants))
+            return
+        }
+        // (float32: the module's own weights, not the CPU stepper's float16 copy.)
+        let pack = GNNWeightPack(module, normaliser: surrogate.normaliser), normaliser = surrogate.normaliser, substeps = world.substeps
+        gpuBodyStepper = { device in
+            try NeuralGPUStepper(device: device, normaliser: normaliser, constants: constants, weights: pack, substeps: substeps)
+        }
     }
 
     /// Why the network can't step `world`, or nil if it can.
@@ -65,6 +82,8 @@ extension Scene {
         return nil
     }
 
-    /// The network stepping the scene's bodies, if one does: its timing and failures (for a benchmark's report).
+    /// The network stepping the scene's bodies on the CPU, if one does: its timing and failures (for a benchmark's report).
     package var neuralStepper: NeuralStepper? { physics?.stepper as? NeuralStepper }
+    /// The network stepping them on the GPU, if one does.
+    package var neuralGPUStepper: NeuralGPUStepper? { physics?.gpuStepper as? NeuralGPUStepper }
 }
