@@ -8,12 +8,17 @@ import Physics
 /// as they share a texture cache. Nil (and why, printed once) if the file is missing or doesn't load.
 enum NeuralModels {
     static let pileURL = Assets.directory.appendingPathComponent("NeuralPhysics/pile.safetensors")
+    /// What the app steps in: float16 is as accurate as float32 by every measure the trainer has (`eval`, the rest test,
+    /// `explosions`) and makes a step 1.2 to 1.4 times faster from 4k bodies up (README, "Precision"). The trainer's
+    /// tools default to float32 (`--precision float16` for the app's).
+    static let precision = GNNInference.Precision.float16
 
     static let pile: Surrogate? = {
         let t0 = Date()
         do {
-            let s = try Surrogate(url: pileURL)
-            print(String(format: "Neural physics: %@ network from %@ in %.2f s", s.kind.rawValue, pileURL.lastPathComponent, Date().timeIntervalSince(t0)))
+            let s = try Surrogate(url: pileURL).stepping(in: precision)
+            print(String(format: "Neural physics: %@ network from %@ (%@) in %.2f s", s.kind.rawValue, pileURL.lastPathComponent,
+                         precision.rawValue, Date().timeIntervalSince(t0)))
             return s
         } catch {
             print("Neural physics: no network (\(pileURL.path): \(error)); the solver steps the bodies")

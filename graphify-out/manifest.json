@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795977000.0434575,
-    "seen": 1795977020.236911,
-    "ast_hash": "7fe297a3a94e77afe67f2e65139d7e84",
+    "mtime": 1795977261.966077,
+    "seen": 1795977343.262746,
+    "ast_hash": "2baad21bb59f2041c009361e656d2f2d",
     "semantic_hash": ""
   },
   "Tools/eval/README.md": {
@@ -6798,9 +6798,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift": {
-    "mtime": 1795944246.0402937,
-    "seen": 1795945912.590147,
-    "ast_hash": "74b1510f88275349cc0c550a3d58be4c",
+    "mtime": 1795977261.9651067,
+    "seen": 1795977343.251464,
+    "ast_hash": "affb99927d02d0705f697205c6359e42",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/NeuralStepper.swift": {
