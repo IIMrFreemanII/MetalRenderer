@@ -318,10 +318,15 @@ extension Renderer {
             let liquid = physics.fluid?.systems.reduce(0) { $0 + $1.capacity } ?? 0
             // (An interior's loose furniture is stepped on the CPU: a few dozen bodies, asleep most of the time.)
             // (The demolition scene's rockets and walker are the CPU's step's alone: Physics+Demolition.swift.)
-            // (A world a stepper steps, the learned surrogate's, only on the CPU: PhysicsGPU refuses it.)
-            let onGPU = scene.settings.kind.simulates && !scene.settings.kind.definition.cpuPhysics && physics.stepper == nil
-                && scene.settings.physics.runsOnGPU(bodies: physics.bodies.count + physics.particles.count + physics.hairStrands.count + liquid,
-                                                    fractures: physics.fractures, cars: physics.hasCars)
+            // (A world a CPU stepper steps, the learned surrogate's, only on the CPU: PhysicsGPU refuses it. One the scene
+            // gives a GPU stepper, always on the GPU, `cpuPhysics` or not (that is the solver's: the neural pile's is
+            // the CPU's, the one the network learned from): Scene+NeuralPhysics.)
+            let gpuStepper = scene.settings.kind.simulates ? scene.gpuBodyStepper : nil
+            let onGPU = scene.settings.kind.simulates && physics.stepper == nil
+                && (gpuStepper != nil || !scene.settings.kind.definition.cpuPhysics
+                    && scene.settings.physics.runsOnGPU(bodies: physics.bodies.count + physics.particles.count + physics.hairStrands.count + liquid,
+                                                        fractures: physics.fractures, cars: physics.hasCars))
+            physics.useOnGPU(onGPU ? try gpuStepper?(device) : nil)
             if onGPU || !physics.cloths.isEmpty || !physics.softVertices.isEmpty || !physics.hairGroups.isEmpty {
                 physicsGPU = try PhysicsGPU(device: device, world: physics, sdfScene: buffers.sdf.scene, sdfResources: buffers.sdf.buffers,
                                             slots: Renderer.maxFramesInFlight, simulates: onGPU,

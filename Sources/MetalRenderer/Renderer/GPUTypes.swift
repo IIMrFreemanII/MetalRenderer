@@ -150,7 +150,7 @@ struct GPUWaterScene {
 
 /// MSL NeuralParams (Shaders/Types.metal): the neural GPU step's counts and flags.
 struct GPUNeuralParams {
-    var counts = SIMD4<UInt32>()   // bodies, started (0: the first step), kicked (1: commands ran this step), 0
+    var counts = SIMD4<UInt32>()   // bodies, 0, 0, the world's substeps
     var step = SIMD4<Float>()      // the step's length, 1 / PhysicsWorld.maxContacts
 }
 

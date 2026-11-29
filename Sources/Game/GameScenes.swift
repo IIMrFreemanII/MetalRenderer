@@ -303,7 +303,7 @@ extension GameScenes {
                 $0.cpuPhysics = true   // (the solver the network learned from: the CPU's, not the GPU's)
                 $0.camera = Scene.camera([0, 4.4, 6.0], pitch: -0.62)
                 $0.behaviour = { _ in NeuralPilePlayer() }
-                $0.detail = { "neural pile: seed \($0.physics.pileSeed)\($0.physics.pileFar ? " far" : ""), \($0.physics.stepper == .neural ? "network" : "solver")" }
+                $0.detail = { "neural pile: seed \($0.physics.pileSeed)\($0.physics.pileFar ? " far" : ""), \($0.physics.stepper.name)" }
             },
             scene(.particles, "Particles", "buildParticles", build: { $0.buildParticles() }) {
                 $0.hasParticles = true

@@ -12,7 +12,8 @@
 
 constant uint NEURAL_NODE = 41, NEURAL_EDGE = 19;             // FeatureLayout.node, edge
 constant uint NEURAL_NODE_STRIDE = 44, NEURAL_EDGE_STRIDE = 20;   // their rows here (16-byte aligned)
-// The scale buffer: node means, node 1/std, edge means, edge 1/std (each a row of its stride).
+// The scale buffer: node means, node 1/std, edge means, edge 1/std (each a row of its stride), then the targets'
+// means and spreads (8 floats each, at 128 and 136).
 constant uint NEURAL_SCALE_NODE_INV = 44, NEURAL_SCALE_EDGE_MEAN = 88, NEURAL_SCALE_EDGE_INV = 108;
 
 inline float3 neuralDivide(float3 v, float d) {
@@ -52,13 +53,14 @@ kernel void neuralAdvanceKernel(constant NeuralParams&    np      [[buffer(0)]],
                                 device float*             history [[buffer(2)]],
                                 device float4*            poses   [[buffer(3)]],
                                 device const float4*      before  [[buffer(4)]],
+                                device const uint*        flags   [[buffer(21)]],   // started, kicked (neuralSetFlags)
                                 uint i [[thread_position_in_grid]])
 {
     uint B = np.counts.x;
     if (i >= B) return;
     PhysicsBody b = bodies[i];
     float3 v, w;
-    if (np.counts.y == 0) {
+    if (flags[0] == 0) {
         v = b.velocity.xyz;
         w = b.angular.xyz;
         for (uint k = 0; k < 2; ++k) {
@@ -74,7 +76,7 @@ kernel void neuralAdvanceKernel(constant NeuralParams&    np      [[buffer(0)]],
         float dt = np.step.x;
         v = neuralStepVelocity(poses[2 * i].xyz, b.position.xyz, dt);
         w = neuralStepAngular(poses[2 * i + 1], b.rotation, dt);
-        if (np.counts.z != 0) {
+        if (flags[1] != 0) {
             v += b.velocity.xyz - before[2 * i].xyz;
             w += b.angular.xyz - before[2 * i + 1].xyz;
         }
@@ -83,6 +85,16 @@ kernel void neuralAdvanceKernel(constant NeuralParams&    np      [[buffer(0)]],
     now[0] = v.x; now[1] = v.y; now[2] = v.z; now[3] = w.x; now[4] = w.y; now[5] = w.z;
     poses[2 * i] = float4(b.position.xyz, 0.0f);
     poses[2 * i + 1] = b.rotation;
+}
+
+// The stepper's flags (whether a step ran since the start, whether this step's commands ran), set between dispatches
+// so that no step's values go through the frame's constants: flags[k] = value[k], unless that is ~0 (kept).
+kernel void neuralSetFlagsKernel(device uint*       flags [[buffer(21)]],
+                                 device const uint* value [[buffer(22)]],
+                                 uint t [[thread_position_in_grid]])
+{
+    if (t != 0) return;
+    for (uint k = 0; k < 2; ++k) if (value[k] != 0xFFFFFFFFu) flags[k] = value[k];
 }
 
 // Whether entry e is a pair with edges: its owner's, with contacts (StepContacts.collect).
@@ -481,4 +493,86 @@ kernel void neuralEdgeArgsKernel(device const uint* starts [[buffer(0)]],
     uint E = starts[n];
     args[0] = (E + 31) / 32; args[1] = NEURAL_WIDTH / 32; args[2] = 1;
     args[3] = (E + 7) / 8;   args[4] = 1;                 args[5] = 1;
+}
+
+// MARK: The moves (Rollout.moveBodies, Rollout.hold)
+
+constant uint NEURAL_SCALE_TARGET_MEAN = 128, NEURAL_SCALE_TARGET_STD = 136;
+
+// integrate (Features.swift): a step of v, w from x, q.
+inline void neuralIntegrate(thread float3& x, thread float4& q, float3 v, float3 w, float dt) {
+    float lw = neuralLength(w), angle = lw * dt;
+    float4 turn;
+    if (angle > 1e-8f) {
+        float3 axis = neuralDivide(w, lw);
+        turn = float4(axis * precise::sin(angle / 2.0f), precise::cos(angle / 2.0f));
+    } else {
+        turn = float4(w * (dt / 2.0f), 1.0f);
+    }
+    float4 q1 = quatMul(turn, q);
+    float l = precise::sqrt(q1.x * q1.x + q1.y * q1.y + q1.z * q1.z + q1.w * q1.w);
+    x = x + v * dt;
+    q = float4(precise::divide(q1.x, l), precise::divide(q1.y, l), precise::divide(q1.z, l), precise::divide(q1.w, l));
+}
+
+inline bool neuralFinite(float3 x, float4 q) { return all(isfinite(x)) && all(isfinite(q)); }
+
+// Each moving body stepped by the network's output (un-normalised: out x std + mean; the angular part over the spin
+// radius) from its history's u(t), ω(t); one whose step isn't finite stays where it is (counted in `failures`).
+kernel void neuralMoveKernel(constant NeuralParams&   np        [[buffer(0)]],
+                             device PhysicsBody*      bodies    [[buffer(1)]],
+                             device const float*      history   [[buffer(2)]],
+                             device const NeuralBody* constants [[buffer(9)]],
+                             device const float*      scale     [[buffer(10)]],
+                             device const float*      moving    [[buffer(17)]],
+                             device const float*      out       [[buffer(19)]],
+                             device atomic_uint*      failures  [[buffer(20)]],
+                             uint i [[thread_position_in_grid]])
+{
+    uint B = np.counts.x;
+    if (i >= B || !(moving[i] > 0.0f)) return;
+    float d[6];
+    for (uint k = 0; k < 6; ++k) d[k] = out[i * 6 + k] * scale[NEURAL_SCALE_TARGET_STD + k] + scale[NEURAL_SCALE_TARGET_MEAN + k];
+    device const float* h = history + (2 * B + i) * 6;
+    float r = constants[i].more.y;
+    float3 v = float3(h[0], h[1], h[2]) + float3(d[0], d[1], d[2]);
+    float3 w = float3(h[3], h[4], h[5]) + neuralDivide(float3(d[3], d[4], d[5]), r);
+    PhysicsBody b = bodies[i];
+    float3 x = b.position.xyz, x1 = x;
+    float4 q = b.rotation, q1 = q;
+    neuralIntegrate(x1, q1, v, w, np.step.x);
+    if (!neuralFinite(x1, q1)) { atomic_fetch_add_explicit(failures, 1u, memory_order_relaxed); return; }
+    b.prevPosition = float4(x, b.prevPosition.w);
+    b.prevRotation = q;
+    b.position = float4(x1, b.position.w);
+    b.rotation = q1;
+    b.velocity = float4(v, b.velocity.w);
+    b.angular = float4(w, b.angular.w);
+    if ((b.info.y & PHYS_ASLEEP) != 0) {   // (the held body, as the solver's integrate wakes it)
+        b.info.y &= ~PHYS_ASLEEP;
+        b.prevPosition.w = 0.0f;
+    }
+    bodies[i] = b;
+}
+
+// The held body pulled to the grab's target after the network's step, as the solver pulls it (`counts.w` times, once a
+// substep), its step velocities then found from where it ends (Rollout.hold). One thread.
+kernel void neuralHoldKernel(constant NeuralParams& np     [[buffer(0)]],
+                             device PhysicsBody*    bodies [[buffer(1)]],
+                             constant PhysicsGrab&  grab   [[buffer(15)]],
+                             device const float*    moving [[buffer(17)]],
+                             uint t [[thread_position_in_grid]])
+{
+    uint i = grab.body;
+    if (t != 0 || !(grab.target.w > 0.0f) || i >= np.counts.x || !(moving[i] > 0.0f)) return;
+    PhysicsBody before = bodies[i];
+    float3 x0 = before.prevPosition.xyz;
+    float4 q0 = before.prevRotation;
+    for (uint s = 0; s < np.counts.w; ++s) physHold(bodies, grab, i);
+    PhysicsBody b = bodies[i];
+    if (!neuralFinite(b.position.xyz, b.rotation)) { bodies[i] = before; return; }
+    float dt = np.step.x;
+    b.velocity = float4(neuralStepVelocity(x0, b.position.xyz, dt), b.velocity.w);
+    b.angular = float4(neuralStepAngular(q0, b.rotation, dt), b.angular.w);
+    bodies[i] = b;
 }
