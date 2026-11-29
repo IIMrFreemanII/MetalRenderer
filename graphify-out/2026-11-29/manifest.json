@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Shaders/Types.metal": {
-    "mtime": 1795980382.3797224,
-    "seen": 1795980711.595619,
-    "ast_hash": "69a1c70a877a87eb4713433f7dc39977",
+    "mtime": 1795981924.1912463,
+    "seen": 1795982654.978414,
+    "ast_hash": "88cab622221b12e8ebc8f60712858f1e",
     "semantic_hash": ""
   },
   ".claude/skills/offscreen/scripts/render.sh": {
@@ -1932,9 +1932,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/GPUTypes.swift": {
-    "mtime": 1795980382.380071,
-    "seen": 1795980711.593602,
-    "ast_hash": "b243ae88070ad9cd9f6c00fe08446053",
+    "mtime": 1795981924.1916826,
+    "seen": 1795982654.976512,
+    "ast_hash": "e08c0c1868b021964a708af7fd534fcf",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Lighting/Atmosphere.swift": {
@@ -2058,9 +2058,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Renderer+Setup.swift": {
-    "mtime": 1795934804.9251053,
-    "seen": 1795936875.0965571,
-    "ast_hash": "8bed39d160fbf745609b837179195be0",
+    "mtime": 1795981785.0707185,
+    "seen": 1795982654.977016,
+    "ast_hash": "17cfc51bf3cbd49c7ac9cc0b3a4b5994",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Renderer+Sky.swift": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Scene/Scene.swift": {
-    "mtime": 1795934804.9025888,
-    "seen": 1795936875.096808,
-    "ast_hash": "4f23e1fd7d78cbbbdc5fc0002efe8a41",
+    "mtime": 1795981588.0140383,
+    "seen": 1795982654.977267,
+    "ast_hash": "b4fcd6171e45f32dbb25ec18ccacac43",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Scene/SceneBuffers.swift": {
@@ -2778,9 +2778,9 @@
     "semantic_hash": ""
   },
   "Sources/Game/GameScenes.swift": {
-    "mtime": 1795935761.3645322,
-    "seen": 1795936875.0930219,
-    "ast_hash": "bf04ab496e15e9d9ba1f5160a16ce9ba",
+    "mtime": 1795981588.0154867,
+    "seen": 1795982654.973252,
+    "ast_hash": "684c0d3b4d4e399047bfd608fe3097f8",
     "semantic_hash": ""
   },
   "Sources/Game/Geometry/SDF/Scene+Shapes.swift": {
@@ -3270,9 +3270,9 @@
     "semantic_hash": ""
   },
   "Sources/EngineCore/GPU/Pipelines.swift": {
-    "mtime": 1795980382.3802793,
-    "seen": 1795980711.588328,
-    "ast_hash": "cade9bb5baa65fff56fdf7108baf44f1",
+    "mtime": 1795981924.1919746,
+    "seen": 1795982654.9719958,
+    "ast_hash": "b24c0fb0fe37abd6292c64cd0c2b6f90",
     "semantic_hash": ""
   },
   "Sources/EngineCore/GPU/RendererError.swift": {
@@ -3786,9 +3786,9 @@
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsSettings.swift": {
-    "mtime": 1795935472.6035566,
-    "seen": 1795936875.100238,
-    "ast_hash": "8acc63fbd221bf133202b58ae4f184ee",
+    "mtime": 1795981588.0136268,
+    "seen": 1795982654.981228,
+    "ast_hash": "7f3585b9647938d6a659f2c2ce1ea640",
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsSkin.swift": {
@@ -6780,15 +6780,15 @@
     "semantic_hash": ""
   },
   "Sources/Game/Benchmark/Benchmark+NeuralPile.swift": {
-    "mtime": 1795973808.0422513,
-    "seen": 1795974132.867421,
-    "ast_hash": "5de9c7392063f25b9d5b0aac8a76d61f",
+    "mtime": 1795981614.237929,
+    "seen": 1795982654.972824,
+    "ast_hash": "e2521361aff5310b9362197fc2e1919a",
     "semantic_hash": ""
   },
   "Sources/Game/Physics/NeuralPilePlayer.swift": {
-    "mtime": 1795944229.313035,
-    "seen": 1795945912.587699,
-    "ast_hash": "455b62859cbd08051990e86621d23a3f",
+    "mtime": 1795981588.015193,
+    "seen": 1795982654.973313,
+    "ast_hash": "8b47996d279e66f583444169294a6164",
     "semantic_hash": ""
   },
   "Sources/Game/Physics/Scenes/Scene+NeuralPile.swift": {
@@ -6798,9 +6798,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift": {
-    "mtime": 1795977261.9651067,
-    "seen": 1795977343.251464,
-    "ast_hash": "affb99927d02d0705f697205c6359e42",
+    "mtime": 1795981588.0146048,
+    "seen": 1795982654.975858,
+    "ast_hash": "e0c87b6f9512eb54c99bf5c9b18e6194",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/NeuralStepper.swift": {
@@ -6828,9 +6828,9 @@
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift": {
-    "mtime": 1795944276.3246162,
-    "seen": 1795945912.5973492,
-    "ast_hash": "6e53370974d62691bfb72a2d5c0d46a5",
+    "mtime": 1795981671.7019186,
+    "seen": 1795982654.983825,
+    "ast_hash": "86c5db19a9f7489387ff316bf63cada9",
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralStepperTests.swift": {
@@ -6894,15 +6894,15 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Physics/NeuralGPUStepper.swift": {
-    "mtime": 1795980519.3225784,
-    "seen": 1795980711.593108,
-    "ast_hash": "6357c695ef76cc5dea965895d37e0d37",
+    "mtime": 1795981924.1930573,
+    "seen": 1795982654.975955,
+    "ast_hash": "b8a9b1e5974523e9665ff6a5d53154c9",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Shaders/NeuralStep.metal": {
-    "mtime": 1795980382.3794894,
-    "seen": 1795980711.5952482,
-    "ast_hash": "5d797a8aae658e1cc28952578448885a",
+    "mtime": 1795981924.1909697,
+    "seen": 1795982654.978027,
+    "ast_hash": "61018d6ed312ef36f12e9ee5a45fc099",
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/ContactSourceTests.swift": {
@@ -6918,15 +6918,21 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Physics/NeuralGPUStepper+Network.swift": {
-    "mtime": 1795980531.2260373,
-    "seen": 1795980711.593107,
-    "ast_hash": "cc7aacff1286a246cc6527eefc6263ac",
+    "mtime": 1795981924.19405,
+    "seen": 1795982654.9759538,
+    "ast_hash": "427558c3bd744278bb05164b5aa6947b",
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralGPUNetworkTests.swift": {
     "mtime": 1795980609.5071683,
     "seen": 1795980711.601453,
     "ast_hash": "ff3c1a2a1e9b86b2672302778e022a4e",
+    "semantic_hash": ""
+  },
+  "Tests/MetalRendererTests/NeuralPhysics/NeuralGPUMoveTests.swift": {
+    "mtime": 1795981503.0203764,
+    "seen": 1795982654.983776,
+    "ast_hash": "8928b005986ad0d38e91655eb005d8d8",
     "semantic_hash": ""
   }
 }

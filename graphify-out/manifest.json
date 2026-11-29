@@ -2058,9 +2058,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Renderer+Setup.swift": {
-    "mtime": 1795981785.0707185,
-    "seen": 1795982654.977016,
-    "ast_hash": "17cfc51bf3cbd49c7ac9cc0b3a4b5994",
+    "mtime": 1795982941.700863,
+    "seen": 1795983453.3722858,
+    "ast_hash": "f30b8b27f139f4707f501df55b6e9501",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Renderer+Sky.swift": {
@@ -2874,9 +2874,9 @@
     "semantic_hash": ""
   },
   "Sources/Game/Settings/GameScenes+Rows.swift": {
-    "mtime": 1795934881.5844073,
-    "seen": 1795936875.093569,
-    "ast_hash": "031d049cae0f350fb9de509ec44da501",
+    "mtime": 1795982939.0614276,
+    "seen": 1795983453.3692129,
+    "ast_hash": "eec7ffee7813be6dcd57aab9bccd517b",
     "semantic_hash": ""
   },
   "Sources/Game/Terrain/Benchmark+Terrain.swift": {
@@ -3786,9 +3786,9 @@
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsSettings.swift": {
-    "mtime": 1795981588.0136268,
-    "seen": 1795982654.981228,
-    "ast_hash": "7f3585b9647938d6a659f2c2ce1ea640",
+    "mtime": 1795982939.0615273,
+    "seen": 1795983453.377065,
+    "ast_hash": "9337b66b1122a02c219e326b2e426f34",
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsSkin.swift": {
@@ -6576,9 +6576,9 @@
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/PileScene.swift": {
-    "mtime": 1795944185.4912925,
-    "seen": 1795945912.593975,
-    "ast_hash": "c414ba7a6e3328220c431bbbeba7eb69",
+    "mtime": 1795982939.0611656,
+    "seen": 1795983453.375784,
+    "ast_hash": "f231fcfe7537e7c3d881c4a1a9694b4a",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/SafeTensors.swift": {
@@ -6780,9 +6780,9 @@
     "semantic_hash": ""
   },
   "Sources/Game/Benchmark/Benchmark+NeuralPile.swift": {
-    "mtime": 1795981614.237929,
-    "seen": 1795982654.972824,
-    "ast_hash": "e2521361aff5310b9362197fc2e1919a",
+    "mtime": 1795982964.613397,
+    "seen": 1795983453.3681788,
+    "ast_hash": "f951e612298bb5bd1af81803b10b0668",
     "semantic_hash": ""
   },
   "Sources/Game/Physics/NeuralPilePlayer.swift": {
@@ -6792,15 +6792,15 @@
     "semantic_hash": ""
   },
   "Sources/Game/Physics/Scenes/Scene+NeuralPile.swift": {
-    "mtime": 1795944211.6345265,
-    "seen": 1795945912.5877628,
-    "ast_hash": "16cc54fbfc4cb08ea225d6a4dbf5fc61",
+    "mtime": 1795982939.0616314,
+    "seen": 1795983453.368787,
+    "ast_hash": "219913adb6e544a0a53a54c6b17628d2",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift": {
-    "mtime": 1795981588.0146048,
-    "seen": 1795982654.975858,
-    "ast_hash": "e0c87b6f9512eb54c99bf5c9b18e6194",
+    "mtime": 1795982941.7012289,
+    "seen": 1795983453.371221,
+    "ast_hash": "eaea204537cc9937433d3aa18143c441",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/NeuralStepper.swift": {
@@ -6816,9 +6816,9 @@
     "semantic_hash": ""
   },
   "Sources/NeuralPhysicsTrainer/BenchStepper.swift": {
-    "mtime": 1795974659.6581233,
-    "seen": 1795977020.230168,
-    "ast_hash": "fd8b9b01a7239941c3aaf05f7800b98e",
+    "mtime": 1795982939.0608518,
+    "seen": 1795983453.375885,
+    "ast_hash": "d170ccea3b64e7c88950135ff79c9331",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysicsTrainer/Export.swift": {
@@ -6828,9 +6828,9 @@
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift": {
-    "mtime": 1795981671.7019186,
-    "seen": 1795982654.983825,
-    "ast_hash": "86c5db19a9f7489387ff316bf63cada9",
+    "mtime": 1795982964.6135876,
+    "seen": 1795983453.380075,
+    "ast_hash": "ac7e0e8b7dba210a72426fb2ceb19988",
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralStepperTests.swift": {
@@ -6852,9 +6852,9 @@
     "semantic_hash": ""
   },
   "Sources/NeuralPhysicsTrainer/BenchNetwork.swift": {
-    "mtime": 1795974520.0427086,
-    "seen": 1795977020.2301672,
-    "ast_hash": "d5d3977c7881f512d2be567712e81b0d",
+    "mtime": 1795982939.0610123,
+    "seen": 1795983453.375884,
+    "ast_hash": "cad41477d6dad2e64f9e2eebeee3a397",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysicsTrainer/ExplosionCheck.swift": {

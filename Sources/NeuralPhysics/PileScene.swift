@@ -126,6 +126,36 @@ package enum PileScene {
 
     // MARK: Specs
 
+    /// A pile of `count` bodies: copies of `base`'s bodies (its grab and events dropped, only its plane kept as static) in
+    /// tiles on a square grid in x and z, each tile one footprint plus a margin from the next; the last tile is cut short.
+    package static func tiled(_ base: PileSpec, count: Int, margin: Float = 5) -> PileSpec {
+        var spec = base
+        spec.grab = nil
+        spec.events = []
+        spec.statics = [.plane]
+        var reach: Float = 0
+        for b in base.bodies {
+            let c = b.transform.columns.3
+            reach = max(reach, abs(c.x) + b.shape.boundingRadius, abs(c.z) + b.shape.boundingRadius)
+        }
+        let pitch = 2 * reach + margin
+        let tiles = (Double(count) / Double(max(base.bodies.count, 1))).rounded(.up)
+        let side = max(Int(tiles.squareRoot().rounded(.up)), 1)
+        var bodies: [PileBody] = []
+        bodies.reserveCapacity(count)
+        var tile = 0
+        while bodies.count < count {
+            let dx = Float(tile % side) * pitch, dz = Float(tile / side) * pitch
+            for var b in base.bodies where bodies.count < count {
+                b.transform.columns.3 += SIMD4(dx, 0, dz, 0)
+                bodies.append(b)
+            }
+            tile += 1
+        }
+        spec.bodies = bodies
+        return spec
+    }
+
     package static func spec(seed: UInt64, far: Bool) -> PileSpec {
         var rng = SplitMix64(seed: seed)
         let kindDraw = rng.next()

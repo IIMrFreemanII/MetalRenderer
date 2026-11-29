@@ -18,6 +18,7 @@ extension Scene {
 
     func buildNeuralPile(_ physics: PhysicsSettings) {
         var spec = PileScene.spec(seed: UInt64(max(physics.pileSeed, 0)), far: physics.pileFar)
+        if physics.pileBodies > 0 { spec = PileScene.tiled(spec, count: physics.pileBodies) }
         spec.grab = nil
         self.physics = PhysicsWorld(substeps: 16)   // (the training world's, whatever the panel's Substeps say)
 
