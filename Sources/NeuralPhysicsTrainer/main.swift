@@ -33,6 +33,10 @@ case "bench-stepper":
     exit(benchStepper(Array(arguments.dropFirst())))
 case "bench-curve":
     exit(benchCurve(Array(arguments.dropFirst())))
+case "explosions":
+    exit(explosionCheck(Array(arguments.dropFirst())))
+case "bench-network":
+    exit(benchNetwork(Array(arguments.dropFirst())))
 case "bench-loader":
     exit(benchLoader(Array(arguments.dropFirst())))
 case "stats":
@@ -57,8 +61,12 @@ default:
                  rollout fine-tuning (pushforward) from a one-step run
       rest <run>|solver [--episodes N] [--split test|val|train] [--steps N] [--step S]
                  the rest test: settled piles woken in place, stepped 3 s; nothing should move
-      bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu]
+      explosions <run> [--nudges K] [--module] [--set usual|far] [--batch G] [--step S]
+                 each test and far pile rolled out from row 0 K times (nudged 0.1 mm): how many explode
+      bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]
                  the stepper's and the solver's ms per step by body count (tiled piles); writes ~/MetalRendererNeuralPhysics/bench-curve.md
+      bench-network [--counts 256,1024,...] [--runs N] [--at STEP] [--weights PATH]
+                 the GNN's forward alone: training's module, the stepper's GNNInference (and float16), and between solver steps
       export <run> [--step S] [--to PATH] [--runs-root DIR]
                  the run's checkpoint as the app's network, Assets/NeuralPhysics/pile.safetensors (Git LFS)
     """)

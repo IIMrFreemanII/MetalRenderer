@@ -6,7 +6,7 @@ import Physics
 import NeuralPhysics
 
 /// An episode ready to be rolled out: its recorded rows, motion, contacts, and a world built from its spec.
-private struct Prep {
+struct Prep {
     let spec: PileSpec
     let episode: Episode
     let motion: EpisodeMotion

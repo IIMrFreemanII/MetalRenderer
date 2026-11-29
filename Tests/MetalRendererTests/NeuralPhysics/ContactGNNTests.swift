@@ -128,6 +128,46 @@ final class ContactGNNTests: XCTestCase {
         }
     }
 
+    /// The stepper's forward (GNNInference: split layers, custom kernels, the edges padded) gives the module's output,
+    /// with and without edges, the same bits every call, and runs the module on the CPU.
+    func testInferenceGivesTheModulesOutput() {
+        let net = ContactGNN(width: 64, rounds: 3)
+        // 2 x 300 edges: padded to 768.
+        let b = batch(graphs: 2, nodesPer: 40, edgesPer: 300, seed: 5)
+        XCTAssertEqual(GNNInference.padded(b.edgeCount), 768)
+        var g = tensors(b)
+        g.incoming = GraphTensors.incomingArray(receivers: b.receivers, nodeCount: b.nodeCount, edgeCount: b.edgeCount)
+        let none = batch(graphs: 1, nodesPer: 5, edgesPer: 0, seed: 6)
+        var g0 = tensors(none)
+        g0.incoming = GraphTensors.incomingArray(receivers: none.receivers, nodeCount: none.nodeCount, edgeCount: 0)
+        let fast = GNNInference(net)
+        for graph in [g, g0] {
+            let want = net(graph), got = fast(graph), again = fast(graph)
+            eval(want, got, again)
+            XCTAssertEqual(got.shape, want.shape)
+            var worst: Float = 0
+            for (x, y) in zip(want.asArray(Float.self), got.asArray(Float.self)) { worst = max(worst, abs(x - y)) }
+            XCTAssertLessThan(worst, 1e-4)
+            XCTAssertEqual(got.asArray(Float.self).map(\.bitPattern), again.asArray(Float.self).map(\.bitPattern))
+        }
+        Device.withDefaultDevice(.cpu) {
+            let want = net(g), got = fast(g)
+            eval(want, got)
+            XCTAssertEqual(got.asArray(Float.self), want.asArray(Float.self))
+        }
+    }
+
+    func testPaddedEdgeCounts() {
+        var last = 0
+        for n in [1, 255, 256, 257, 1000, 5000, 8191, 8192, 8193, 20000, 100_000] {
+            let p = GNNInference.padded(n)
+            XCTAssertGreaterThanOrEqual(p, n)
+            XCTAssertLessThanOrEqual(p, n + max(255, n / 16), "\(n)")
+            XCTAssertGreaterThanOrEqual(p, last)
+            last = p
+        }
+    }
+
     func testParameterCount() {
         let net = ContactGNN()
         let count = net.parameters().flattened().reduce(0) { $0 + $1.1.size }

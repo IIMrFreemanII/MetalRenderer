@@ -37,17 +37,19 @@ func printSpec(_ arguments: [String]) -> Int32 {
     return 0
 }
 
-/// `bench-stepper [--seed S] [--far] [--steps N] [--weights PATH] [--cpu]`: the app's stepper (NeuralStepper) alone,
-/// outside the app, on a pile (without its grab and events) for N steps: its ms per step by part, and the solver's.
+/// `bench-stepper [--seed S] [--far] [--steps N] [--weights PATH] [--cpu] [--module]`: the app's stepper (NeuralStepper)
+/// alone, outside the app, on a pile (without its grab and events) for N steps: its ms per step by part, and the
+/// solver's. `--module` steps with training's forward instead of `GNNInference`'s (the cost before it).
 func benchStepper(_ arguments: [String]) -> Int32 {
-    let options = Options(arguments, flags: ["far", "cpu"])
+    let options = Options(arguments, flags: ["far", "cpu", "module"])
     let seed = options.values["seed"].flatMap { UInt64($0) } ?? 39
     let steps = options.values["steps"].flatMap { Int($0) } ?? 600
     let url = options.values["weights"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
         ?? Assets.directory.appendingPathComponent("NeuralPhysics/pile.safetensors")
     do {
         Memory.cacheLimit = 1 << 30
-        let surrogate = try Surrogate(url: url)
+        let loaded = try Surrogate(url: url)
+        let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
         var spec = PileScene.spec(seed: seed, far: options.flags.contains("far"))
         spec.grab = nil
         spec.events = []
@@ -79,7 +81,7 @@ func benchStepper(_ arguments: [String]) -> Int32 {
 
 /// A pile of `count` bodies: copies of `base`'s bodies (its grab and events dropped, only its plane kept as static) in
 /// tiles on a square grid in x and z, each tile one footprint plus a margin from the next; the last tile is cut short.
-private func tiledPile(_ base: PileSpec, count: Int, margin: Float = 5) -> PileSpec {
+func tiledPile(_ base: PileSpec, count: Int, margin: Float = 5) -> PileSpec {
     var spec = base
     spec.grab = nil
     spec.events = []
@@ -107,23 +109,24 @@ private func tiledPile(_ base: PileSpec, count: Int, margin: Float = 5) -> PileS
     return spec
 }
 
-/// `bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu]`: the stepper's and the solver's
+/// `bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]`: the stepper's and the solver's
 /// ms per step on piles of growing body count (tiles of seed 39's pile), after S untimed steps; the table is printed
 /// and written to `~/MetalRendererNeuralPhysics/bench-curve.md`.
 func benchCurve(_ arguments: [String]) -> Int32 {
-    let options = Options(arguments, flags: ["cpu"])
+    let options = Options(arguments, flags: ["cpu", "module"])
     let counts = options.values["counts"].map { $0.split(separator: ",").compactMap { Int($0) } } ?? [256, 512, 1024, 2048, 4096, 8192, 16384]
     let steps = options.values["steps"].flatMap { Int($0) } ?? 120
     let from = options.values["from"].flatMap { Int($0) } ?? 10
     let url = options.values["weights"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
         ?? Assets.directory.appendingPathComponent("NeuralPhysics/pile.safetensors")
     guard !counts.isEmpty, steps > 0 else {
-        print("usage: bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu]")
+        print("usage: bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]")
         return 2
     }
     do {
         Memory.cacheLimit = 1 << 30
-        let surrogate = try Surrogate(url: url)
+        let loaded = try Surrogate(url: url)
+        let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
         let base = PileScene.spec(seed: 39, far: false)
         let device = options.flags.contains("cpu") ? "CPU" : "GPU"
         var lines = ["| bodies | stepper ms | features | network | integrate | rest | solver ms | stepper / solver |",
@@ -164,7 +167,8 @@ func benchCurve(_ arguments: [String]) -> Int32 {
             print(row)
             lines.append(row)
         }
-        let text = "# Cost curve of the stepper\n\nms per step on piles of seed 39 tiled on a grid (plane only), network on the \(device), "
+        let forward = options.flags.contains("module") ? " (the module's forward)" : ""
+        let text = "# Cost curve of the stepper\n\nms per step on piles of seed 39 tiled on a grid (plane only), network on the \(device)\(forward), "
             + "\(steps) timed steps after \(from) untimed ones. rest = broad, narrow, settle.\n\n" + lines.joined(separator: "\n") + "\n"
         let out = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("MetalRendererNeuralPhysics/bench-curve.md")
         try FileManager.default.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
