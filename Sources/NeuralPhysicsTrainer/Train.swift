@@ -222,12 +222,12 @@ private func trainRun<M: Module & SurrogateNetwork>(_ model: M, _ networkConfig:
 
 /// The batch's tensors as an array, for `valueAndGrad` (its closure takes arrays).
 private func arrays(_ g: GraphTensors) -> [MLXArray] {
-    [g.nodes, g.edges, g.senders, g.receivers, g.neighbours, g.neighbourMask, g.moving, g.targets]
+    [g.nodes, g.edges, g.senders, g.receivers, g.neighbours, g.neighbourMask, g.moving, g.targets, g.incoming!]
 }
 
 private func tensors(_ x: [MLXArray]) -> GraphTensors {
     GraphTensors(nodes: x[0], edges: x[1], senders: x[2], receivers: x[3], neighbours: x[4], neighbourMask: x[5], moving: x[6], targets: x[7],
-                 nodeCount: x[0].shape[0], edgeCount: x[1].shape[0] - 1)
+                 nodeCount: x[0].shape[0], edgeCount: x[1].shape[0] - 1, incoming: x[8])
 }
 
 /// The loss trained on: `maskedLoss`, or with `huber` > 0 the Huber loss of that width (in normalised units), so

@@ -19,6 +19,10 @@ case "prepare":
     exit(prepare(Array(arguments.dropFirst())))
 case "train":
     exit(train(Array(arguments.dropFirst())))
+case "eval":
+    exit(evaluate(Array(arguments.dropFirst())))
+case "finetune":
+    exit(finetune(Array(arguments.dropFirst())))
 case "bench-loader":
     exit(benchLoader(Array(arguments.dropFirst())))
 case "stats":
@@ -37,8 +41,10 @@ default:
             [--noise-linear V] [--noise-angular V] [--width W] [--rounds R] [--edge-width W] [--layers L]
             [--val-every N] [--checkpoint-every N] [--seed S] [--root DIR] [--runs-root DIR] [--from RUN]
                  one-step training into ~/MetalRendererNeuralPhysics/runs/<run>; --steps is the total, --from goes on
-      eval       not yet
-      rollout    not yet
+      eval <run> [--step S] [--data <dataset>] [--episodes N] [--batch G] [--runs-root DIR] [--root DIR]
+                 roll the test and far episodes out with the run's network; report.md and eval.json in the run
+      finetune <run> --from <run> [flags]
+                 rollout fine-tuning (pushforward) from a one-step run
       export     not yet
     """)
     exit(arguments.isEmpty ? 0 : 2)

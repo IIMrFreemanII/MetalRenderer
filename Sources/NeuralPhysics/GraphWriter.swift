@@ -72,6 +72,21 @@ package struct LoadedEpisode {
         self.constants = constants
         motion = EpisodeMotion(episode)
     }
+
+    /// With its motion as it is (a rollout's window: Rollout.swift).
+    package init(episode: Episode, contacts: StepContacts, motion: EpisodeMotion, constants: [BodyConstants]) {
+        self.episode = episode
+        self.contacts = contacts
+        self.motion = motion
+        self.constants = constants
+    }
+}
+
+extension EpisodeMotion {
+    package init(u: [Float], targets: [Float]) {
+        self.u = u
+        self.targets = targets
+    }
 }
 
 package enum GraphWriter {
@@ -126,6 +141,7 @@ package enum GraphWriter {
         out.neighbours = [Int32](repeating: scaled ? Int32(E) : -1, count: N * K)
         out.moving = [Float](repeating: 0, count: N)
         out.targets = [Float](repeating: 0, count: N * FeatureLayout.target)
+        out.radii = [Float](repeating: 0, count: N)
         out.nodeStarts = nodeStart.map(Int32.init)
         var history = [Float](repeating: 0, count: N * FrameInput.historyWidth)   // (raw, noise and all: the edges' velocities)
         var nearest = [Float](repeating: .infinity, count: N * K)                 // (the neighbour slots' separations)
@@ -137,17 +153,18 @@ package enum GraphWriter {
         out.neighbours.withUnsafeMutableBufferPointer { neighbours in
         out.moving.withUnsafeMutableBufferPointer { moving in
         out.targets.withUnsafeMutableBufferPointer { targets in
+        out.radii.withUnsafeMutableBufferPointer { radii in
         history.withUnsafeMutableBufferPointer { history in
         nearest.withUnsafeMutableBufferPointer { nearest in
             let buffers = Buffers(nodes: nodes, edges: edges, senders: senders, receivers: receivers, neighbours: neighbours,
-                                  moving: moving, targets: targets, history: history, nearest: nearest)
+                                  moving: moving, targets: targets, radii: radii, history: history, nearest: nearest)
             let perContact = 1 / Float(PhysicsWorld.maxContacts)
             DispatchQueue.concurrentPerform(iterations: G) { g in
                 var rng = SplitMix64(seed: items[g].noiseSeed)
                 write(episodes[items[g].episode], items[g], nodeBase: nodeStart[g], edgeBase: edgeStart[g], buffers, noise: noise, scale: scale,
                       perContact: perContact, rng: &rng)
             }
-        }}}}}}}}}
+        }}}}}}}}}}
         return out
     }
 
@@ -160,6 +177,7 @@ package enum GraphWriter {
         var neighbours: UnsafeMutableBufferPointer<Int32>
         var moving: UnsafeMutableBufferPointer<Float>
         var targets: UnsafeMutableBufferPointer<Float>
+        var radii: UnsafeMutableBufferPointer<Float>
         var history: UnsafeMutableBufferPointer<Float>
         var nearest: UnsafeMutableBufferPointer<Float>
     }
@@ -228,6 +246,7 @@ package enum GraphWriter {
                 }
                 b.nodes[o + 40] = flags[i] & physicsAsleep != 0 ? 1 : 0
                 b.moving[n] = moves ? 1 : 0
+                b.radii[n] = r
                 if moves {
                     for j in 0..<6 { b.targets[n * 6 + j] = target[j] * (j < 3 ? 1 : r) }
                 }

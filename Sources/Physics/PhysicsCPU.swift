@@ -18,6 +18,13 @@ extension PhysicsWorld {
     private func stepStages() {
         let (p, start) = beginStep()
         if let stepper { stepper.step(self, p) } else { solveSubsteps(p) }   // (a learned one: PhysicsStepper.swift)
+        endStep(p, start)
+    }
+
+    /// A step's stages after the substeps (or a stepper's step): who sleeps, then the step's count. A learned
+    /// stepper that steps many worlds with one network call (NeuralPhysics' Rollout.swift) runs `beginStep`, its
+    /// step, then this, on each world. On the pool's workers: inside `PhysicsPool.shared.run`.
+    package func endStep(_ p: GPUPhysicsParams, _ start: [SIMD8<Float>]) {
         if hasCars { endCarStep() }
         settle(p, start)
         stepHair(start)

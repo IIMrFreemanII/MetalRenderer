@@ -71,7 +71,13 @@ package final class ContactGNN: Module, SurrogateNetwork {
             for round in processors {
                 let message = round.edgeUpdate(concatenated([e, h[g.senders], h[g.receivers]], axis: -1))
                 e = e + message
-                let summed = MLXArray.zeros([n, config.width]).at[g.receivers].add(e)
+                let summed: MLXArray
+                if let incoming = g.incoming {
+                    // (In a fixed order: GraphTensors.incoming.)
+                    summed = concatenated([e, MLXArray.zeros([1, config.width])], axis: 0)[incoming].sum(axis: 1)
+                } else {
+                    summed = MLXArray.zeros([n, config.width]).at[g.receivers].add(e)
+                }
                 h = h + round.nodeUpdate(concatenated([h, summed], axis: -1))
             }
         } else {

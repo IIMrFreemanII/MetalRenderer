@@ -73,7 +73,8 @@ package struct Normaliser: Codable, Equatable {
                             neighbourMask: MLXArray(mask, [N, K]),
                             moving: MLXArray(g.moving, [N, 1]),
                             targets: MLXArray(targets, [N, FeatureLayout.target]),
-                            nodeCount: N, edgeCount: E)
+                            nodeCount: N, edgeCount: E, radii: g.radii.count == N && N > 0 ? MLXArray(g.radii, [N, 1]) : nil,
+                            incoming: GraphTensors.incomingArray(receivers: g.receivers, nodeCount: N, edgeCount: E))
     }
 
     /// A batch the writer scaled already, as arrays.
@@ -84,7 +85,8 @@ package struct Normaliser: Codable, Equatable {
                             senders: MLXArray(g.senders, [E]), receivers: MLXArray(g.receivers, [E]),
                             neighbours: MLXArray(g.neighbours, [N, K]), neighbourMask: MLXArray(mask, [N, K]),
                             moving: MLXArray(g.moving, [N, 1]), targets: MLXArray(g.targets, [N, FeatureLayout.target]),
-                            nodeCount: N, edgeCount: E)
+                            nodeCount: N, edgeCount: E, radii: g.radii.count == N && N > 0 ? MLXArray(g.radii, [N, 1]) : nil,
+                            incoming: GraphTensors.incomingArray(receivers: g.receivers, nodeCount: N, edgeCount: E))
     }
 
     /// A network's output ([N, target], scaled) in m/s and rad/s.
