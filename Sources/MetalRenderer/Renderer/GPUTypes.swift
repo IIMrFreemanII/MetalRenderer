@@ -148,7 +148,23 @@ struct GPUWaterScene {
     static let fft: UInt32 = 1, nearPatch: UInt32 = 2, causticsOn: UInt32 = 4, mapped: UInt32 = 8
 }
 
+/// MSL NeuralParams (Shaders/Types.metal): the neural GPU step's counts and flags.
+struct GPUNeuralParams {
+    var counts = SIMD4<UInt32>()   // bodies, started (0: the first step), kicked (1: commands ran this step), 0
+    var step = SIMD4<Float>()      // the step's length, 1 / PhysicsWorld.maxContacts
+}
+
+/// MSL NeuralBody: a body's BodyConstants as the neural GPU step's features read them.
+struct GPUNeuralBody {
+    var kind = SIMD4<Float>()      // one-hot kind, bounding radius
+    var extents = SIMD4<Float>()   // half extents, log mass
+    var moments = SIMD4<Float>()   // log principal moments, friction
+    var more = SIMD4<Float>()      // restitution, spin radius
+}
+
 func validateGPULayouts() {
+    precondition(MemoryLayout<GPUNeuralParams>.stride == 32, "GPUNeuralParams layout mismatch")
+    precondition(MemoryLayout<GPUNeuralBody>.stride == 64, "GPUNeuralBody layout mismatch")
     precondition(MemoryLayout<GPUWaterLook>.stride == 64, "GPUWaterLook layout mismatch")
     precondition(MemoryLayout<GPUWaterScene>.stride == 256, "GPUWaterScene layout mismatch")
     precondition(MemoryLayout<Uniforms>.stride == 336, "Uniforms layout mismatch")

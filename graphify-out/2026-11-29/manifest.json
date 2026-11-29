@@ -6624,9 +6624,9 @@
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/ContactsFile.swift": {
-    "mtime": 1795908108.6455302,
-    "seen": 1795910538.517397,
-    "ast_hash": "1ccba863b934d9f73852d04c74a3f5e9",
+    "mtime": 1795978802.4131932,
+    "seen": 1795978910.648098,
+    "ast_hash": "c7ef8d257952c0b8db1086a2c2f65bbb",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/Features.swift": {
@@ -6879,6 +6879,18 @@
     "mtime": 1795978358.1190119,
     "seen": 1795978732.270813,
     "ast_hash": "1d6a59e0f91ad51850df2310b40cfac6",
+    "semantic_hash": ""
+  },
+  "Sources/NeuralPhysics/ContactProbe.swift": {
+    "mtime": 1795978802.3969116,
+    "seen": 1795978910.648078,
+    "ast_hash": "edc55a95c206d158f58593d50d70cae3",
+    "semantic_hash": ""
+  },
+  "Tests/MetalRendererTests/NeuralPhysics/ContactProbeTests.swift": {
+    "mtime": 1795978860.4500926,
+    "seen": 1795978910.651785,
+    "ast_hash": "e73a3009e9f285d21b5c3e13ea0f2004",
     "semantic_hash": ""
   }
 }

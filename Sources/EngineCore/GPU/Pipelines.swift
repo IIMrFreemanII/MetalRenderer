@@ -33,6 +33,9 @@ package enum Kernel: Int, CaseIterable {
     // Rigid bodies (PhysicsGPU): a step's stages, then the frame's poses.
     case physicsReset, physicsClear, physicsInsert, physicsPairs, physicsLink, physicsNarrow
     case physicsWake, physicsCommand   // a stepper world's waking and commands (GPURigidBodyStepper)
+    // The neural pile's step on the GPU (NeuralGPUStepper, Shaders/NeuralStep.metal): its graph.
+    case neuralBeforeCommands, neuralAdvance, neuralCountEdges, neuralScan, neuralWriteEdges, neuralWriteNodes
+    case neuralIncomingCount, neuralIncomingWrite
     case physicsParticleInsert, physicsParticleNeighbours
     case physicsSubsteps, physicsPose, physicsParticlePose, physicsClothMesh, physicsSoftMesh, physicsSoftNormals
     case physicsKeep, physicsDrawn   // a car world's frames between its steps (PhysicsGPU.encodeDrawn)
