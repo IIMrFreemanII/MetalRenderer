@@ -367,7 +367,9 @@ package final class Rollout {
     }
 
     /// `network`'s output for a batch the writer scaled (`predict`).
+    /// No body moving (a settled pile: all asleep or disabled), no network call: only the moving bodies' outputs are read.
     package static func predict(_ network: SurrogateNetwork, _ normaliser: Normaliser, _ batch: GraphBatch) -> [Float] {
+        if !batch.moving.contains(where: { $0 > 0 }) { return [Float](repeating: 0, count: batch.nodeCount * FeatureLayout.target) }
         let out = normaliser.targets(network(normaliser.tensors(batch)))
         eval(out)
         return out.asArray(Float.self)

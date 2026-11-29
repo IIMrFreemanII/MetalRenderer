@@ -71,6 +71,20 @@ final class RolloutTests: XCTestCase {
         }
     }
 
+    /// A step with no body moving (all asleep) calls no network (`Unused` would stop the test), and every output is 0.
+    func testASettledStepCallsNoNetwork() {
+        let (s, e) = recorded(steps: 200)
+        let world = PileScene.world(s), constants = BodyConstants.of(s, world)
+        let rollout = Rollout(network: Unused(), normaliser: .identity)
+        let k = rollout.add(spec: s, world: world, constants: constants, episode: e, motion: EpisodeMotion(e), row: 199)
+        rollout.begin([k])
+        var batch = rollout.graphs([k])
+        batch.moving = [Float](repeating: 0, count: batch.nodeCount)
+        let out = Rollout.predict(Unused(), .identity, batch)
+        XCTAssertEqual(out.count, batch.nodeCount * FeatureLayout.target)
+        XCTAssertFalse(out.contains { $0 != 0 })
+    }
+
     func testTheTrueMotionReplaysTheEpisode() {
         let steps = 200
         let (s, e) = recorded(steps: steps)
