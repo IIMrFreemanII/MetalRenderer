@@ -39,7 +39,9 @@ extension Scene {
     func installBodyStepper() {
         gpuBodyStepper = nil
         guard settings.kind.definition.learnedBodies, let world = physics else { return }
-        let solver = { if world.stepperBlockers.isEmpty { world.use(SolverStepper()) } }
+        // (The solver with the backend set to the GPU: the GPU's solver, no stepper. A world without fractured objects
+        // runs no commands on the GPU then: the seed's shots and blasts don't happen.)
+        let solver = { if world.stepperBlockers.isEmpty && self.settings.physics.backend != .gpu { world.use(SolverStepper()) } }
         guard settings.physics.stepper.learned else { return solver() }
         if let reason = neuralStepperBlocker(world) {
             print("Neural physics: the solver steps this scene's bodies (\(reason))")

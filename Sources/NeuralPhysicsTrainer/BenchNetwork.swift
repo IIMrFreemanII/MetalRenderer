@@ -30,7 +30,7 @@ func benchNetwork(_ arguments: [String]) -> Int32 {
         }
         let base = PileScene.spec(seed: 39, far: false)
         for count in counts {
-            let spec = tiledPile(base, count: count)
+            let spec = PileScene.tiled(base, count: count)
             func graph(_ track: Rollout.Track) -> GraphBatch {
                 GraphWriter.batch([track.window], [GraphWriter.Item(episode: 0, step: 2, noiseSeed: 0)], noise: nil,
                                   scale: GraphWriter.Scale(surrogate.normaliser))

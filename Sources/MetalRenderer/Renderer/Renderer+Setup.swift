@@ -320,10 +320,12 @@ extension Renderer {
             // (The demolition scene's rockets and walker are the CPU's step's alone: Physics+Demolition.swift.)
             // (A world a CPU stepper steps, the learned surrogate's, only on the CPU: PhysicsGPU refuses it. One the scene
             // gives a GPU stepper, always on the GPU, `cpuPhysics` or not (that is the solver's: the neural pile's is
-            // the CPU's, the one the network learned from): Scene+NeuralPhysics.)
+            // the CPU's, the one the network learned from): Scene+NeuralPhysics. `cpuPhysics` gives way too to a backend
+            // set to the GPU (the neural pile's GPU solver, for timing).)
             let gpuStepper = scene.settings.kind.simulates ? scene.gpuBodyStepper : nil
+            let cpuPhysics = scene.settings.kind.definition.cpuPhysics && scene.settings.physics.backend != .gpu
             let onGPU = scene.settings.kind.simulates && physics.stepper == nil
-                && (gpuStepper != nil || !scene.settings.kind.definition.cpuPhysics
+                && (gpuStepper != nil || !cpuPhysics
                     && scene.settings.physics.runsOnGPU(bodies: physics.bodies.count + physics.particles.count + physics.hairStrands.count + liquid,
                                                         fractures: physics.fractures, cars: physics.hasCars))
             physics.useOnGPU(onGPU ? try gpuStepper?(device) : nil)

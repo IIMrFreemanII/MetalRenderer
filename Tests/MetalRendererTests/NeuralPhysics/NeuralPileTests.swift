@@ -45,6 +45,18 @@ final class NeuralPileTests: XCTestCase {
         }
     }
 
+    /// `pileBodies` tiles the pile: that many bodies and the shot pool, over the plane alone.
+    func testPileBodiesTilesThePile() {
+        var settings = SceneSettings(kind: .neuralPile)
+        settings.physics.stepper = .solver
+        settings.physics.pileBodies = 1000
+        let w = Scene(settings).physics!
+        XCTAssertEqual(w.bodies.count, 1000 + Scene.neuralPileShotPool)
+        // The tiled spec's statics are the plane alone ([.plane]); the scene's floor is only drawn, not a collider.
+        XCTAssertEqual(w.statics.count, PileScene.tiled(PileScene.spec(seed: 269, far: false), count: 1000).statics.count)
+        XCTAssertEqual(w.statics.count, 1)
+    }
+
     /// The seed's shots fly with the network stepping (the world runs its commands).
     func testTheSeedsShotsFly() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: NeuralModels.pileURL.path), "no network: Assets/NeuralPhysics/pile.safetensors (git lfs pull)")
