@@ -179,12 +179,12 @@ package final class NeuralGPUStepper: GPURigidBodyStepper {
     /// The step's graph from the world as the physics step leaves it, into `nodes`, `edges`, `senders`, `receivers`,
     /// `moving` and the incoming lists; the edges' count at `edgeStarts[count]`.
     package func encodeGraph(_ enc: ComputePass, pipelines: Pipelines, _ b: PhysicsGPU.StepBuffers) {
-        let bind = { (k: Kernel) in
+        func bind(_ k: Kernel) {
             enc.setComputePipelineState(pipelines[k])
-            enc.setBuffer(self.params, offset: 0, index: 0)
+            enc.setBuffer(params, offset: 0, index: 0)
             enc.setBuffer(b.bodies, offset: 0, index: 1)
-            enc.setBuffer(self.history, offset: 0, index: 2)
-            enc.setBuffer(self.poses, offset: 0, index: 3)
+            enc.setBuffer(history, offset: 0, index: 2)
+            enc.setBuffer(poses, offset: 0, index: 3)
         }
         bind(.neuralAdvance)
         enc.setBuffer(before, offset: 0, index: 4)

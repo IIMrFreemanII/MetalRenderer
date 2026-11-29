@@ -167,14 +167,14 @@ final class NeuralGPUNetworkTests: XCTestCase {
         let B = world.bodies.count
         func median(_ v: [Double]) -> Double { v.sorted()[v.count / 2] }
         let reference16 = GNNInference(module, precision: .float16)
-        var lines = ["| bodies | edges | GPU float32 (ms) | GPU float16 (ms) | GNNInference float32 (ms) | GNNInference float16 (ms) |",
-                     "|---:|---:|---:|---:|---:|---:|"]
+        var lines = ["| bodies | edges | GPU float32 (ms) | GPU float16 (ms) | GNNInference float32 (ms) | GNNInference float16 (ms) | encode, CPU (µs) |",
+                     "|---:|---:|---:|---:|---:|---:|---:|"]
         for target in [182, 1024, 4096, 16384] {
             let K = max(1, (target + B / 2) / B)
             let batch = GraphWriter.batch(Array(repeating: window!, count: K), (0..<K).map { GraphWriter.Item(episode: $0, step: 2, noiseSeed: 0) },
                                           noise: nil, scale: scale)
             let tensors = surrogate.normaliser.tensors(batch)
-            var row: [Double] = []
+            var row: [Double] = [], encode = 0.0
             for precision in NeuralGPUStepper.Precision.allCases {
                 let gpu = try NeuralGPUStepper(device: m.device, normaliser: surrogate.normaliser,
                                                constants: Array((0..<K).map { _ in constants }.joined()), weights: pack, precision: precision)
@@ -190,6 +190,19 @@ final class NeuralGPUNetworkTests: XCTestCase {
                     if k >= 5 { g.append((cmd.gpuEndTime - cmd.gpuStartTime) * 1000) }
                 }
                 row.append(median(g))
+                if precision == .float32 {
+                    // The CPU's side: one forward's encoding (the step's network part), 200 into one encoder, not run.
+                    let cmd = m.queue.makeCommandBuffer()!
+                    let enc = cmd.makeComputeCommandEncoder(dispatchType: .serial)!
+                    var c: [Double] = []
+                    for _ in 0..<200 {
+                        let t0 = Date()
+                        gpu.encodeNetworkOnly(Metal3Pass(enc: enc), pipelines: m.pipelines)
+                        c.append(Date().timeIntervalSince(t0) * 1e6)
+                    }
+                    enc.endEncoding()
+                    encode = median(c)
+                }
             }
             for r in [reference, reference16] {
                 var x: [Double] = []
@@ -201,7 +214,7 @@ final class NeuralGPUNetworkTests: XCTestCase {
                 }
                 row.append(median(x))
             }
-            lines.append(String(format: "| %d | %d | %.2f | %.2f | %.2f | %.2f |", K * B, batch.edgeCount, row[0], row[1], row[2], row[3]))
+            lines.append(String(format: "| %d | %d | %.2f | %.2f | %.2f | %.2f | %.1f |", K * B, batch.edgeCount, row[0], row[1], row[2], row[3], encode))
         }
         print("Neural GPU network timing:\n" + lines.joined(separator: "\n"))
     }
