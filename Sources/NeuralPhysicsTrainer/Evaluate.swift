@@ -366,7 +366,10 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
         print("eval: no run \(runName) in \(folder.url.deletingLastPathComponent().path)")
         return 1
     }
-    let surrogate = try LoadedSurrogate(run: folder, step: options.values["step"].flatMap { Int($0) })
+    var surrogate = try LoadedSurrogate(run: folder, step: options.values["step"].flatMap { Int($0) })
+    try surrogate.use(options)
+    // (Another precision than float32: its own report files, eval-<precision>.json and report-<precision>.md.)
+    let suffix = try precision(options).flatMap { $0 == .float32 ? nil : "-" + $0.rawValue } ?? ""
     let dataName = options.values["data"] ?? config.data
     let rootPath = options.values["root"] ?? config.root
     let root = rootPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? Dataset.defaultRoot(name: dataName)
@@ -586,8 +589,8 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
         print("solver  " + report.restSolver!.line)
     }
 
-    try report.json().write(to: folder.url.appendingPathComponent("eval.json"), options: .atomic)
-    try report.markdown().write(to: folder.url.appendingPathComponent("report.md"), atomically: true, encoding: .utf8)
+    try report.json().write(to: folder.url.appendingPathComponent("eval\(suffix).json"), options: .atomic)
+    try report.markdown().write(to: folder.url.appendingPathComponent("report\(suffix).md"), atomically: true, encoding: .utf8)
 
     print(String(format: "\nevaluated in %.0f s: %@", Date().timeIntervalSince(started), folder.url.path))
     for set in sets {

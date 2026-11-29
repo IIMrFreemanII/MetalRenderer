@@ -32,6 +32,13 @@ package struct Surrogate {
         return s
     }
 
+    /// This surrogate stepping in `precision` (`GNNInference`'s; a GNN only, others as they are).
+    package func stepping(in precision: GNNInference.Precision) -> Surrogate {
+        var s = self
+        if let m = module as? ContactGNN { s.network = GNNInference(m, precision: precision) }
+        return s
+    }
+
     package init(url: URL) throws {
         let file = try SurrogateFile.load(url: url)
         switch file.kind {
