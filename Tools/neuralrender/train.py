@@ -62,6 +62,11 @@ def parse(argv) -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--no-bf16", action="store_true")
     p.add_argument("--max-shards", type=int, default=None)
+    p.add_argument("--host-data", action="store_true",
+                   help="sample batches on the CPU (workers) instead of from the data on the device")
+    p.add_argument("--no-compile", action="store_true", help="eager PyTorch even on CUDA")
+    p.add_argument("--compile-mode", default="default",
+                   help="torch.compile mode: default, max-autotune-no-cudagraphs or max-autotune")
     return p.parse_args(argv)
 
 
@@ -82,6 +87,10 @@ def main(argv=None, on_checkpoint=None) -> None:
     device = evaluate.pick_device(a.device)
     workers = a.workers if a.workers >= 0 else (4 if device == "cuda" else 0)
     use_bf16 = device == "cuda" and not a.no_bf16
+    on_device = device in ("cuda", "mps") and not a.host_data
+    if device == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
     run_dir = Path(a.root) / "runs" / a.run
     run_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(a.seed)
@@ -95,10 +104,17 @@ def main(argv=None, on_checkpoint=None) -> None:
         val = val.first(a.val_count)
     if len(train) == 0:
         raise SystemExit(f"no training samples in {a.root}/data/{a.data}/{a.set}")
-    print(f"train {len(train)} samples, val {len(val)}, device {device}, bf16 {use_bf16}", flush=True)
+    print(f"train {len(train)} samples, val {len(val)}, device {device}, bf16 {use_bf16}, data on device "
+          f"{on_device}", flush=True)
 
     model = model_lib.RayTransformer(a.width, a.heads, a.enc, a.dec, a.freqs).to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, fused=device == "cuda")
+    # The training step's model: fused by torch.compile on CUDA (LayerNorm, GELU, residual adds and the bias adds are
+    # memory passes over [B*R, W] activations otherwise). Validation uses the eager module (other shapes).
+    if device == "cuda" and not a.no_compile:
+        forward = torch.compile(model) if a.compile_mode == "default" else torch.compile(model, mode=a.compile_mode)
+    else:
+        forward = model
     config = {"args": vars(a), "model": model.config}
     (run_dir / "config.json").write_text(json.dumps(config, indent=1))
 
@@ -116,8 +132,19 @@ def main(argv=None, on_checkpoint=None) -> None:
         model.load_state_dict(src["model"])
         print(f"initialised from run {a.init}", flush=True)
 
-    stream = data.BatchStream(train, a.batch, a.rays, seed=a.seed * 1_000_003 + step, jitter=not a.no_jitter)
-    loader = iter(torch.utils.data.DataLoader(stream, batch_size=None, num_workers=workers))
+    batch_seed = a.seed * 1_000_003 + step     # a resumed run doesn't repeat its first part's batches
+    if on_device:
+        on = data.DeviceSamples(train, device)
+        gen = torch.Generator(device=device).manual_seed(batch_seed)
+
+        def next_batch() -> dict:
+            return data.sample_batch_device(on, gen, a.batch, a.rays, jitter=not a.no_jitter)
+    else:
+        stream = data.BatchStream(train, a.batch, a.rays, seed=batch_seed, jitter=not a.no_jitter)
+        loader = iter(torch.utils.data.DataLoader(stream, batch_size=None, num_workers=workers))
+
+        def next_batch() -> dict:
+            return {k: v.to(device, non_blocking=True) for k, v in next(loader).items()}
     log = open(run_dir / "log.jsonl", "a", buffering=1)
 
     def write(entry: dict) -> None:
@@ -139,9 +166,9 @@ def main(argv=None, on_checkpoint=None) -> None:
         for g in opt.param_groups:
             g["lr"] = lr
         model.train()
-        b = {k: v.to(device) for k, v in next(loader).items()}
+        b = next_batch()
         with torch.autocast(device, dtype=torch.bfloat16, enabled=use_bf16):
-            out = model(b["tokens"], b["mask"], b["rays"])
+            out = forward(b["tokens"], b["mask"], b["rays"])
         out = out.float()
         loss = torch.nn.functional.l1_loss(out, torch.log1p(b["target"]))
         if a.display_weight > 0:

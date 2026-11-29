@@ -65,23 +65,25 @@ def _black() -> dict:
     return {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.0, 0.0, 0.0]}}
 
 
-def scene_dict(spec: rooms.RoomSpec, view_index: int, spp: int, width: int = rays.WIDTH,
-               height: int = rays.HEIGHT) -> dict:
-    """The Mitsuba scene of a room seen from one of its views."""
-    mi = _mi()
-    view = spec.views[view_index]
-    d: dict = {
-        "type": "scene",
-        "integrator": {"type": "path", "max_depth": 9, "hide_emitters": False},
-        "sensor": {
-            "type": "perspective", "fov": rays.FOV_Y, "fov_axis": "y",
-            "to_world": mi.ScalarTransform4f().look_at(origin=list(view.position), target=list(view.target),
-                                                        up=[0, 1, 0]),
-            "film": {"type": "hdrfilm", "width": width, "height": height, "rfilter": {"type": "box"},
-                     "pixel_format": "rgb", "component_format": "float32"},
-            "sampler": {"type": "independent", "sample_count": spp},
-        },
+def _sensor(view: rooms.View, spp: int, width: int, height: int) -> dict:
+    return {
+        "type": "perspective", "fov": rays.FOV_Y, "fov_axis": "y",
+        "to_world": _mi().ScalarTransform4f().look_at(origin=list(view.position), target=list(view.target),
+                                                       up=[0, 1, 0]),
+        "film": {"type": "hdrfilm", "width": width, "height": height, "rfilter": {"type": "box"},
+                 "pixel_format": "rgb", "component_format": "float32"},
+        "sampler": {"type": "independent", "sample_count": spp},
     }
+
+
+def scene_dict(spec: rooms.RoomSpec, view_index: int, spp: int, width: int = rays.WIDTH,
+               height: int = rays.HEIGHT, views=None) -> dict:
+    """The Mitsuba scene of a room seen from one of its views; with `views` (view indices), one sensor per view,
+    `sensor<v>`, so that a room's geometry is loaded and its BVH built once for all of them."""
+    views = [view_index] if views is None else list(views)
+    d: dict = {"type": "scene", "integrator": {"type": "path", "max_depth": 9, "hide_emitters": False}}
+    for v in views:
+        d[f"sensor{v}"] = _sensor(spec.views[v], spp, width, height)
     for i, (((centre, R), (hu, hv)), mat) in enumerate(zip(rooms.wall_frames(spec), spec.walls)):
         d[f"wall{i}"] = {"type": "rectangle", "to_world": _tf(_frame(R.T, centre, (hu, hv, 1.0))),
                          "bsdf": _bsdf(mat)}
@@ -128,6 +130,24 @@ def render(spec: rooms.RoomSpec, view_index: int, spp: int, variant: str | None 
     return img, nonfinite
 
 
+def render_room(spec: rooms.RoomSpec, spp: int, width: int = rays.WIDTH,
+                height: int = rays.HEIGHT) -> list[tuple[np.ndarray, int]]:
+    """All of a room's views from one loaded scene: [(linear float32 image [H,W,3], non-finite count)] per view.
+    Each view gets the same seed as `render` gives it, so the images are the same as rendering the views apart."""
+    mi = _mi()
+    n = len(spec.views)
+    scene = mi.load_dict(scene_dict(spec, 0, spp, width, height, views=range(n)))
+    sensors = {s.id(): s for s in scene.sensors()}
+    out = []
+    for v in range(n):
+        img = np.array(mi.render(scene, sensor=sensors[f"sensor{v}"], spp=spp,
+                                 seed=sample_seed(spec.seed, spec.set, v)), dtype=np.float32).reshape(height, width, 3)
+        bad = ~np.isfinite(img)
+        img[bad] = 0.0
+        out.append((img, int(bad.sum())))
+    return out
+
+
 def build_shard(set: str, index: int, spp: int, root, name: str, max_rooms: int | None = None) -> Path:
     """Render shard `index` of `set` (skipped if present). `max_rooms` limits the rooms, for demos."""
     path = shards.shard_path(root, name, set, index)
@@ -141,9 +161,8 @@ def build_shard(set: str, index: int, spp: int, root, name: str, max_rooms: int 
     for seed in seeds:
         spec = rooms.generate(seed, set)
         specs.append(spec)
-        for v in range(len(spec.views)):
+        for v, (img, nf) in enumerate(render_room(spec, spp)):
             t, m = tokens.encode(spec, v)
-            img, nf = render(spec, v, spp)
             clamped += int((img > F16_MAX).sum())
             toks.append(t), masks.append(m), imgs.append(np.minimum(img, F16_MAX).astype(np.float16))
             metas.append((seed, v, spp, nf))

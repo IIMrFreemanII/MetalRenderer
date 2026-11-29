@@ -69,3 +69,19 @@ def test_parameter_count():
     n = parameter_count(RayTransformer())
     print(f"default parameter count: {n:,}")
     assert 7_000_000 <= n <= 9_000_000
+
+
+def test_matmul_attention_matches_sdpa():
+    import model as model_lib
+    torch.manual_seed(0)
+    m = small()
+    tok, mask, rays = torch.randn(2, 24, 32), torch.ones(2, 24), torch.nn.functional.normalize(torch.randn(2, 50, 3), dim=-1)
+    mask[:, 20:] = 0
+    model_lib.ATTENTION = "sdpa"
+    a = m(tok, mask, rays)
+    model_lib.ATTENTION = "matmul"
+    try:
+        b = m(tok, mask, rays)
+    finally:
+        model_lib.ATTENTION = "sdpa"
+    assert (a - b).abs().max() < 1e-5

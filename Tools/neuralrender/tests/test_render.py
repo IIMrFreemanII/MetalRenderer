@@ -90,3 +90,14 @@ def test_shard_round_trip(tmp_path):
     d = shards.read_shard(p)
     assert d["image"].shape == (2, H, W, 3) and d["meta"][1, 0] == 6
     assert shards.read_specs(p) == specs
+
+
+def test_render_room_matches_views_apart():
+    """One scene with 4 sensors gives the same images as 4 scenes of one sensor each (same seeds)."""
+    spec = rooms.generate(3)
+    together = rm.render_room(spec, SPP, width=W, height=H)
+    assert len(together) == len(spec.views)
+    for v, (img, nf) in enumerate(together):
+        apart, nf_apart = rm.render(spec, v, SPP, width=W, height=H)
+        assert nf == nf_apart
+        assert np.abs(img - apart).max() <= 1e-5 * max(1.0, float(apart.max()))

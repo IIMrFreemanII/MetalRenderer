@@ -9,6 +9,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
+# How attention is computed: "sdpa" (F.scaled_dot_product_attention) or "matmul". The same weights and the same
+# result either way; a module-level switch so it never enters a checkpoint's config.
+ATTENTION = "sdpa"
+
+
 class Attention(nn.Module):
     def __init__(self, width: int, heads: int):
         super().__init__()
@@ -27,7 +32,11 @@ class Attention(nn.Module):
         """x [B,N,W] queries, context [B,T,W] keys/values, key_mask bool [B,T] (True = attend)."""
         q, k, v = self._split(self.q(x)), self._split(self.k(context)), self._split(self.v(context))
         attn_mask = key_mask[:, None, None, :]
-        y = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+        if ATTENTION == "sdpa":
+            y = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+        else:  # "matmul": two batched matmuls and a softmax over the (at most 24) keys
+            s = (q @ k.transpose(-1, -2)) * (q.shape[-1] ** -0.5)
+            y = s.masked_fill(~attn_mask, float("-inf")).softmax(dim=-1) @ v
         b, _, n, _ = y.shape
         return self.out(y.transpose(1, 2).reshape(b, n, -1))
 

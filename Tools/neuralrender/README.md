@@ -41,7 +41,7 @@ Each paid entrypoint prints its estimate and starts only with `--confirm`. The V
 ```bash
 modal run Tools/neuralrender/modal_app.py::smoke
 modal run Tools/neuralrender/modal_app.py::convergence --count 32 --spps 256,1024,4096,16384 --confirm
-modal run Tools/neuralrender/modal_app.py::render --name pilot --set usual --shards 0:8 --spp 1024 --confirm
+modal run Tools/neuralrender/modal_app.py::render --name full --set usual --shards 0:160 --confirm   # 4096 spp on L40S, 8 shards a container
 modal run --detach Tools/neuralrender/modal_app.py::train --args "--data pilot --run overfit --overfit 64" --steps 5000 --confirm
 modal run Tools/neuralrender/modal_app.py::evaluate --args "--data pilot --run overfit --bench" --confirm
 modal run Tools/neuralrender/modal_app.py::fetch --run overfit

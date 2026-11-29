@@ -35,18 +35,23 @@ def synchronize(device: str) -> None:
 
 
 @torch.no_grad()
-def predict(model, tokens, mask, height: int, width: int, device: str, chunk: int = 16384) -> np.ndarray:
-    """Linear radiance [N,H,W,3] for tokens [N,24,32] and mask [N,24], the rays in chunks."""
+def predict(model, tokens, mask, height: int, width: int, device: str, rays_per_call: int = 16384,
+            group: int = 1) -> np.ndarray:
+    """Linear radiance [N,H,W,3] for tokens [N,24,32] and mask [N,24]: `group` samples encoded and decoded together,
+    in calls of about `rays_per_call` rays. (Grouping 8 was no faster on an L4, 45.4 vs 42.9 ms an image: a
+    16384-ray call already fills it; 2026-11-30.)"""
     model.eval()
     d = torch.from_numpy(rays.directions(width, height).reshape(-1, 3)).to(device)
     out = np.zeros((len(tokens), height * width, 3), np.float32)
-    for n in range(len(tokens)):
-        t = torch.from_numpy(np.asarray(tokens[n:n + 1], np.float32)).to(device)
-        m = torch.from_numpy(np.asarray(mask[n:n + 1], np.float32)).to(device)
+    for n in range(0, len(tokens), group):
+        t = torch.from_numpy(np.asarray(tokens[n:n + group], np.float32)).to(device)
+        m = torch.from_numpy(np.asarray(mask[n:n + group], np.float32)).to(device)
+        g = len(t)
         scene = model.encode(t, m)
+        chunk = max(1, rays_per_call // g)
         for a in range(0, len(d), chunk):
-            y = model.decode(scene, m, d[None, a:a + chunk])
-            out[n, a:a + chunk] = model.to_radiance(y)[0].float().cpu().numpy()
+            y = model.decode(scene, m, d[None, a:a + chunk].expand(g, -1, -1))
+            out[n:n + g, a:a + chunk] = model.to_radiance(y).float().cpu().numpy()
     return out.reshape(len(tokens), height, width, 3)
 
 

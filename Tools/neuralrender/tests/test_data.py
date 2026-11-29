@@ -1,4 +1,5 @@
 import numpy as np
+import torch
 
 import data
 import rays
@@ -92,3 +93,39 @@ def test_stream_yields_tensors(tmp_path):
     it = iter(data.BatchStream(s, 2, 8, seed=0))
     b = next(it)
     assert b["rays"].shape == (2, 8, 3) and "pixels" not in b
+
+
+def test_device_rays_match_numpy():
+    rng = np.random.default_rng(1)
+    ij = rng.random((50, 2)) * [H, W]
+    want = rays.jittered(W, H, rays.FOV_Y, ij)
+    got = data.device_rays(torch.tensor(ij[:, 0]), torch.tensor(ij[:, 1]), H, W).numpy()
+    assert np.abs(got - want).max() < 1e-6
+
+
+def test_device_batch_lines_up(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    ds = data.DeviceSamples(s, "cpu")
+    gen = torch.Generator().manual_seed(0)
+    b = data.sample_batch_device(ds, gen, 4, 32, jitter=False, shuffle_tokens=False)
+    assert b["tokens"].shape == (4, 24, 32) and b["rays"].shape == (4, 32, 3) and b["target"].dtype == torch.float32
+    d = rays.directions(W, H)
+    pix = b["pixels"].numpy()
+    for k in range(4):
+        # the sample is the one whose tokens came back; its pixels and rays line up
+        n = int(np.flatnonzero((s.tokens == b["tokens"][k].numpy()).all(axis=(1, 2)))[0])
+        assert np.allclose(b["target"][k].numpy(), s.image[n][pix[k, :, 0], pix[k, :, 1]].astype(np.float32))
+        assert np.abs(b["rays"][k].numpy() - d[pix[k, :, 0], pix[k, :, 1]]).max() < 1e-6
+
+
+def test_device_shuffle_keeps_token_mask_pairs(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    ds = data.DeviceSamples(s, "cpu")
+    b0 = data.sample_batch_device(ds, torch.Generator().manual_seed(3), 2, 4, shuffle_tokens=False)
+    b1 = data.sample_batch_device(ds, torch.Generator().manual_seed(3), 2, 4, shuffle_tokens=True)
+    for k in range(2):
+        rows0 = {tuple(r) + (m,) for r, m in zip(b0["tokens"][k].tolist(), b0["mask"][k].tolist())}
+        rows1 = {tuple(r) + (m,) for r, m in zip(b1["tokens"][k].tolist(), b1["mask"][k].tolist())}
+        assert rows0 == rows1

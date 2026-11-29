@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import glob
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -102,3 +103,51 @@ class BatchStream(torch.utils.data.IterableDataset):
         while True:
             b = sample_batch(self.samples, rng, self.batch, self.rays_per, self.jitter)
             yield {k: torch.from_numpy(v) for k, v in b.items() if k != "pixels"}
+
+
+class DeviceSamples:
+    """A set's samples as flat tensors on one device (structure of arrays: tokens f32 [N,24,32], mask f32 [N,24],
+    image f16 [N,H,W,3]), so that a training step samples its rays and gathers its targets on the device: no CPU
+    workers, no host-to-device copy per step. The full dataset (40k samples, about 15 GB) fits an L4 or an A100."""
+
+    def __init__(self, samples: Samples, device: str):
+        self.device = torch.device(device)
+        self.tokens = torch.from_numpy(np.ascontiguousarray(samples.tokens, np.float32)).to(self.device)
+        self.mask = torch.from_numpy(np.ascontiguousarray(samples.mask, np.float32)).to(self.device)
+        self.image = torch.from_numpy(np.ascontiguousarray(samples.image, np.float16)).to(self.device)
+        self.n, self.height, self.width = len(samples), samples.height, samples.width
+
+    def __len__(self) -> int:
+        return self.n
+
+
+def device_rays(i: torch.Tensor, j: torch.Tensor, height: int, width: int, fov_y: float = rays.FOV_Y) -> torch.Tensor:
+    """`rays.jittered` on the device: unit camera-space rays [..., 3] for continuous pixel coordinates (row i, col j),
+    a pixel's centre at +0.5."""
+    t = math.tan(math.radians(fov_y) / 2.0)
+    x = (j / width * 2.0 - 1.0) * (t * width / height)
+    y = (1.0 - i / height * 2.0) * t
+    d = torch.stack([x, y, -torch.ones_like(x)], dim=-1)
+    return d / d.norm(dim=-1, keepdim=True)
+
+
+def sample_batch_device(ds: DeviceSamples, gen: torch.Generator, batch: int, rays_per: int, jitter: bool = True,
+                        shuffle_tokens: bool = True) -> dict[str, torch.Tensor]:
+    """`sample_batch` on the device, the same distribution: `batch` random samples, `rays_per` random pixels each,
+    rays through (i+u, j+u'), targets the pixels (i, j), token slots shuffled per sample. `pixels` [B,R,2] are (i, j)."""
+    dev = ds.device
+    index = torch.randint(0, ds.n, (batch,), generator=gen, device=dev)
+    i = torch.randint(0, ds.height, (batch, rays_per), generator=gen, device=dev)
+    j = torch.randint(0, ds.width, (batch, rays_per), generator=gen, device=dev)
+    if jitter:
+        off = torch.rand((2, batch, rays_per), generator=gen, device=dev)
+    else:
+        off = torch.full((2, batch, rays_per), 0.5, device=dev)
+    ray = device_rays(i + off[0], j + off[1], ds.height, ds.width)
+    target = ds.image[index[:, None], i, j].float()
+    tokens, mask = ds.tokens[index], ds.mask[index]
+    if shuffle_tokens:
+        perm = torch.argsort(torch.rand(mask.shape, generator=gen, device=dev), dim=1)
+        tokens = torch.gather(tokens, 1, perm[:, :, None].expand_as(tokens))
+        mask = torch.gather(mask, 1, perm)
+    return {"tokens": tokens, "mask": mask, "rays": ray, "target": target, "pixels": torch.stack([i, j], dim=-1)}
