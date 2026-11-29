@@ -47,8 +47,8 @@ func explosionCheck(_ arguments: [String]) -> Int32 {
             while start < items.count {
                 let batch = Array(items[start..<min(start + G, items.count)])
                 start += G
-                let preps = try batch.map { try Prep(dataset: dataset, seed: $0.0, far: set.far) }
-                let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser)
+                let preps = try batch.map { try Prep(dataset: dataset, seed: $0.0, far: set.far, contacts: surrogate.contacts) }
+                let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser, contacts: surrogate.contacts)
                 for (k, p) in preps.enumerated() {
                     rollout.add(spec: p.spec, world: p.world, constants: p.constants, episode: p.episode, motion: p.motion, row: 0)
                     let nudge = batch[k].1

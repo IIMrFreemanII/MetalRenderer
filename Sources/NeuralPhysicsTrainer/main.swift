@@ -49,11 +49,11 @@ default:
                  record N piles (600 steps each) into ~/MetalRendererNeuralPhysics/datasets/<name>; resumes
       check <name> [--replays K] [--root DIR]
                  rebuild K episodes from their seeds, compare the bits with the files, print stats
-      prepare <dataset> [--root DIR] [--split train|val|test]
-                 find each episode's contacts again, write contacts/<seed>.safetensors (resumes)
+      prepare <dataset> [--root DIR] [--split train|val|test] [--contacts narrow|probe]
+                 find each episode's contacts again, write contacts/<seed>.safetensors (contacts-probe/ for probe; resumes)
       train <run> --data <dataset> --model gnn|mlp [--steps N] [--graphs N] [--lr R] [--lr-end R]
             [--noise-linear V] [--noise-angular V] [--width W] [--rounds R] [--edge-width W] [--layers L]
-            [--val-every N] [--checkpoint-every N] [--seed S] [--root DIR] [--runs-root DIR] [--from RUN]
+            [--val-every N] [--checkpoint-every N] [--seed S] [--contacts narrow|probe] [--root DIR] [--runs-root DIR] [--from RUN]
                  one-step training into ~/MetalRendererNeuralPhysics/runs/<run>; --steps is the total, --from goes on
       eval <run> [--step S] [--precision P] [--data <dataset>] [--episodes N] [--batch G] [--runs-root DIR] [--root DIR]
                  roll the test and far episodes out with the run's network; report.md and eval.json in the run

@@ -14,7 +14,7 @@ func train(_ arguments: [String]) -> Int32 {
     guard let runName = options.positional.first else {
         print("usage: train <run> --data <dataset> --model gnn|mlp [--steps N] [--graphs N] [--lr R] [--lr-end R] [--noise-linear V] [--noise-angular V]")
         print("             [--width W] [--rounds R] [--edge-width W] [--layers L] [--val-every N] [--checkpoint-every N] [--seed S]")
-        print("             [--root DIR] [--runs-root DIR] [--from RUN]")
+        print("             [--contacts narrow|probe] [--root DIR] [--runs-root DIR] [--from RUN]")
         return 2
     }
     func number<T: LosslessStringConvertible>(_ key: String, _ fallback: T) -> T { options.values[key].flatMap { T($0) } ?? fallback }
@@ -32,6 +32,19 @@ func train(_ arguments: [String]) -> Int32 {
         config.from = from
         config.runsRoot = options.values["runs-root"]
     }
+    var requested: ContactSource?
+    if let c = options.values["contacts"] {
+        guard let parsed = ContactSource(rawValue: c) else {
+            print("train: --contacts is narrow or probe")
+            return 2
+        }
+        requested = parsed
+    }
+    if let requested, source != nil, requested != config.source {
+        print("train: --contacts \(requested.rawValue) differs from run \(config.from ?? "")'s (\(config.source.rawValue)): --from keeps the run's contacts")
+        return 2
+    }
+    config.contacts = requested ?? config.source
     if let data = options.values["data"] { config.data = data }
     if let root = options.values["root"] { config.root = root }
     if let m = options.values["model"] {
@@ -84,8 +97,9 @@ func train(_ arguments: [String]) -> Int32 {
 private func trainRun<M: Module & SurrogateNetwork>(_ model: M, _ networkConfig: Data, _ config: TrainConfig, _ folder: RunFolder,
                                                    _ source: RunFolder?, _ options: Options) throws -> Int32 {
     let dataset = try Dataset.open(root: URL(fileURLWithPath: ((config.root ?? Dataset.defaultRoot(name: config.data).path) as NSString).expandingTildeInPath))
-    for entry in dataset.index.episodes where !dataset.hasContacts(seed: entry.seed) {
-        print("train: seed \(entry.seed) has no contacts: run prepare \(config.data) first")
+    let contacts = config.source
+    for entry in dataset.index.episodes where !dataset.hasContacts(seed: entry.seed, source: contacts) {
+        print("train: seed \(entry.seed) has no \(contacts.rawValue) contacts: run prepare \(config.data) --contacts \(contacts.rawValue) first")
         return 1
     }
     try folder.create()
@@ -113,7 +127,8 @@ private func trainRun<M: Module & SurrogateNetwork>(_ model: M, _ networkConfig:
         start = step
         print("starting from \(source.name) at step \(step)")
     }
-    let loader = BatchLoader(dataset: dataset, split: .train, graphsPerBatch: config.graphs, noise: noise, seed: config.seed &+ UInt64(start))
+    let loader = BatchLoader(dataset: dataset, split: .train, graphsPerBatch: config.graphs, noise: noise, seed: config.seed &+ UInt64(start),
+                             contacts: contacts)
     guard loader.stepCount > 0 else {
         print("train: the training split is empty")
         return 1
@@ -128,7 +143,7 @@ private func trainRun<M: Module & SurrogateNetwork>(_ model: M, _ networkConfig:
     let normaliserJSON = try JSONEncoder().encode(normaliser)
 
     // Validation: 8 fixed batches, no noise.
-    let validation = BatchLoader(dataset: dataset, split: .val, graphsPerBatch: config.graphs, noise: nil, seed: 12345)
+    let validation = BatchLoader(dataset: dataset, split: .val, graphsPerBatch: config.graphs, noise: nil, seed: 12345, contacts: contacts)
     validation.normaliser = normaliser
     var validationBatches: [GraphTensors] = []
     if validation.stepCount > 0 {
@@ -165,7 +180,7 @@ private func trainRun<M: Module & SurrogateNetwork>(_ model: M, _ networkConfig:
 
     func checkpoint(_ step: Int) {
         do {
-            try folder.saveCheckpoint(step: step, model: model, kind: config.model, networkConfig: networkConfig, normaliser: normaliserJSON, optimizer: optimizer.state())
+            try folder.saveCheckpoint(step: step, model: model, kind: config.model, networkConfig: networkConfig, normaliser: normaliserJSON, contacts: contacts, optimizer: optimizer.state())
         } catch {
             print("train: checkpoint at step \(step) failed: \(error)")
         }
@@ -173,7 +188,7 @@ private func trainRun<M: Module & SurrogateNetwork>(_ model: M, _ networkConfig:
 
     signal(SIGINT) { _ in stopRequested = 1 }
     signal(SIGTERM) { _ in stopRequested = 1 }
-    print("run \(folder.name): \(config.model.rawValue), \(loader.stepCount) training steps over \(dataset.seeds(split: .train).count) episodes, steps \(start) to \(config.steps)")
+    print("run \(folder.name): \(config.model.rawValue), \(contacts.rawValue) contacts, \(loader.stepCount) training steps over \(dataset.seeds(split: .train).count) episodes, steps \(start) to \(config.steps)")
 
     var step = start
     var windowLoss: Float = 0, windowCount = 0

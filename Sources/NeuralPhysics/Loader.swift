@@ -22,6 +22,7 @@ package final class BatchLoader {
     private let noise: FeatureBuilder.Noise?
     private let seeds: [UInt64]
     private let far: [UInt64: Bool]
+    private let contactSource: ContactSource
     /// Cumulative steps over `seeds`.
     private let cumulative: [Int]
 
@@ -39,10 +40,12 @@ package final class BatchLoader {
     private var stopped = false
     private static let queueLimit = 4
 
-    /// `far`: which episodes the split holds (false: the usual ones, true: the far ones, nil: all).
+    /// `far`: which episodes the split holds (false: the usual ones, true: the far ones, nil: all). `contacts`: whose
+    /// contacts files its graphs are built from.
     package init(dataset: Dataset, split: DatasetSplit, graphsPerBatch: Int = 16, noise: FeatureBuilder.Noise? = nil, seed: UInt64 = 1,
-                 far farEpisodes: Bool? = false) {
+                 far farEpisodes: Bool? = false, contacts: ContactSource = .narrow) {
         self.dataset = dataset
+        contactSource = contacts
         self.graphsPerBatch = graphsPerBatch
         self.noise = noise
         rng = SplitMix64(seed: seed)
@@ -91,7 +94,7 @@ package final class BatchLoader {
 
     private func load(_ seed: UInt64) throws -> Loaded {
         let episode = try dataset.read(seed: seed)
-        let contacts = try dataset.readContacts(seed: seed)
+        let contacts = try dataset.readContacts(seed: seed, source: contactSource)
         return LoadedEpisode(episode: episode, contacts: contacts, constants: try dataset.constants(seed: seed, far: far[seed] ?? false))
     }
 

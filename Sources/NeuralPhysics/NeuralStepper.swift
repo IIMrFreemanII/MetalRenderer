@@ -36,7 +36,7 @@ package final class NeuralStepper: RigidBodyStepper {
         self.surrogate = surrogate
         scale = GraphWriter.Scale(surrogate.normaliser)
         self.constants = constants
-        track = Rollout.Track(world: world, constants: constants)
+        track = Rollout.Track(world: world, constants: constants, contacts: surrogate.contacts)
     }
 
     package func step(_ world: PhysicsWorld, _ p: GPUPhysicsParams) {
@@ -47,7 +47,7 @@ package final class NeuralStepper: RigidBodyStepper {
         } else {
             // (Its velocities as the step's commands left them, in all three rows: Rollout's row 0, kicks and all.)
             let failures = track.failures
-            track = Rollout.Track(world: world, constants: constants)
+            track = Rollout.Track(world: world, constants: constants, contacts: surrogate.contacts)
             track.failures = failures
         }
         started = true

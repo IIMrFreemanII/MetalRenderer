@@ -35,6 +35,8 @@ package final class Rollout {
         /// Whether the held body is pulled to the grab's target after the network's step (`Rollout.hold`): always, but
         /// for a replay of recorded steps (RolloutTests: exact targets need nothing more).
         package var pullsGrab = true
+        /// Where the step's edges come from (`capture`): the network's.
+        package let contacts: ContactSource
 
         package var bodyCount: Int { window.episode.bodyCount }
 
@@ -52,7 +54,7 @@ package final class Rollout {
 
         /// A world as it is, at its row 0: its velocity history its bodies' own velocities, in all three rows (as
         /// `EpisodeMotion`'s row 0, the solver's).
-        package init(world: PhysicsWorld, constants: [BodyConstants]) {
+        package init(world: PhysicsWorld, constants: [BodyConstants], contacts: ContactSource = .narrow) {
             let B = world.bodies.count
             precondition(constants.count == B)
             var u = [Float](repeating: 0, count: 3 * B * 6)
@@ -64,16 +66,17 @@ package final class Rollout {
                     u[o + 3] = w.x; u[o + 4] = w.y; u[o + 5] = w.z
                 }
             }
-            self.init(spec: nil, world: world, constants: constants, row: 0, u: u)
+            self.init(spec: nil, world: world, constants: constants, row: 0, u: u, contacts: contacts)
         }
 
         /// A track whose window's velocity rows are `u` ([3 x B x 6]).
-        init(spec: PileSpec?, world: PhysicsWorld, constants: [BodyConstants], row: Int, u: [Float]) {
+        init(spec: PileSpec?, world: PhysicsWorld, constants: [BodyConstants], row: Int, u: [Float], contacts: ContactSource) {
             let B = world.bodies.count
             let window = Episode(seed: spec?.seed ?? 0, version: PileScene.version, steps: 3, bodyCount: B,
                                  state: [Float](repeating: 0, count: 3 * B * Episode.stateWidth), flags: [UInt32](repeating: 0, count: 3 * B),
                                  grab: [Float](repeating: 0, count: 3 * Episode.grabWidth))
             self.spec = spec
+            self.contacts = contacts
             self.world = world
             self.constants = constants
             self.row = row
@@ -92,7 +95,10 @@ package final class Rollout {
             window.contacts.pairData.removeAll(keepingCapacity: true)
             window.contacts.flags.removeAll(keepingCapacity: true)
             window.contacts.flags.append(contentsOf: repeatElement(0, count: 2 * B))
-            window.contacts.append(world)
+            switch contacts {
+            case .narrow: window.contacts.append(world)
+            case .probe: ContactProbe.append(world, to: &window.contacts)
+            }
             let stateWidth = Episode.stateWidth
             world.bodies.withUnsafeBufferPointer { b in
                 window.episode.state.withUnsafeMutableBufferPointer { x in Rollout.writePoses(b, into: x, row: 2, stateWidth: stateWidth) }
@@ -245,7 +251,11 @@ package final class Rollout {
     package var tracks: [Track] = []
     package var timing = Timing()
 
-    package init(network: SurrogateNetwork, normaliser: Normaliser) {
+    /// Where its tracks' edges come from: the network's (`Surrogate.contacts`).
+    package let contacts: ContactSource
+
+    package init(network: SurrogateNetwork, normaliser: Normaliser, contacts: ContactSource = .narrow) {
+        self.contacts = contacts
         self.network = network
         self.normaliser = normaliser
         scale = GraphWriter.Scale(normaliser)
@@ -279,7 +289,7 @@ package final class Rollout {
             let source = max(row - 2 + k, 0)
             for j in 0..<(B * 6) { u[k * B * 6 + j] = motion.u[source * B * 6 + j] }
         }
-        tracks.append(Track(spec: spec, world: world, constants: constants, row: row, u: u))
+        tracks.append(Track(spec: spec, world: world, constants: constants, row: row, u: u, contacts: contacts))
         return tracks.count - 1
     }
 
