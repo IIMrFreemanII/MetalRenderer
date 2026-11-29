@@ -575,6 +575,17 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
               + ", whole \(d.whole.identical ? "identical" : "differs (position \(d.whole.maxPositionDifference))")")
     }
 
+    // The rest test (RestTest.swift) on the usual test episodes, with the solver's as the reference.
+    if let usual = sets.first(where: { !$0.far }) {
+        let entries = try usual.seeds.map {
+            RestEntry(spec: PileScene.spec(seed: $0, far: false), episode: try dataset.read(seed: $0), constants: try dataset.constants(seed: $0, far: false))
+        }
+        report.rest = restTest(entries, surrogate: surrogate.surrogate)
+        report.restSolver = restTest(entries, surrogate: nil)
+        print("network " + report.rest!.line)
+        print("solver  " + report.restSolver!.line)
+    }
+
     try report.json().write(to: folder.url.appendingPathComponent("eval.json"), options: .atomic)
     try report.markdown().write(to: folder.url.appendingPathComponent("report.md"), atomically: true, encoding: .utf8)
 

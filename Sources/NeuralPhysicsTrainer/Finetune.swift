@@ -27,6 +27,18 @@ struct FinetuneConfig: Codable {
     var tolerance: Float = 0.003
     /// Bodies further than this times their radius from their true pose are left out of the loss.
     var drift: Float = 0.5
+    /// Rest (the rest test's jitter: RestTest.swift). The share of items that are rest items: a settled row of the
+    /// episode's last `restRows`, its sleepers woken where they lie, velocities zeroed (as a shot or a grab wakes its
+    /// neighbours).
+    var restShare: Float = 0
+    var restRows = 150
+    /// The loss's weight on bodies asleep in the episode's next row (at rest in truth, in any item): their errors of a
+    /// few cm/s are a few % of the targets' spread, and nothing in the loss otherwise.
+    var restWeight: Float = 1
+    /// Their targets: "correct" (back to their true pose in one step, as every body's) or "stop" (no velocity: a body
+    /// at rest a mm or a degree from where the solver left it should stay, not snap back, which a degree's turn at
+    /// 60 steps a second does at 1 rad/s).
+    var restTargets = "correct"
     /// Episodes (with their worlds) held to draw from, and how often one is swapped for another.
     var pool = 32
     var swapEvery = 4
@@ -47,6 +59,7 @@ func finetune(_ arguments: [String]) -> Int32 {
     guard let runName = options.positional.first, let from = options.values["from"] else {
         print("usage: finetune <run> --from <run> [--from-step S] [--steps N] [--graphs N] [--lr R] [--lr-end R] [--depth-start K] [--depth-end K]")
         print("                [--huber D] [--penetration W] [--tolerance M] [--drift F] [--pool P] [--swap-every N] [--val-every N]")
+        print("                [--rest-share F] [--rest-rows N] [--rest-weight W] [--rest-targets correct|stop]")
         print("                [--checkpoint-every N] [--seed S] [--data <dataset>] [--root DIR] [--runs-root DIR]")
         return 2
     }
@@ -69,6 +82,11 @@ func finetune(_ arguments: [String]) -> Int32 {
         config.penetration = number("penetration", config.penetration)
         config.tolerance = number("tolerance", config.tolerance)
         config.drift = number("drift", config.drift)
+        config.restShare = number("rest-share", config.restShare)
+        config.restRows = number("rest-rows", config.restRows)
+        config.restWeight = number("rest-weight", config.restWeight)
+        config.restTargets = options.values["rest-targets"] ?? config.restTargets
+        guard ["correct", "stop"].contains(config.restTargets) else { print("finetune: --rest-targets correct|stop"); return 2 }
         config.pool = number("pool", config.pool)
         config.swapEvery = number("swap-every", config.swapEvery)
         config.valEvery = number("val-every", config.valEvery)
@@ -179,6 +197,9 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
     for s in valSeeds { valEntries.append(try PoolEntry(dataset, seed: s)) }
     let valWorlds2: [PhysicsWorld] = valEntries.map { PileScene.world($0.spec) }   // (the row-300 tracks')
     let validationRollout = Rollout(network: model, normaliser: normaliser)
+    let restEntries = try dataset.seeds(split: .val).prefix(24).map {
+        RestEntry(spec: PileScene.spec(seed: $0, far: false), episode: try dataset.read(seed: $0), constants: try dataset.constants(seed: $0, far: false))
+    }
     func validate(_ step: Int) {
         let t = Date()
         validationRollout.removeAll()
@@ -212,9 +233,13 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
             if d == 60 { rest60 = error(row: 300, after: 60) }
             if d == 120 { rest120 = error(row: 300, after: 120) }
         }
-        print(String(format: "step %d  val error/radius  drop 10 steps %.4f  settled 60 steps %.4f  120 steps %.4f  (%.1f s)",
-                     step, drop10, rest60, rest120, Date().timeIntervalSince(t)))
-        folder.appendLog(["step": step, "valDrop10": drop10, "valRest60": rest60, "valRest120": rest120])
+        // (The rest test on the val split's settled piles, 2 s: the network as it is now.)
+        let rest = restTest(restEntries, surrogate: Surrogate(model, kind: surrogate.kind, normaliser: normaliser), steps: 120)
+        print(String(format: "step %d  val error/radius  drop 10 steps %.4f  settled 60 steps %.4f  120 steps %.4f  rest: speed %.1f mm/s, turning %.1f%%, asleep at 2 s %.1f%%, drift %.1f mm  (%.1f s)",
+                     step, drop10, rest60, rest120, rest.meanSpeed, 100 * rest.turningShare, 100 * (rest.asleep.last ?? 0), rest.drift,
+                     Date().timeIntervalSince(t)))
+        folder.appendLog(["step": step, "valDrop10": drop10, "valRest60": rest60, "valRest120": rest120, "restSpeed": rest.meanSpeed,
+                          "restTurning": rest.turningShare, "restAsleep": rest.asleep.last ?? 0, "restDrift": rest.drift])
     }
 
     // The loss: the one-step Huber loss on the corrective targets, plus the penetration penalty.
@@ -240,15 +265,17 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
         let weight = g.moving.squeezed(axis: -1)[g.receivers]
         return (weight * cost).sum() / maximum(g.moving.sum(), 1)
     }
-    func huberLoss(_ out: MLXArray, _ g: GraphTensors) -> MLXArray {
+    // (Each moving body's weight: `restWeight` for one at rest in truth, else 1; over the moving bodies' count, so
+    // the rest weight adds to the loss rather than taking from the rest.)
+    func huberLoss(_ out: MLXArray, _ g: GraphTensors, _ weights: MLXArray) -> MLXArray {
         let a = abs(out - g.targets), delta = config.huber
         let h = MLX.where(a .< delta, 0.5 * a * a, delta * (a - 0.5 * delta))
-        return (g.moving * h).sum() / maximum(g.moving.sum() * Float(FeatureLayout.target), 1)
+        return (weights * h).sum() / maximum(g.moving.sum() * Float(FeatureLayout.target), 1)
     }
     let lossAndGrad = valueAndGrad(model: model) { (m: M, x: [MLXArray]) -> [MLXArray] in
         let g = finetuneTensors(x)
         let out = m(g)
-        let h = huberLoss(out, g), p = penetration(out, g)
+        let h = huberLoss(out, g, x[10]), p = penetration(out, g)
         return [h + config.penetration * p, h, p]
     }
 
@@ -259,7 +286,7 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
     print("run \(folder.name): fine-tuning \(surrogate.kind.rawValue) from \(config.from) at step \(config.fromStep), \(config.steps) steps, depth \(config.depthStart) to \(config.depthEnd)")
     validate(0)
 
-    var window = (loss: Float(0), huber: Float(0), penetration: Float(0), count: 0, dropped: 0, bodies: 0, depth: 0)
+    var window = (loss: Float(0), huber: Float(0), penetration: Float(0), count: 0, dropped: 0, bodies: 0, depth: 0, resting: 0, restItems: 0)
     var windowStart = Date(), rolloutSeconds = 0.0, trainSeconds = 0.0
     var lastTiming = rollout.timing
     var step = 0, lastValidated = 0
@@ -280,8 +307,17 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
         var depths: [Int] = []
         for p in chosen {
             let e = pool[p], k = rng.int(depth + 1)
-            let row = rng.int(max(e.episode.steps - k, 1))   // (row + k + 1 <= steps)
-            rollout.add(spec: e.spec, world: e.world, constants: e.constants, episode: e.episode, motion: e.motion, row: row)
+            // (No draw without rest items: the runs before them keep their sequence.)
+            let restItem = config.restShare > 0 && rng.next() < config.restShare
+            let row: Int
+            if restItem {
+                let lo = max(e.episode.steps - config.restRows - k - 1, 0)
+                row = lo + rng.int(max(e.episode.steps - k - lo, 1))   // (in the last rows; row + k + 1 <= steps)
+                window.restItems += 1
+            } else {
+                row = rng.int(max(e.episode.steps - k, 1))   // (row + k + 1 <= steps)
+            }
+            rollout.add(spec: e.spec, world: e.world, constants: e.constants, episode: e.episode, motion: e.motion, row: row, wake: restItem)
             depths.append(k)
         }
         for d in 0..<(depths.max() ?? 0) {
@@ -289,13 +325,24 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
         }
         let all = Array(depths.indices)
         rollout.begin(all)
-        var drifts: [[Float]] = []
+        var drifts: [[Float]] = [], resting: [[Bool]] = []
         for (j, p) in chosen.enumerated() {
-            let (targets, drift) = rollout.correctiveTargets(j, toward: pool[p].episode)
+            var (targets, drift) = rollout.correctiveTargets(j, toward: pool[p].episode)
+            // (At rest in truth: asleep in the episode's next row.)
+            let e = pool[p].episode, B = e.bodyCount, next = rollout.tracks[j].row + 1
+            let atRest = (0..<B).map { e.flags[next * B + $0] & PhysicsWorld.asleep != 0 }
+            if config.restTargets == "stop" {
+                for i in 0..<B where atRest[i] {
+                    let (u, w) = rollout.tracks[j].velocity(i)
+                    for c in 0..<3 { targets[i * 6 + c] = -u[c]; targets[i * 6 + 3 + c] = -w[c] }
+                }
+            }
             rollout.setTargets(j, targets)
             drifts.append(drift)
+            resting.append(atRest)
         }
         var batch = rollout.graphs(all)
+        var weights = [Float](repeating: 0, count: batch.moving.count)
         for (j, p) in chosen.enumerated() {
             let base = Int(batch.nodeStarts[j]), constants = pool[p].constants
             for i in 0..<constants.count where batch.moving[base + i] > 0 {
@@ -303,11 +350,15 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
                 if drifts[j][i] > config.drift * max(constants[i].radius, 0.01) {
                     batch.moving[base + i] = 0
                     window.dropped += 1
+                    continue
                 }
+                if resting[j][i] { window.resting += 1 }
+                weights[base + i] = resting[j][i] ? config.restWeight : 1
             }
         }
         window.depth += depths.reduce(0, +)
         let g = normaliser.tensors(batch)
+        let weightArray = MLXArray(weights, [weights.count, 1])
         let r1 = Date()
         rolloutSeconds += r1.timeIntervalSince(r0)
 
@@ -319,7 +370,7 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
             print(String(format: "penetration penalty of the targets: %.5f", p.item(Float.self)))
             checkedTargets = true
         }
-        let (values, gradients) = lossAndGrad(model, finetuneArrays(g))
+        let (values, gradients) = lossAndGrad(model, finetuneArrays(g) + [weightArray])
         let (clipped, _) = clipGradNorm(gradients: gradients, maxNorm: 1)
         optimizer.learningRate = lr
         optimizer.update(model: model, gradients: clipped)
@@ -344,14 +395,16 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
             let active = Double(Memory.activeMemory) / 1e9, cached = Double(Memory.cacheMemory) / 1e9
             let loss = window.loss / Float(n), huber = window.huber / Float(n), pen = window.penetration / Float(n)
             let dropped = Double(window.dropped) / Double(max(window.bodies, 1))
-            print(String(format: "step %d  loss %.5f  huber %.5f  penetration %.5f  depth %d (mean %.1f)  dropped %.1f%%  lr %.2e  %.0f ms/step (rollout %.0f: physics %.0f features %.0f network %.0f; train %.0f)  mlx %.1f + %.1f GB",
-                         step, loss, huber, pen, depth, Double(window.depth) / (n * Double(config.graphs)), 100 * dropped, lr, seconds * 1000 / n,
-                         rolloutSeconds * 1000 / n, physics, features, network, trainSeconds * 1000 / n, active, cached))
+            let resting = Double(window.resting) / Double(max(window.bodies - window.dropped, 1))
+            let restItems = Double(window.restItems) / (n * Double(config.graphs))
+            print(String(format: "step %d  loss %.5f  huber %.5f  penetration %.5f  depth %d (mean %.1f)  dropped %.1f%%  at rest %.0f%% (rest items %.0f%%)  lr %.2e  %.0f ms/step (rollout %.0f: physics %.0f features %.0f network %.0f; train %.0f)  mlx %.1f + %.1f GB",
+                         step, loss, huber, pen, depth, Double(window.depth) / (n * Double(config.graphs)), 100 * dropped, 100 * resting, 100 * restItems,
+                         lr, seconds * 1000 / n, rolloutSeconds * 1000 / n, physics, features, network, trainSeconds * 1000 / n, active, cached))
             if !loss.isFinite { print("warning: the loss isn't finite") }
             if active + cached > 12 { print(String(format: "warning: mlx memory %.1f GB", active + cached)) }
             folder.appendLog(["step": step, "loss": loss, "huber": huber, "penetration": pen, "depth": depth, "dropped": dropped, "lr": lr,
                               "msPerStep": seconds * 1000 / n, "activeGB": active, "cachedGB": cached])
-            window = (0, 0, 0, 0, 0, 0, 0)
+            window = (0, 0, 0, 0, 0, 0, 0, 0, 0)
             windowStart = Date()
             rolloutSeconds = 0
             trainSeconds = 0

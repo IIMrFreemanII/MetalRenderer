@@ -149,6 +149,9 @@ struct EvalReport: Codable {
     var single = CostReport()
     var solver = SolverCost()
     var determinism = DeterminismReport()
+    /// The rest test (RestTest.swift) on the usual test episodes: the network's and the solver's (older files lack them).
+    var rest: RestResult?
+    var restSolver: RestResult?
 
     func json() throws -> Data {
         let encoder = JSONEncoder()
@@ -269,6 +272,28 @@ struct EvalReport: Codable {
         out += "One track alone (\(single.calls) steps): physics \(f(single.physics, 3)), features \(f(single.features, 3)), network \(f(single.network, 3)), "
         out += "integrate \(f(single.integrate, 3)), total \(f(single.total, 3)) ms per step.\n\n"
         out += "The solver on the same kind of piles: \(f(solver.msPerStep, 3)) ms per step (\(solver.episodes) episodes, \(solver.steps) steps each, \(f(solver.meanBodies, 1)) bodies on average).\n"
+
+        if let rest, let solver = restSolver {
+            out += "\n## Rest test\n\n"
+            out += "Each usual test episode's last row, if at least 75% of its bodies are asleep there (\(rest.episodes) of \(rest.episodes + rest.skipped)), "
+            out += "woken where it lies, velocities zeroed, the grab let go, then stepped \(rest.steps) steps. Nothing should move.\n\n"
+            let seconds = max(rest.asleep.count, solver.asleep.count)
+            var rows: [(String, String, String)] = [
+                ("mean speed (mm/s)", f(rest.meanSpeed, 2), f(solver.meanSpeed, 2)),
+                ("speed on the first step (mm/s)", f(rest.firstSpeed, 2), f(solver.firstSpeed, 2)),
+                ("speed over the last second (mm/s)", f(rest.lateSpeed, 2), f(solver.lateSpeed, 2)),
+                ("awake body-steps faster than the sleep speed", f(100 * rest.fastShare, 1) + " %", f(100 * solver.fastShare, 1) + " %"),
+                ("awake body-steps turning faster than the sleep turn", f(100 * rest.turningShare, 1) + " %", f(100 * solver.turningShare, 1) + " %")
+            ]
+            for s in 0..<seconds {
+                func at(_ r: RestResult) -> String { s < r.asleep.count ? f(100 * r.asleep[s], 1) + " %" : "-" }
+                rows.append(("asleep after \(s + 1) s", at(rest), at(solver)))
+            }
+            rows.append(("drift at the end, mean (mm)", f(rest.drift, 1), f(solver.drift, 1)))
+            rows.append(("drift at the end, largest (mm)", f(rest.maxDrift, 0), f(solver.maxDrift, 0)))
+            out += "|  | network | solver |\n|---|---:|---:|\n"
+            for (label, a, b) in rows { out += "| \(label) | \(a) | \(b) |\n" }
+        }
 
         out += "\n## Determinism\n\n"
         func network(_ name: String, _ c: NetworkCheck) -> String {
