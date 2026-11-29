@@ -146,6 +146,8 @@ package final class PhysicsWorld {
     package var grab = GPUPhysicsGrab()
     /// What steps the bodies in place of the substeps (PhysicsStepper.swift; set with `use`): nil, the solver.
     package internal(set) var stepper: RigidBodyStepper?
+    /// What steps the bodies in place of the substeps when the GPU steps them (PhysicsStepper.swift; set with `useOnGPU`).
+    package internal(set) var gpuStepper: GPURigidBodyStepper?
     /// The poses the bodies were last drawn with when the GPU steps them (its snapshot, a position and a rotation per
     /// body): what picking sees. Empty when the CPU steps them (then `bodies` are).
     package var drawnPoses: [SIMD4<Float>] = []

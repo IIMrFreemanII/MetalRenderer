@@ -333,8 +333,9 @@ package final class PhysicsGPU {
         initialWelds = try buffer(world.initialWelds, "physicsInitialWelds")
         weldStarts = try buffer(world.weldStarts, "physicsWeldStarts")
         weldList = try buffer(world.weldList, "physicsWeldList")
+        // (A world with a GPU stepper takes its shots and blasts too, without fractures: the stepper is set after this.)
         commands = try buffer([GPUFractureCommand](), "physicsCommands",
-                              length: world.fractures ? PhysicsWorld.maxCommands * MemoryLayout<GPUFractureCommand>.stride : 0)
+                              length: PhysicsWorld.maxCommands * MemoryLayout<GPUFractureCommand>.stride)
         fractureClock = try buffer([SIMD4<UInt32>()], "physicsFractureClock")
         let looseJoints = world.fractures ? world.looseJoints.flatMap { $0.on ? $0 : nil } : nil
         loose = looseJoints != nil
@@ -424,6 +425,10 @@ package final class PhysicsGPU {
         enc.setBuffer(lastParticle, offset: 0, index: 7)
         enc.setBuffer(flesh, offset: 0, index: 8)
         dispatch(enc, pipelines[.physicsReset], max(count, particleCount, 1))
+        if let stepper = world.gpuStepper {
+            barrier(enc)
+            stepper.encodeReset(enc, pipelines: pipelines, stepBuffers(slot: 0, step: 0))
+        }
         if fractures {
             enc.setComputePipelineState(pipelines[.physicsFractureReset])
             enc.setBuffer(fractureParams, offset: 0, index: 1)
@@ -535,6 +540,7 @@ package final class PhysicsGPU {
             if !kept.isEmpty && k >= steps - 2 { encodeKeep(enc, pipelines: pipelines, into: (first + k) % 2) }
             part("phys fracture")
             if fractures { encodeFractureCommands(enc, pipelines: pipelines) }
+            if let stepper = world.gpuStepper { encodeStepperCommands(enc, pipelines: pipelines, stepper, slot: slot, step: first + k) }
             if loose { encodeLooseGather(enc, pipelines: pipelines) }
             part("phys broad")
             encodeBroad(enc, pipelines: pipelines)
@@ -557,6 +563,10 @@ package final class PhysicsGPU {
             if let cars {
                 part("phys cars")
                 cars.encodeBegin(enc, pipelines: pipelines, world: carWorld, slot: slot) { barrier(enc) }
+            }
+            if let stepper = world.gpuStepper {
+                encodeStepper(enc, pipelines: pipelines, stepper, slot: slot, step: first + k)
+                continue
             }
             for g in 0..<groupCount {
                 fluid?.encodeGroup(enc, pipelines: pipelines)
@@ -581,6 +591,87 @@ package final class PhysicsGPU {
                 if fractures { cars.encodeGiveWay(enc, pipelines: pipelines, world: carWorld) { barrier(enc) } }
             }
         }
+    }
+
+    // MARK: - A GPU stepper (PhysicsStepper.swift's GPURigidBodyStepper)
+
+    /// The world's buffers a GPU stepper reads and writes in a step (all of them `count` bodies long, or the world's
+    /// pairs, `PhysicsWorld.maxPairs` a body, and their contacts, `PhysicsWorld.maxContacts` a pair).
+    package struct StepBuffers {
+        package let params: MTLBuffer, bodies: MTLBuffer, statics: MTLBuffer, shapes: MTLBuffer, samples: MTLBuffer, sdfScene: MTLBuffer
+        package let pairs: MTLBuffer, pairCounts: MTLBuffer, contacts: MTLBuffer
+        /// Per body its pose at the step's start (position, rotation), after the commands and waking.
+        package let start: MTLBuffer
+        /// Per body 0 (the settle uses it after the stepper).
+        package let wake: MTLBuffer
+        /// The held body (GPUPhysicsGrab), constant over a frame's steps.
+        package let grab: MTLBuffer
+        package let count: Int
+        /// The step's index since the reset (the commands' clock).
+        package let step: Int
+        /// The pass runs its dispatches together: the stepper puts a barrier ahead of each of its own.
+        package let concurrent: Bool
+    }
+
+    private func stepBuffers(slot: Int, step: Int) -> StepBuffers {
+        StepBuffers(params: params, bodies: bodies, statics: statics, shapes: shapes, samples: samples, sdfScene: sdfScene,
+                    pairs: pairs, pairCounts: pairCounts, contacts: contacts, start: start, wake: wake, grab: grabs[slot],
+                    count: count, step: step, concurrent: concurrent)
+    }
+
+    /// Whether a command the GPU has is live at step `step` (as the command kernel decides).
+    private func liveCommand(at step: Int) -> Bool {
+        guard commandsKept > 0 else { return false }
+        let all = commands.contents().bindMemory(to: GPUFractureCommand.self, capacity: PhysicsWorld.maxCommands)
+        let now = UInt32(step)
+        return (0..<commandsKept).contains { all[$0].info.x <= now && now < all[$0].info.x &+ all[$0].info.w }
+    }
+
+    /// A stepper world's commands (no fractured objects: PhysicsWorld.runCommands' shots, blasts and wakes), on the
+    /// steps that have one, the stepper told first.
+    private func encodeStepperCommands(_ enc: ComputePass, pipelines: Pipelines, _ stepper: GPURigidBodyStepper, slot: Int, step: Int) {
+        guard !fractures, liveCommand(at: step) else { return }
+        barrier(enc)
+        stepper.encodeCommandsWillRun(enc, pipelines: pipelines, stepBuffers(slot: slot, step: step))
+        var now = UInt32(step)
+        enc.setComputePipelineState(pipelines[.physicsCommand])
+        enc.setBuffer(params, offset: 0, index: 0)
+        enc.setBuffer(bodies, offset: 0, index: 2)
+        enc.setBuffer(commands, offset: 0, index: 5)
+        enc.setBuffer(fractureClock, offset: 0, index: 6)
+        enc.setBuffer(lastPose, offset: 0, index: 7)
+        enc.setBytes(&now, length: 4, index: 8)
+        dispatch(enc, pipelines[.physicsCommand], count)
+    }
+
+    /// After the broad phase: who wakes, the narrow phase, the step's first poses, the stepper's step, the settle.
+    private func encodeStepper(_ enc: ComputePass, pipelines: Pipelines, _ stepper: GPURigidBodyStepper, slot: Int, step: Int) {
+        enc.setComputePipelineState(pipelines[.physicsWake])
+        enc.setBuffer(params, offset: 0, index: 0)
+        enc.setBuffer(bodies, offset: 0, index: 1)
+        enc.setBuffer(wake, offset: 0, index: 4)
+        dispatch(enc, pipelines[.physicsWake], count)
+        part("phys narrow")
+        encodeNarrow(enc, pipelines: pipelines, group: 0, slot: slot)
+        part("phys stepper")
+        enc.setComputePipelineState(pipelines[.physicsWideStart])
+        enc.setBuffer(params, offset: 0, index: 0)
+        enc.setBuffer(bodies, offset: 0, index: 1)
+        enc.setBuffer(start, offset: 0, index: 2)
+        enc.setBuffer(tables, offset: 0, index: 28)
+        dispatch(enc, pipelines[.physicsWideStart], count)
+        barrier(enc)
+        stepper.encodeStep(enc, pipelines: pipelines, stepBuffers(slot: slot, step: step))
+        // The settle: the substeps' kernel with the group of no substeps (encodeWideSubsteps' last).
+        let substeps = pipelines[.physicsSubsteps]
+        enc.setComputePipelineState(substeps)
+        enc.setBuffer(params, offset: 0, index: 0)
+        bindSubsteps(enc, slot: slot)
+        enc.setBuffer(groups, offset: groupCount * MemoryLayout<Group>.stride, index: 8)
+        let lanes = substeps.threadExecutionWidth
+        let threads = min(substeps.maxTotalThreadsPerThreadgroup / lanes * lanes, (count + lanes - 1) / lanes * lanes)
+        barrier(enc)
+        enc.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: threads, height: 1, depth: 1))
     }
 
     /// The step's broad phase: the grids, each body's partners, their owners and who wakes.
@@ -707,7 +798,7 @@ package final class PhysicsGPU {
     /// (The cars' commands aren't among them: CarsGPU sends each frame's steps' own.)
     package func sendCommands() {
         let all = world.fractureCommands
-        guard fractures, all.count > commandsSent else { return }
+        guard fractures || world.gpuStepper != nil, all.count > commandsSent else { return }
         let out = commands.contents().bindMemory(to: GPUFractureCommand.self, capacity: PhysicsWorld.maxCommands)
         for c in all[commandsSent...] where c.info.y != PhysicsWorld.FractureCommand.car.rawValue && commandsKept < PhysicsWorld.maxCommands {
             out[commandsKept] = c
@@ -934,6 +1025,20 @@ package final class PhysicsGPU {
         part("phys substeps")
         let substeps = pipelines[.physicsSubsteps]
         enc.setComputePipelineState(substeps)
+        bindSubsteps(enc, slot: slot)
+        enc.setBuffer(groups, offset: group * MemoryLayout<Group>.stride, index: 8)
+        if wideSteps {
+            encodeWideSubsteps(enc, pipelines: pipelines, group: group)
+            return
+        }
+        let lanes = substeps.threadExecutionWidth
+        let width = min(substeps.maxTotalThreadsPerThreadgroup / lanes * lanes, (max(count, worldParticles) + lanes - 1) / lanes * lanes)
+        barrier(enc)
+        enc.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: width, height: 1, depth: 1))
+    }
+
+    /// physicsSubstepsKernel's buffers, but for the group's (8).
+    private func bindSubsteps(_ enc: ComputePass, slot: Int) {
         enc.setBuffer(bodies, offset: 0, index: 1)
         enc.setBuffer(start, offset: 0, index: 2)
         enc.setBuffer(statics, offset: 0, index: 3)
@@ -941,7 +1046,6 @@ package final class PhysicsGPU {
         enc.setBuffer(pairCounts, offset: 0, index: 5)
         enc.setBuffer(contacts, offset: 0, index: 6)
         enc.setBuffer(wake, offset: 0, index: 7)
-        enc.setBuffer(groups, offset: group * MemoryLayout<Group>.stride, index: 8)
         enc.setBuffer(order, offset: 0, index: 9)
         enc.setBuffer(won, offset: 0, index: 10)
         enc.setBuffer(live, offset: 0, index: 11)
@@ -964,14 +1068,6 @@ package final class PhysicsGPU {
         enc.setBuffer(tables, offset: 0, index: 28)
         enc.setBuffer(flesh, offset: 0, index: 30)
         enc.setBuffer(sleepState, offset: 0, index: 29)
-        if wideSteps {
-            encodeWideSubsteps(enc, pipelines: pipelines, group: group)
-            return
-        }
-        let lanes = substeps.threadExecutionWidth
-        let width = min(substeps.maxTotalThreadsPerThreadgroup / lanes * lanes, (max(count, worldParticles) + lanes - 1) / lanes * lanes)
-        barrier(enc)
-        enc.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: width, height: 1, depth: 1))
     }
 
     /// The colours encodeWideSubsteps dispatches across the GPU (MSL PHYS_WIDE_COLOURS, PHYS_WIDE_EXTRA).
@@ -1356,6 +1452,12 @@ package final class PhysicsGPU {
 
     package func snapshot(slot: Int) -> UnsafeBufferPointer<SIMD4<Float>> {
         UnsafeBufferPointer(start: snapshots[slot].contents().bindMemory(to: SIMD4<Float>.self, capacity: 2 * count), count: 2 * count)
+    }
+
+    /// Puts `b` in place of the bodies (a test's state, between command buffers).
+    package func writeBodies(_ b: [GPUPhysicsBody]) {
+        precondition(b.count == count)
+        b.withUnsafeBytes { bodies.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
     }
 
     /// The bodies as the GPU has them (the work that wrote them must be done): tests and the check.

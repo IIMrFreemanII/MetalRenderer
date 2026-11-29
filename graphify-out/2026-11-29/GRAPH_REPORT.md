@@ -1,7 +1,7 @@
 # Graph Report - neural-rigid-bodies-m0  (2026-11-29)
 
 ## Corpus Check
-- 998 files · ~20,841,839 words
+- 998 files · ~20,841,910 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 71 file(s) not represented in the graph (top: .exr 25, .glb 15, .fbx 12)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `50ea9584`
+- Built from commit: `2185931b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

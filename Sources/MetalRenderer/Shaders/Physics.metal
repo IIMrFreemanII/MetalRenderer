@@ -987,6 +987,19 @@ inline void physLink(constant PhysicsParams& p, device const PhysicsBody* bodies
     wake[i] = wakes ? 1u : 0u;
 }
 
+// A stepper world's waking, after the link kernel and before the step (PhysicsWorld.wake, as the CPU's beginStep
+// leaves the flags for the stepper; the solver's substeps do it in physIntegrate). The held body is the stepper's.
+kernel void physicsWakeKernel(constant PhysicsParams& p      [[buffer(0)]],
+                              device PhysicsBody*     bodies [[buffer(1)]],
+                              device uint*            wake   [[buffer(4)]],
+                              uint i [[thread_position_in_grid]])
+{
+    if (i >= p.counts.x || wake[i] == 0) return;
+    bodies[i].info.y &= ~PHYS_ASLEEP;
+    bodies[i].prevPosition.w = 0.0f;
+    wake[i] = 0;
+}
+
 kernel void physicsLinkKernel(constant PhysicsParams&   p      [[buffer(0)]],
                               device const PhysicsBody* bodies [[buffer(1)]],
                               device PhysicsPair*       pairs  [[buffer(2)]],
@@ -3969,6 +3982,40 @@ kernel void physicsFractureCommandKernel(constant PhysicsFractureParams&      fp
     if (!changed) return;
     bodies[i] = b;
     state[i] = s;
+}
+
+// A stepper world's commands (PhysicsWorld.runCommands with no fractured objects: shots, blasts' pushes, wakes), a
+// thread a body, before the broad phase. `now`: the step's index since the reset (the fracture clock's count).
+kernel void physicsCommandKernel(constant PhysicsParams&              p        [[buffer(0)]],
+                                 device PhysicsBody*                  bodies   [[buffer(2)]],
+                                 device const PhysicsFractureCommand* commands [[buffer(5)]],
+                                 device const uint4*                  clock    [[buffer(6)]],   // (y: how many commands)
+                                 device float4*                       lastPose [[buffer(7)]],
+                                 constant uint&                       now      [[buffer(8)]],
+                                 uint i [[thread_position_in_grid]])
+{
+    if (i >= p.counts.x) return;
+    PhysicsBody b = bodies[i];
+    PhysicsFractureState unused = {};
+    PhysicsFractureNode none = {};
+    bool changed = false;
+    for (uint k = 0, count = clock[0].y; k < count; ++k) {
+        PhysicsFractureCommand c = commands[k];
+        if (!(c.info.x <= now && now < c.info.x + c.info.w)) continue;
+        if (c.info.y == PHYS_SHOOT && c.info.z == i && now == c.info.x) {
+            physLaunch(b, c);
+            lastPose[2 * i] = float4(b.position.xyz, 0.0f);
+            changed = true;
+        } else if (c.info.y == PHYS_BLAST) {
+            physBlast(b, unused, none, c);
+            changed = true;
+        } else if (c.info.y == PHYS_WAKE && c.info.z == i) {
+            b.info.y &= ~PHYS_ASLEEP;
+            b.prevPosition.w = 0.0f;
+            changed = true;
+        }
+    }
+    if (changed) bodies[i] = b;
 }
 
 // Phase A of the step's end (PhysicsWorld.verdict): what the step's impacts make of each piece.
