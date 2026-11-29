@@ -129,10 +129,11 @@ let package = Package(
             swiftSettings: engineSettings
         ),
         // The engine: the scene, the renderer and its systems, the editors' workshop scenes, the benchmarks; all but
-        // the core, the editors, the game and the entry point.
+        // the core, the editors, the game and the entry point. On the learned surrogate: a scene's bodies may be
+        // stepped by its network (Scene+NeuralPhysics.swift).
         .target(
             name: "MetalRenderer",
-            dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural"],
+            dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural", "NeuralPhysics"],
             path: "Sources/MetalRenderer",
             // Shaders are compiled at runtime (so you can hot-reload them with R),
             // so SwiftPM must not try to process them: the entry file and its pieces.
@@ -148,10 +149,11 @@ let package = Package(
             swiftSettings: engineSettings
         ),
         // The game: the demo scenes (their builders, looks and settings rows) and the benchmark modes that show them,
-        // on the engine's `package` API. A change here recompiles this target alone (README, "Source layout").
+        // on the engine's `package` API. A change here recompiles this target alone (README, "Source layout"). On the
+        // learned surrogate: the neural pile is one of its training piles (PileScene).
         .target(
             name: "Game",
-            dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural", "MetalRenderer"],
+            dependencies: ["EngineCore", "Plants", "Physics", "Characters", "Effects", "Materials", "Buildings", "Landscape", "Modeling", "Procedural", "MetalRenderer", "NeuralPhysics"],
             path: "Sources/Game",
             swiftSettings: engineSettings
         ),

@@ -3,36 +3,21 @@ import MLX
 import MLXNN
 import NeuralPhysics
 
-/// A trained network as `eval` and `finetune` take it: its module, its kind and config, its normaliser.
+/// A run's checkpoint as `eval` and `finetune` take it: the network (NeuralPhysics' `Surrogate`) and its step.
 struct LoadedSurrogate {
-    let module: Module
-    let network: SurrogateNetwork
-    let kind: SurrogateKind
-    let configJSON: Data
-    let normaliser: Normaliser
-    let normaliserJSON: Data
+    let surrogate: Surrogate
     let step: Int
+
+    var module: Module { surrogate.module }
+    var network: SurrogateNetwork { surrogate.network }
+    var kind: SurrogateKind { surrogate.kind }
+    var configJSON: Data { surrogate.configJSON }
+    var normaliser: Normaliser { surrogate.normaliser }
+    var normaliserJSON: Data { surrogate.normaliserJSON }
 
     /// The weights file `url` (SurrogateFile).
     init(url: URL, step: Int) throws {
-        let file = try SurrogateFile.load(url: url)
-        switch file.kind {
-        case .gnn:
-            let c = try JSONDecoder().decode(ContactGNN.Config.self, from: file.configJSON)
-            let m = ContactGNN(width: c.width, rounds: c.rounds)
-            module = m
-            network = m
-        case .mlp:
-            let m = NeighbourMLP(config: try JSONDecoder().decode(NeighbourMLP.Config.self, from: file.configJSON))
-            module = m
-            network = m
-        }
-        try SurrogateFile.apply(file.arrays, to: module)
-        eval(module)
-        kind = file.kind
-        configJSON = file.configJSON
-        normaliserJSON = file.normaliserJSON
-        normaliser = try JSONDecoder().decode(Normaliser.self, from: file.normaliserJSON)
+        surrogate = try Surrogate(url: url)
         self.step = step
     }
 

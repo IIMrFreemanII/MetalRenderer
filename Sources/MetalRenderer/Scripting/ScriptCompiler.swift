@@ -97,6 +97,11 @@ package struct ScriptCompiler {
         let maps = scratch.appendingPathComponent("out/Intermediates.noindex/GeneratedModuleMaps")
         let atomics = maps.appendingPathComponent("CPhysicsAtomics.modulemap")
         if FileManager.default.fileExists(atPath: atomics.path) { swiftc += ["-Xcc", "-fmodule-map-file=\(atomics.path)"] }
+        // The engine imports the learned surrogate (NeuralPhysics), which imports MLX: its C modules (Cmlx, and
+        // swift-numerics' shims) have module maps of their own, in the packages' checkouts, beside their headers.
+        for map in ScriptCompiler.checkoutModuleMaps(scratch) {
+            swiftc += ["-Xcc", "-fmodule-map-file=\(map.path)", "-Xcc", "-I\(map.deletingLastPathComponent().path)"]
+        }
         let compiled = ScriptCompiler.xcrun(swiftc)
         guard compiled.status == 0 else { return .failure(Failure(ScriptCompiler.errors(in: compiled.output))) }
         let sdk = ScriptCompiler.xcrun(["--show-sdk-path"]).output.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -104,6 +109,22 @@ package struct ScriptCompiler {
                                            "-L\(sdk)/usr/lib/swift", "-o", bundle.path])
         guard linked.status == 0 else { return .failure(Failure("link failed:\n" + linked.output)) }
         return .success(bundle)
+    }
+
+    /// The module maps of the dependencies' C targets: `<scratch>/checkouts/<package>/Source(s)/<target>/include/module.modulemap`.
+    static func checkoutModuleMaps(_ scratch: URL) -> [URL] {
+        let fm = FileManager.default, checkouts = scratch.appendingPathComponent("checkouts")
+        var out: [URL] = []
+        for package in (try? fm.contentsOfDirectory(atPath: checkouts.path)) ?? [] {
+            for folder in ["Sources", "Source"] {
+                let sources = checkouts.appendingPathComponent(package).appendingPathComponent(folder)
+                for target in (try? fm.contentsOfDirectory(atPath: sources.path)) ?? [] {
+                    let map = sources.appendingPathComponent(target).appendingPathComponent("include/module.modulemap")
+                    if fm.fileExists(atPath: map.path) { out.append(map) }
+                }
+            }
+        }
+        return out.sorted { $0.path < $1.path }
     }
 
     /// The compiler's errors and their notes, each with the source line and caret under it; warnings left out.

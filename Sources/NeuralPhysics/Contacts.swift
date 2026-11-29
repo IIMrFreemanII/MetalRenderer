@@ -1,5 +1,6 @@
 import Foundation
 import simd
+import EngineCore
 import Physics
 
 /// An episode's contacts, step by step, as the solver found them at each step's start (`PhysicsWorld.beginStep`):
@@ -34,27 +35,72 @@ package struct StepContacts {
     /// Takes the world's contacts and flags as `beginStep` left them, as step `steps`'s (then counts it).
     package mutating func append(_ world: PhysicsWorld) {
         precondition(world.bodies.count == bodyCount)
-        let maxPairs = PhysicsWorld.maxPairs, maxContacts = PhysicsWorld.maxContacts
-        for i in 0..<bodyCount {
-            let a = world.bodies[i]
-            for m in 0..<Int(world.pairCounts[i]) {
+        let B = bodyCount, first = pairBodies.count / 2
+        var bound = 0   // (each owned entry with contacts is one pair at most)
+        world.pairCounts.withUnsafeBufferPointer { counts in for i in 0..<B { bound += Int(counts[i]) } }
+        pairBodies.append(contentsOf: repeatElement(0, count: 2 * bound))
+        pairData.append(contentsOf: repeatElement(0, count: StepContacts.pairWidth * bound))
+        flags.append(contentsOf: repeatElement(0, count: B))
+        let maxPairs = PhysicsWorld.maxPairs, maxContacts = PhysicsWorld.maxContacts, staticBit = PhysicsWorld.staticBit
+        let flagBase = flags.count - B
+        var found = 0
+        world.bodies.withUnsafeBufferPointer { bodies in
+        world.statics.withUnsafeBufferPointer { statics in
+        world.pairs.withUnsafeBufferPointer { pairs in
+        world.pairCounts.withUnsafeBufferPointer { counts in
+        world.contacts.withUnsafeBufferPointer { contacts in
+        pairBodies.withUnsafeMutableBufferPointer { pairBodies in
+        pairData.withUnsafeMutableBufferPointer { pairData in
+        flags.withUnsafeMutableBufferPointer { flags in
+            found = StepContacts.collect(bodies, statics, pairs, counts, contacts, maxPairs: maxPairs, maxContacts: maxContacts,
+                                         staticBit: staticBit, into: pairBodies, pairData, from: first)
+            for i in 0..<B { flags[flagBase + i] = bodies[i].info.y }
+        }}}}}}}}
+        pairBodies.removeLast(2 * (bound - found))
+        pairData.removeLast(StepContacts.pairWidth * (bound - found))
+        pairStarts.append(Int32(first + found))
+        steps += 1
+    }
+
+    /// The owned pairs with contacts, body by body, each with its deepest contact, written as pairs `first`... of
+    /// `pairBodies` and `pairData`; returns how many. (Its loop is in Tools/perf/hot-functions.txt: the app's stepper
+    /// runs it every step. The contact points as `PhysicsWorld.points` finds them, in the same order of operations, so
+    /// the bits are the same: ContactsTests.)
+    static func collect(_ bodies: UnsafeBufferPointer<GPUPhysicsBody>, _ statics: UnsafeBufferPointer<GPUPhysicsBody>,
+                        _ pairs: UnsafeBufferPointer<GPUPhysicsPair>, _ counts: UnsafeBufferPointer<UInt32>,
+                        _ contacts: UnsafeBufferPointer<GPUPhysicsContact>, maxPairs: Int, maxContacts: Int, staticBit: UInt32,
+                        into pairBodies: UnsafeMutableBufferPointer<Int32>, _ pairData: UnsafeMutableBufferPointer<Float>,
+                        from first: Int) -> Int {
+        let W = pairWidth
+        var p = first
+        for i in 0..<bodies.count {
+            let a = bodies[i]
+            for m in 0..<Int(counts[i]) {
                 let e = i * maxPairs + m
-                let pair = world.pairs[e]
+                let pair = pairs[e]
                 guard pair.link == UInt32(e), pair.contacts > 0 else { continue }   // (the owner's entry, with contacts)
-                let b = world.partner(pair.partner)
+                let isStatic = pair.partner & staticBit != 0
+                let b = isStatic ? statics[Int(pair.partner & ~staticBit)] : bodies[Int(pair.partner)]
                 var deepest = 0
-                for k in 1..<Int(pair.contacts) where world.contacts[e * maxContacts + k].normal.w
-                    < world.contacts[e * maxContacts + deepest].normal.w { deepest = k }
-                let c = world.contacts[e * maxContacts + deepest]
-                let (pa, pb, _, _) = PhysicsWorld.points(c, a, b)
-                let code = pair.partner & PhysicsWorld.staticBit != 0 ? -1 - Int32(pair.partner & ~PhysicsWorld.staticBit) : Int32(pair.partner)
-                pairBodies += [Int32(i), code]
-                pairData += [c.normal.w, c.normal.x, c.normal.y, c.normal.z, pa.x, pa.y, pa.z, pb.x, pb.y, pb.z, Float(pair.contacts)]
+                for k in 1..<Int(pair.contacts) where contacts[e * maxContacts + k].normal.w < contacts[e * maxContacts + deepest].normal.w {
+                    deepest = k
+                }
+                let c = contacts[e * maxContacts + deepest]
+                let n = dropW(c.normal)
+                let ra = quatRotate(a.rotation, dropW(c.anchorA)) - n * c.anchorA.w
+                let rb = quatRotate(b.rotation, dropW(c.anchorB)) + n * c.anchorB.w
+                let pa = dropW(a.position) + ra, pb = dropW(b.position) + rb
+                pairBodies[2 * p] = Int32(i)
+                pairBodies[2 * p + 1] = isStatic ? -1 - Int32(pair.partner & ~staticBit) : Int32(pair.partner)
+                let o = p * W
+                pairData[o] = c.normal.w; pairData[o + 1] = c.normal.x; pairData[o + 2] = c.normal.y; pairData[o + 3] = c.normal.z
+                pairData[o + 4] = pa.x; pairData[o + 5] = pa.y; pairData[o + 6] = pa.z
+                pairData[o + 7] = pb.x; pairData[o + 8] = pb.y; pairData[o + 9] = pb.z
+                pairData[o + 10] = Float(pair.contacts)
+                p += 1
             }
         }
-        pairStarts.append(Int32(pairBodies.count / 2))
-        flags += world.bodies.map(\.info.y)
-        steps += 1
+        return p - first
     }
 
     /// Loads row `t` of `episode` into `world` (built from the episode's spec): the bodies' poses, velocities and

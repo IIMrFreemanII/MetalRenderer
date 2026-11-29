@@ -23,6 +23,12 @@ case "eval":
     exit(evaluate(Array(arguments.dropFirst())))
 case "finetune":
     exit(finetune(Array(arguments.dropFirst())))
+case "export":
+    exit(export(Array(arguments.dropFirst())))
+case "spec":
+    exit(printSpec(Array(arguments.dropFirst())))
+case "bench-stepper":
+    exit(benchStepper(Array(arguments.dropFirst())))
 case "bench-loader":
     exit(benchLoader(Array(arguments.dropFirst())))
 case "stats":
@@ -45,7 +51,8 @@ default:
                  roll the test and far episodes out with the run's network; report.md and eval.json in the run
       finetune <run> --from <run> [flags]
                  rollout fine-tuning (pushforward) from a one-step run
-      export     not yet
+      export <run> [--step S] [--to PATH] [--runs-root DIR]
+                 the run's checkpoint as the app's network, Assets/NeuralPhysics/pile.safetensors (Git LFS)
     """)
     exit(arguments.isEmpty ? 0 : 2)
 }

@@ -13,3 +13,4 @@ Assets/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 Assets/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
 Assets/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
 *.scene diff=scenedump
+Assets/**/*.safetensors filter=lfs diff=lfs merge=lfs -text

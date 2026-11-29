@@ -60,6 +60,7 @@ extension SceneKind {
     static let softBodies = SceneKind("softBodies")
     static let muscles = SceneKind("muscles")
     static let fluids = SceneKind("fluids")
+    static let neuralPile = SceneKind("neuralpile")
     static let particles = SceneKind("particles")
     static let mireland = SceneKind("mireland")
     static let destruction = SceneKind("destruction")
@@ -295,6 +296,14 @@ extension GameScenes {
             scene(.fluids, "Fluids", "buildFluids", build: { $0.buildFluids($0.settings.physics) }) {
                 physics($0)
                 $0.camera = Scene.camera([0, 1.25, 1.05], pitch: -0.64)
+            },
+            scene(.neuralPile, "Neural pile", "buildNeuralPile", build: { $0.buildNeuralPile($0.settings.physics) }) {
+                physics($0)
+                $0.learnedBodies = true
+                $0.cpuPhysics = true   // (the solver the network learned from: the CPU's, not the GPU's)
+                $0.camera = Scene.camera([0, 4.4, 6.0], pitch: -0.62)
+                $0.behaviour = { _ in NeuralPilePlayer() }
+                $0.detail = { "neural pile: seed \($0.physics.pileSeed)\($0.physics.pileFar ? " far" : ""), \($0.physics.stepper == .neural ? "network" : "solver")" }
             },
             scene(.particles, "Particles", "buildParticles", build: { $0.buildParticles() }) {
                 $0.hasParticles = true

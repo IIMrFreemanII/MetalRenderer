@@ -27,9 +27,15 @@ package struct BodyConstants {
 
     /// Per body of `world` (built from `spec`: the pile's bodies, then the shots' balls).
     package static func of(_ spec: PileSpec, _ world: PhysicsWorld) -> [BodyConstants] {
-        world.bodies.indices.map { i in
+        of(shapes: world.bodies.indices.map { i in i < spec.bodies.count ? spec.bodies[i].shape : .sphere(radius: 0.045) }, world)
+    }
+
+    /// Per body of `world`, body i of shape `shapes[i]`.
+    package static func of(shapes: [PileShape], _ world: PhysicsWorld) -> [BodyConstants] {
+        precondition(shapes.count == world.bodies.count)
+        return world.bodies.indices.map { i in
             let b = world.bodies[i]
-            let shape: PileShape = i < spec.bodies.count ? spec.bodies[i].shape : .sphere(radius: 0.045)
+            let shape = shapes[i]
             var c = BodyConstants()
             let local: SIMD3<Float>   // (along the shape's own axes)
             switch shape {
