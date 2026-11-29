@@ -24956,7 +24956,7 @@
       "file_type": "code",
       "norm_label": "scene",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L25"
+      "source_location": "L30"
     },
     {
       "id": "sources_neuralphysics_contacts_contactrecorder",
@@ -128235,7 +128235,7 @@
       "file_type": "code",
       "norm_label": ".installbodystepper()",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L32"
+      "source_location": "L37"
     },
     {
       "id": "sources_metalrenderer_neuralphysics_scene_neuralphysics_scene_neuralstepperblocker",
@@ -128247,7 +128247,7 @@
       "file_type": "code",
       "norm_label": ".neuralstepperblocker()",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L51"
+      "source_location": "L56"
     },
     {
       "id": "sources_neuralphysics_constantsfile_dataset_constants",
@@ -233555,7 +233555,7 @@
       "file_type": "code",
       "norm_label": ".neuralstepper",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L64"
+      "source_location": "L69"
     },
     {
       "id": "sources_neuralphysics_constantsfile",
@@ -325117,7 +325117,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L36",
+      "source_location": "L41",
       "weight": 1.0
     },
     {
@@ -325129,7 +325129,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L47",
+      "source_location": "L52",
       "weight": 1.0
     },
     {
@@ -462817,7 +462817,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L12",
+      "source_location": "L16",
       "weight": 1.0
     },
     {
@@ -462829,7 +462829,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L64",
+      "source_location": "L69",
       "weight": 1.0
     },
     {
@@ -646813,7 +646813,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L51",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -773749,7 +773749,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L51",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -832966,7 +832966,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L25",
+      "source_location": "L30",
       "weight": 1.0
     },
     {
@@ -928600,7 +928600,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L32",
+      "source_location": "L37",
       "weight": 1.0
     },
     {
@@ -928611,7 +928611,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L51",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -928622,7 +928622,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L64",
+      "source_location": "L69",
       "weight": 1.0
     },
     {
@@ -997337,7 +997337,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L34",
+      "source_location": "L39",
       "weight": 1.0
     },
     {
@@ -1063961,7 +1063961,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L34",
+      "source_location": "L39",
       "weight": 1.0
     },
     {
@@ -1063973,7 +1063973,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L35",
+      "source_location": "L40",
       "weight": 1.0
     },
     {
@@ -1063985,7 +1063985,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L45",
+      "source_location": "L50",
       "weight": 1.0
     },
     {
@@ -1063997,7 +1063997,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L45",
+      "source_location": "L50",
       "weight": 1.0
     },
     {
@@ -1064009,7 +1064009,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L58",
+      "source_location": "L63",
       "weight": 1.0
     },
     {
@@ -1064021,7 +1064021,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift",
-      "source_location": "L58",
+      "source_location": "L63",
       "weight": 1.0
     },
     {
@@ -1119235,5 +1119235,5 @@
       "source_file": "Tools/eval/refs/gi/ref8-0.5x.png"
     }
   ],
-  "built_at_commit": "50ea95849d6ec5cf64d297aedc202b9b0543484a"
+  "built_at_commit": "2185931b3d8ba6c95488f4438300df8ff6fd8d69"
 }
