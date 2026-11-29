@@ -18,14 +18,17 @@ final class NeuralPileTests: XCTestCase {
     }
 
     func testTheWorldIsTheTrainingWorld() {
-        for seed in [269, 129] {   // (129: a heightfield and a ramp)
+        for seed in [269, 129, 161] {   // (129: a heightfield and a ramp; 161: shots and a blast)
             let scene = pile(.solver, seed: seed), w = scene.physics!
             var spec = PileScene.spec(seed: UInt64(seed), far: false)
             spec.grab = nil
-            spec.events = []
             let t = PileScene.world(spec)
             XCTAssertEqual(w.substeps, t.substeps)
-            XCTAssertEqual(w.bodies.count, t.bodies.count)
+            // The training world's bodies and its shots' balls, then the player's pool, disabled.
+            XCTAssertEqual(w.bodies.count, t.bodies.count + Scene.neuralPileShotPool)
+            for b in w.bodies.suffix(Scene.neuralPileShotPool) { XCTAssertNotEqual(b.info.y & PhysicsWorld.disabledBit, 0) }
+            XCTAssertEqual(w.fractureCommands.count, spec.events.count)
+            for (a, b) in zip(w.bodies, t.bodies) { XCTAssertEqual(a.info.y, b.info.y, "seed \(seed)") }
             XCTAssertEqual(w.statics.count, t.statics.count, "seed \(seed)")
             for (a, b) in zip(w.bodies, t.bodies) {
                 for (x, y) in [(a.position, b.position), (a.rotation, b.rotation), (a.velocity, b.velocity), (a.angular, b.angular),
@@ -37,8 +40,24 @@ final class NeuralPileTests: XCTestCase {
                 XCTAssertEqual(a.velocity.w, b.velocity.w)   // (friction)
                 XCTAssertEqual(a.angular.w, b.angular.w)     // (restitution)
             }
-            XCTAssertNil(w.stepper)
+            XCTAssertTrue(w.stepper is SolverStepper)   // (so that its commands run: Scene+NeuralPhysics.swift)
         }
+    }
+
+    /// The seed's shots fly with the network stepping (the world runs its commands).
+    func testTheSeedsShotsFly() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: NeuralModels.pileURL.path), "no network: Assets/NeuralPhysics/pile.safetensors (git lfs pull)")
+        let scene = pile(.neural, seed: 161)
+        let w = scene.physics!
+        XCTAssertNotNil(scene.neuralStepper)
+        let spec = PileScene.spec(seed: 161, far: false)
+        guard case .shot(let step, let body, let origin, _, _)? = spec.events.first(where: { if case .shot = $0 { true } else { false } }) else {
+            return XCTFail("seed 161 has a shot")
+        }
+        w.advance(to: (Float(step) + 10.5) * PhysicsWorld.stepLength)
+        XCTAssertEqual(w.bodies[body].info.y & PhysicsWorld.disabledBit, 0)
+        XCTAssertGreaterThan(length(PhysicsMath.xyz(w.bodies[body].position) - origin), 0.3)
+        XCTAssertEqual(scene.neuralStepper?.failures, 0)
     }
 
     func testTheNetworkStepsItWhenAsked() throws {
@@ -52,7 +71,7 @@ final class NeuralPileTests: XCTestCase {
         XCTAssertEqual(stepper.timing.steps, 30)
         XCTAssertEqual(stepper.failures, 0)
         // Every body still in the room, nothing flung off.
-        for b in w.bodies { XCTAssertLessThan(length(PhysicsMath.xyz(b.position)), 20) }
+        for b in w.bodies where b.info.y & PhysicsWorld.disabledBit == 0 { XCTAssertLessThan(length(PhysicsMath.xyz(b.position)), 20) }
     }
 
     func testOtherScenesKeepTheSolver() {

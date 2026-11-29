@@ -32,6 +32,9 @@ package final class Rollout {
         var pending: (GPUPhysicsParams, [SIMD8<Float>])?
         /// Steps whose network output wasn't finite (the bodies were left where they were).
         package var failures = 0
+        /// Whether the held body is pulled to the grab's target after the network's step (`Rollout.hold`): always, but
+        /// for a replay of recorded steps (RolloutTests: exact targets need nothing more).
+        package var pullsGrab = true
 
         package var bodyCount: Int { window.episode.bodyCount }
 
@@ -106,13 +109,16 @@ package final class Rollout {
         /// output wasn't finite (that body stays where it was).
         package mutating func move(_ out: UnsafeBufferPointer<Float>, base: Int, moving: UnsafeBufferPointer<Float>) -> Bool {
             let dt = PhysicsWorld.stepLength, asleep = PhysicsWorld.asleep, world = world
-            return constants.withUnsafeBufferPointer { constants in
+            let ok = constants.withUnsafeBufferPointer { constants in
                 window.motion.u.withUnsafeBufferPointer { u in
                     world.bodies.withUnsafeMutableBufferPointer { bodies in
                         Rollout.moveBodies(bodies, constants, u, out, base: base, moving: moving, dt: dt, asleep: asleep)
                     }
                 }
             }
+            let g = world.grab
+            if pullsGrab, g.target.w > 0, Int(g.body) < bodyCount, moving[base + Int(g.body)] > 0 { Rollout.hold(world, Int(g.body), g) }
+            return ok
         }
 
         /// The next row's velocities, once the world is there: rows 1, 2 to 0, 1, and u(t + 1) the step velocity from
@@ -180,6 +186,22 @@ package final class Rollout {
             bodies[i] = b
         }
         return ok
+    }
+
+    /// The held body (`world.grab`) pulled to the target after the network's step, as the solver pulls it: its anchor a
+    /// fraction (`PhysicsWorld.holdPull`) of the way there once per substep (`PhysicsWorld.hold`), on the pose the network
+    /// gave; its step velocities then found from where it ends (training's u, so the pull carries into the next steps,
+    /// as the solver's does). The grab is a constraint the user drags, not dynamics: the network never saw the held
+    /// point far from its target (the solver keeps it within about a centimetre), so on its own it drags behind.
+    static func hold(_ world: PhysicsWorld, _ i: Int, _ g: GPUPhysicsGrab) {
+        var b = world.bodies[i]
+        let x0 = dropW(b.prevPosition), q0 = b.prevRotation, dt = PhysicsWorld.stepLength
+        for _ in 0..<world.substeps { PhysicsWorld.hold(&b, g) }
+        let x1 = dropW(b.position), q1 = b.rotation
+        guard x1.x.isFinite && x1.y.isFinite && x1.z.isFinite && q1.x.isFinite && q1.y.isFinite && q1.z.isFinite && q1.w.isFinite else { return }
+        b.velocity = SIMD4(stepVelocity(x0, x1, dt), b.velocity.w)
+        b.angular = SIMD4(stepAngular(q0, q1, dt), b.angular.w)
+        world.bodies[i] = b
     }
 
     /// A window's velocity rows moved on a row (Track.advance): rows 1, 2 to 0, 1, and row 2 the step velocities from

@@ -307,9 +307,6 @@ extension PhysicsWorld {
         carSystem.cars[car] = s
     }
 
-    /// A step's start in a world with cars and no fractured objects: its commands (Physics+Fracture.swift's).
-    func beginCarStep() { runCommands(UInt32(stepIndex)) }
-
     // MARK: The step
 
     /// What each car's nodes may meet this step (its box grown by how far it may go): the statics, then the bodies,

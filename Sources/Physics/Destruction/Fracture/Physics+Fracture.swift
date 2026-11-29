@@ -298,17 +298,27 @@ extension PhysicsWorld {
         }
     }
 
-    /// The commands live at step `clock`, done in the order they were added (with cars and no fractured objects, the
-    /// step's only stage of them: Physics+Cars.swift).
+    /// The commands live at step `clock`, done in the order they were added. With no fractured objects (a world with
+    /// cars or a stepper: PhysicsCPU's `beginStep`) they're the step's only stage of them, and only those that need no
+    /// pieces run: shots, blasts (their pushes alone: no piece takes an impact) and wakes, and the cars' input. A
+    /// stepper is told first (`commandsWillRun`), with the bodies as they were before.
     func runCommands(_ clock: UInt32) {
         findLiveCommands(clock)
+        guard !liveCommands.isEmpty else { return }
+        stepper?.commandsWillRun(self)
+        let pieces = fractures
         for k in liveCommands.indices {
             let c = fractureCommands[Int(liveCommands[k])]
-            switch FractureCommand(rawValue: c.info.y) {
+            let kind = FractureCommand(rawValue: c.info.y)
+            if !pieces && (kind == .release || kind == .hit || kind == .rocket || kind == .drive) { continue }
+            switch kind {
             case .shoot:
                 let i = Int(c.info.z)
                 guard clock == c.info.x, bodies.indices.contains(i) else { continue }
                 PhysicsWorld.launch(&bodies[i], c)
+            case .blast where !pieces:
+                var unused = GPUFractureState()
+                for i in bodies.indices { PhysicsWorld.blast(&bodies[i], &unused, GPUFractureNode(), c) }
             case .blast:
                 for i in bodies.indices { PhysicsWorld.blast(&bodies[i], &fractureState[i], fractureNodes[i], c) }
             case .wake:

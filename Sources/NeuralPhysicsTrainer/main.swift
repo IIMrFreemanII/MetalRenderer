@@ -29,6 +29,8 @@ case "spec":
     exit(printSpec(Array(arguments.dropFirst())))
 case "bench-stepper":
     exit(benchStepper(Array(arguments.dropFirst())))
+case "bench-curve":
+    exit(benchCurve(Array(arguments.dropFirst())))
 case "bench-loader":
     exit(benchLoader(Array(arguments.dropFirst())))
 case "stats":
@@ -51,6 +53,8 @@ default:
                  roll the test and far episodes out with the run's network; report.md and eval.json in the run
       finetune <run> --from <run> [flags]
                  rollout fine-tuning (pushforward) from a one-step run
+      bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu]
+                 the stepper's and the solver's ms per step by body count (tiled piles); writes ~/MetalRendererNeuralPhysics/bench-curve.md
       export <run> [--step S] [--to PATH] [--runs-root DIR]
                  the run's checkpoint as the app's network, Assets/NeuralPhysics/pile.safetensors (Git LFS)
     """)

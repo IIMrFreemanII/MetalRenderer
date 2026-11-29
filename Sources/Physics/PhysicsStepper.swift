@@ -20,6 +20,14 @@ package protocol RigidBodyStepper: AnyObject {
     /// The world went back to its start (`PhysicsWorld.reset`): forget whatever was kept from the steps (a history of
     /// velocities), so that a replay gives the same steps.
     func reset(_ world: PhysicsWorld)
+    /// The step's commands (shots, blasts, wakes: `PhysicsWorld.command`) are about to change the bodies' velocities,
+    /// at the step's start, before `step`: what the bodies were before them, for a stepper that keeps its own history
+    /// of velocities (the kicks are the change). Called only in steps with live commands. Nothing, by default.
+    func commandsWillRun(_ world: PhysicsWorld)
+}
+
+extension RigidBodyStepper {
+    package func commandsWillRun(_ world: PhysicsWorld) {}
 }
 
 /// The solver's substeps as a stepper: a world with it steps exactly as one without (StepperTests checks the bits).

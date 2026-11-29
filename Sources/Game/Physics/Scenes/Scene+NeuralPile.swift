@@ -9,12 +9,16 @@ import MetalRenderer
 /// with `pileFar`), boxes, spheres and cylinders dropped, spilled or stacked over its statics, stepped by the network
 /// (`PhysicsSettings.stepper`, Scene+NeuralPhysics.swift) or by the solver. Its world is the training world of that
 /// seed body for body (NeuralPileTests): the same shapes, poses, masses and frictions, the statics' frictions, 16
-/// substeps. Without its grab, shots and blasts for now (a stepper's world runs no commands yet).
+/// substeps, and its shots' balls after the bodies. Its shots and blasts are the world's commands at their steps (a
+/// replay does them again); its scripted grab is left out (the mouse's is the app's). Then a pool of balls the player's
+/// shots take (NeuralPilePlayer), the training ball, disabled until shot.
 extension Scene {
+    /// The pool of balls the player's shots take: the world's last bodies (after the pile's and its shots' balls).
+    static let neuralPileShotPool = 16
+
     func buildNeuralPile(_ physics: PhysicsSettings) {
         var spec = PileScene.spec(seed: UInt64(max(physics.pileSeed, 0)), far: physics.pileFar)
         spec.grab = nil
-        spec.events = []
         self.physics = PhysicsWorld(substeps: 16)   // (the training world's, whatever the panel's Substeps say)
 
         skyColor = [0.02, 0.02, 0.025]
@@ -67,6 +71,30 @@ extension Scene {
             addBody(sdf: addSDFShape(b.shape.sdf), materials[kind][i % 3], b.transform, density: b.density, friction: b.friction,
                     restitution: b.restitution, velocity: b.velocity, spin: b.spin)
         }
+        endObject()
+
+        // The shots' balls (the seed's, where they start, then the player's pool), disabled until a shot sends them,
+        // and the seed's shots and blasts as the world's commands.
+        beginObject("Shots")
+        let ball = PileScene.shotBall, iron = addPBRMaterial(baseColor: [0.85, 0.85, 0.9], metallic: 1, roughness: 0.25)
+        let sphere = addSDFShape(SDFShape(.sphere(radius: ball.radius)))
+        let world = physicsWorld()
+        func addBall(_ at: SIMD3<Float>) -> Int {
+            let k = world.bodies.count
+            _ = addBody(sdf: sphere, iron, translate(at), density: ball.density, friction: ball.friction, restitution: ball.restitution)
+            world.disable(k)
+            return k
+        }
+        for e in spec.events {
+            switch e {
+            case .shot(let step, let body, let origin, let direction, let speed):
+                precondition(addBall(origin) == body, "the shots' balls follow the pile's bodies")
+                world.command(.shoot, body: body, origin: origin, direction: direction, magnitude: speed, at: step)
+            case .blast(let step, let origin, let radius, let push):
+                world.command(.blast, origin: origin, radius: radius, magnitude: push, at: step, steps: 1)
+            }
+        }
+        for _ in 0..<Scene.neuralPileShotPool { _ = addBall([0, -50, 0]) }
         endObject()
 
         defaultCamera = Scene.demoCamera(.neuralPile)!

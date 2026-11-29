@@ -56,6 +56,7 @@ final class RolloutTests: XCTestCase {
         let world = PileScene.world(s), constants = BodyConstants.of(s, world)
         let rollout = Rollout(network: Unused(), normaliser: .identity)
         let k = rollout.add(spec: s, world: world, constants: constants, episode: e, motion: EpisodeMotion(e), row: 0)
+        rollout.tracks[k].pullsGrab = false   // (the recorded steps already hold it)
         let B = e.bodyCount
         var worst: Float = 0, worstTurn: Float = 0, flagsDiffer = 0, asleep = 0
         for t in 0..<steps {
