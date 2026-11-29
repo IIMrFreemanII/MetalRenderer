@@ -23,6 +23,8 @@ case "eval":
     exit(evaluate(Array(arguments.dropFirst())))
 case "finetune":
     exit(finetune(Array(arguments.dropFirst())))
+case "rest":
+    exit(rest(Array(arguments.dropFirst())))
 case "export":
     exit(export(Array(arguments.dropFirst())))
 case "spec":
@@ -53,6 +55,8 @@ default:
                  roll the test and far episodes out with the run's network; report.md and eval.json in the run
       finetune <run> --from <run> [flags]
                  rollout fine-tuning (pushforward) from a one-step run
+      rest <run>|solver [--episodes N] [--split test|val|train] [--steps N] [--step S]
+                 the rest test: settled piles woken in place, stepped 3 s; nothing should move
       bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu]
                  the stepper's and the solver's ms per step by body count (tiled piles); writes ~/MetalRendererNeuralPhysics/bench-curve.md
       export <run> [--step S] [--to PATH] [--runs-root DIR]

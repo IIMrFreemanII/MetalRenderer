@@ -252,15 +252,23 @@ package final class Rollout {
     }
 
     /// A world (built from `spec`, `PileScene.world`; any earlier use of it is forgotten) set to row `row` of a
-    /// recorded episode, its velocity history the episode's (`motion`). Returns the track's index.
+    /// recorded episode, its velocity history the episode's (`motion`). Returns the track's index. `wake` wakes the
+    /// row's sleepers where they lie, their velocities zeroed, as a shot or a grab wakes its neighbours (the rollout
+    /// fine-tuning's rest items).
     @discardableResult
-    package func add(spec: PileSpec, world: PhysicsWorld, constants: [BodyConstants], episode e: Episode, motion: EpisodeMotion, row: Int) -> Int {
+    package func add(spec: PileSpec, world: PhysicsWorld, constants: [BodyConstants], episode e: Episode, motion: EpisodeMotion, row: Int,
+                     wake: Bool = false) -> Int {
         precondition(row <= e.steps && world.bodies.count == e.bodyCount)
         StepContacts.load(e, row: row, into: world)
         for i in world.bodies.indices {
             // (No still time: the episode doesn't keep it. A body asleep in the row stays so until woken.)
             world.bodies[i].prevPosition = SIMD4(PhysicsMath.xyz(world.bodies[i].position), 0)
             world.bodies[i].prevRotation = world.bodies[i].rotation
+            if wake && world.bodies[i].info.y & PhysicsWorld.asleep != 0 {
+                world.bodies[i].info.y &= ~PhysicsWorld.asleep
+                world.bodies[i].velocity = SIMD4(.zero, world.bodies[i].velocity.w)
+                world.bodies[i].angular = SIMD4(.zero, world.bodies[i].angular.w)
+            }
         }
         world.broadEpoch = -1   // (the broad and narrow phases' memos: of another state)
         world.narrowEpoch = -1

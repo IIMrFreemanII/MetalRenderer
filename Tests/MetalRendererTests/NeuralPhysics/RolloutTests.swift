@@ -50,6 +50,27 @@ final class RolloutTests: XCTestCase {
         }
     }
 
+    /// `add(wake:)` (the fine-tuning's rest items): the row's sleepers awake where they lie, still; the rest as recorded.
+    func testWakeWakesTheSleepersWhereTheyLie() {
+        let (s, e) = recorded(steps: 200)
+        let B = e.bodyCount, row = 199
+        let sleepers = (0..<B).filter { e.flags[row * B + $0] & PhysicsWorld.asleep != 0 }
+        XCTAssertFalse(sleepers.isEmpty, "the pile sleeps by its last row")
+        let world = PileScene.world(s), constants = BodyConstants.of(s, world)
+        let rollout = Rollout(network: Unused(), normaliser: .identity)
+        rollout.add(spec: s, world: world, constants: constants, episode: e, motion: EpisodeMotion(e), row: row, wake: true)
+        for i in 0..<B {
+            let b = world.bodies[i], x = e.stateIndex(row, i)
+            XCTAssertEqual(b.info.y & PhysicsWorld.asleep, 0, "body \(i)")
+            XCTAssertEqual(PhysicsMath.xyz(b.position), SIMD3(e.state[x], e.state[x + 1], e.state[x + 2]), "body \(i)")
+            XCTAssertEqual(b.info.y & ~PhysicsWorld.asleep, e.flags[row * B + i] & ~PhysicsWorld.asleep, "body \(i)")
+            if sleepers.contains(i) {
+                XCTAssertEqual(PhysicsMath.xyz(b.velocity), .zero, "body \(i)")
+                XCTAssertEqual(PhysicsMath.xyz(b.angular), .zero, "body \(i)")
+            }
+        }
+    }
+
     func testTheTrueMotionReplaysTheEpisode() {
         let steps = 200
         let (s, e) = recorded(steps: steps)
