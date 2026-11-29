@@ -13,8 +13,9 @@ import MLX
 /// training writes it), the network, the new poses (`move`). So a world stepping itself with it gives the bits a
 /// rollout gives (NeuralStepperTests).
 ///
-/// Not yet (M5): the world's commands (a shot's or a blast's kick into the velocities), which a stepper's world
-/// doesn't run yet.
+/// The world's commands (shots, blasts) change velocities at the step's start, before `step`: the stepper keeps the
+/// bodies from before them (`commandsWillRun`), and the change goes into u(t) as training's kicks do. The grab is the
+/// world's (`world.grab`, set each step by the app's mouse or a script), read with the step's contacts.
 package final class NeuralStepper: RigidBodyStepper {
     package let surrogate: Surrogate
     private let scale: GraphWriter.Scale
@@ -22,6 +23,9 @@ package final class NeuralStepper: RigidBodyStepper {
     private var track: Rollout.Track
     /// Whether a step ran since the world's start: the first starts from the bodies' own velocities.
     private var started = false
+    /// The bodies before this step's commands, if it has any (`commandsWillRun`); kept, not made a step.
+    private var beforeCommands: [GPUPhysicsBody] = []
+    private var kicked = false
     /// Seconds spent, over every step since the stepper was made (not reset with the world).
     package private(set) var timing = Rollout.Timing()
     /// Steps whose network output wasn't finite for some body (left where it was).
@@ -38,8 +42,16 @@ package final class NeuralStepper: RigidBodyStepper {
     package func step(_ world: PhysicsWorld, _ p: GPUPhysicsParams) {
         precondition(world === track.world, "a stepper steps the world it was made for")
         let t0 = Date()
-        if started { track.advance(kicks: nil) }
+        if started {
+            track.advance(kicks: kicked ? beforeCommands : nil)
+        } else {
+            // (Its velocities as the step's commands left them, in all three rows: Rollout's row 0, kicks and all.)
+            let failures = track.failures
+            track = Rollout.Track(world: world, constants: constants)
+            track.failures = failures
+        }
         started = true
+        kicked = false
         track.capture()
         let batch = GraphWriter.batch([track.window], [GraphWriter.Item(episode: 0, step: 2, noiseSeed: 0)], noise: nil, scale: scale)
         let t1 = Date()
@@ -57,10 +69,14 @@ package final class NeuralStepper: RigidBodyStepper {
         timing.graphs += 1
     }
 
+    package func commandsWillRun(_ world: PhysicsWorld) {
+        beforeCommands.removeAll(keepingCapacity: true)
+        beforeCommands.append(contentsOf: world.bodies)
+        kicked = true
+    }
+
     package func reset(_ world: PhysicsWorld) {
-        let failures = track.failures
-        track = Rollout.Track(world: world, constants: constants)
-        track.failures = failures
-        started = false
+        started = false   // (the first step makes the track again from the world's start)
+        kicked = false
     }
 }

@@ -5,12 +5,31 @@ import MetalRenderer
 
 /// The neural pile (Scene+NeuralPile.swift) at the physics look, stepped by the network (`neuralpile`) or by the solver
 /// (`neuralpilereal`), the same seed in both, so the two modes' PNGs compare frame for frame: paused at 1, 3 and 10 s;
-/// the far pile at 3 s, and a pile over a heightfield and a ramp (seed 129) at 3 s; then the first 10 s moving for timing (the frame's `cpu` column is the steps' time). Each
-/// setting with the network prints its steps' time per part when it ends.
+/// the far pile at 3 s, and a pile over a heightfield and a ramp (seed 129) at 3 s; a pile with shots and a blast
+/// (seed 669, a test seed: two shots at 2.2 s, a blast at 7.1 s) just after each; then the first 10 s moving for timing
+/// (the frame's `cpu` column is the steps' time). Each setting prints how many bodies sleep when it ends, and with the
+/// network its steps' time per part.
 extension Benchmark {
     static let neuralPileModes: [String: () -> [Config]] = [
         "neuralpile": { neuralPile(.neural) }, "neuralpilereal": { neuralPile(.solver) },
+        "neuralpilevideo": { neuralPileVideo() },
     ]
+
+    /// The neural pile's video (`recording`; `.claude/skills/offscreen/scripts/video.sh -m neuralpilevideo` writes one mp4
+    /// per setting): the first 10 s of a test seed with two shots and a blast (669), stepped by the network, then by the
+    /// solver, from the scene's camera. The clock starts at -1 s, so that the warm-up's second ends as the first frame is
+    /// recorded (the physics waits until 0).
+    static func neuralPileVideo(seed: Int = 669) -> [Config] {
+        PhysicsSettings.Stepper.allCases.map { stepper in
+            var scene = SceneSettings(kind: .neuralPile)
+            scene.physics.stepper = stepper
+            scene.physics.pileSeed = seed
+            var c = Config(stepper == .neural ? "network" : "solver", scale: RenderSettings.physicsScale, upscale: 3, gi: nil,
+                           scene: scene) { $0.usePhysicsLook() }.frames(601).recording()
+            c.startTime = -Float(60) / 60   // Benchmark.warmupFrames x fixedDt
+            return c
+        }
+    }
 
     static func neuralPile(_ stepper: PhysicsSettings.Stepper) -> [Config] {
         var scene = SceneSettings(kind: .neuralPile)
@@ -19,11 +38,20 @@ extension Benchmark {
         var out: [Config] = [1, 3, 10].map { base.named("\(Int($0)) s").still(at: $0) }
         out.append(base.named("far 3 s").with { $0.scene.physics.pileFar = true }.still(at: 3))
         out.append(base.named("heightfield 3 s").with { $0.scene.physics.pileSeed = 129 }.still(at: 3))   // (and a ramp)
+        let events = base.with { $0.scene.physics.pileSeed = 669 }
+        out.append(events.named("shots 2.4 s").still(at: 2.4))
+        out.append(events.named("blast 7.3 s").still(at: 7.3))
+        out.append(events.named("events 10 s").still(at: 10))
         out.append(base.named("moving").frames(600))
         out.append(base.named("far moving").with { $0.scene.physics.pileFar = true }.frames(600))
         return out.map { c in
             var c = c
             c.captureHook = { renderer in
+                if let w = renderer.scene.physics {
+                    let enabled = w.bodies.filter { $0.info.y & PhysicsWorld.disabledBit == 0 }
+                    let asleep = enabled.filter { $0.info.y & PhysicsWorld.asleep != 0 }.count
+                    print("neural pile (\(c.name), \(stepper.title)): \(asleep) of \(enabled.count) bodies asleep at step \(w.stepIndex)")
+                }
                 guard let s = renderer.scene.neuralStepper else { return }
                 let t = s.timing, n = Double(max(t.steps, 1)) / 1000
                 print(String(format: "neural stepper (%@): %d steps, %d bodies, ms per step: features %.2f, network %.2f, integrate %.2f; %d failed",

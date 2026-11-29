@@ -113,12 +113,27 @@ struct DeterminismReport: Codable {
     var whole = PoseCheck()
 }
 
+/// The rollouts' summaries over the episodes of one kind (with a grab, with shots or blasts, with neither); no chaos
+/// floor and no jitter.
+struct GroupReport: Codable {
+    var name = ""
+    var episodes = 0
+    var fromStart = RolloutReport()
+    var fromMiddle = RolloutReport()
+    /// While a grab holds, from row 0: the held point's mean distance from the target (m), the rollout's and the
+    /// solver's (nil without a grab).
+    var grabGap: Double?
+    var realGrabGap: Double?
+}
+
 struct SetReport: Codable {
     var episodes = 0
     var meanBodies = 0.0
     var fromStart = RolloutReport()
     var fromMiddle = RolloutReport()
     var batched = CostReport()
+    /// Present when some episode has a grab, shots or blasts (older files lack it).
+    var groups: [GroupReport]?
 }
 
 struct EvalReport: Codable {
@@ -217,6 +232,31 @@ struct EvalReport: Codable {
         }
         rollouts("Rollout (a): from row 0") { $0.fromStart }
         rollouts("Rollout (b): from row 300") { $0.fromMiddle }
+
+        let grouped = names.filter { sets[$0]!.groups != nil }
+        if !grouped.isEmpty {
+            out += "\n## By what the episode has\n\n"
+            out += "Episodes with a grab, with shots or blasts, and with neither (one with both is in both of the first two); mean errors from row 0 "
+            out += "(position as error / radius, rotation in degrees), explosions as the share of episodes. No chaos floor per group.\n\n"
+            for n in grouped {
+                let groups = sets[n]!.groups!
+                out += "### \(n)\n\n"
+                out += "| | " + groups.map(\.name).joined(separator: " | ") + " |\n|---|" + groups.map { _ in "---:|" }.joined() + "\n"
+                func row(_ label: String, _ cell: (GroupReport) -> String) { out += "| \(label) | " + groups.map(cell).joined(separator: " | ") + " |\n" }
+                row("episodes") { "\($0.episodes)" }
+                for h in [1, 10, 60, 300] {
+                    row("position at \(h)") { g in g.fromStart.horizons.firstIndex(of: h).map { f(g.fromStart.position[$0].mean, 3) } ?? "-" }
+                }
+                for h in [1, 10, 60, 300] {
+                    row("rotation at \(h)") { g in g.fromStart.horizons.firstIndex(of: h).map { f(g.fromStart.rotation[$0].mean, 2) } ?? "-" }
+                }
+                row("explosions") { f(100 * $0.fromStart.explosionShare, 1) + " %" }
+                row("held point to target, mm (solver)") { g in
+                    g.grabGap.map { f(1000 * $0, 1) + " (" + f(1000 * (g.realGrabGap ?? .nan), 1) + ")" } ?? "-"
+                }
+                out += "\n"
+            }
+        }
 
         out += "\n## Cost\n\n"
         out += "ms per world-step (one world's step) in lockstep batches of \(batch) tracks; the network's call is shared over its worlds.\n\n"

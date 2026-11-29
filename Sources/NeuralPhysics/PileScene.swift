@@ -120,6 +120,9 @@ package enum PileScene {
     package static let episodeSteps = 600
 
     private static let shotRadiusRange: ClosedRange<Float> = 0.03...0.06
+    /// The shots' ball (each shot's: training saw no other): its radius (m), density (kg/m³), friction, restitution.
+    package static let shotBall = (radius: shotRadiusRange.lowerBound + 0.5 * (shotRadiusRange.upperBound - shotRadiusRange.lowerBound),
+                                   density: Float(1500), friction: Float(0.5), restitution: Float(0.2))
 
     // MARK: Specs
 
@@ -338,9 +341,8 @@ package enum PileScene {
         }
         for e in spec.events {
             guard case .shot(_, let body, let origin, _, _) = e else { continue }
-            let r = shotRadiusRange.lowerBound + 0.5 * (shotRadiusRange.upperBound - shotRadiusRange.lowerBound)
-            let k = w.addBody(sdf: body, SDFShape(.sphere(radius: r)), transform: translate(origin), instance: body, density: 1500,
-                              friction: 0.5, restitution: 0.2)
+            let k = w.addBody(sdf: body, SDFShape(.sphere(radius: shotBall.radius)), transform: translate(origin), instance: body,
+                              density: shotBall.density, friction: shotBall.friction, restitution: shotBall.restitution)
             w.bodies[k].info.y |= PhysicsWorld.disabledBit
         }
         w.finish()

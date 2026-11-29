@@ -2090,6 +2090,39 @@ The CPU step (`PhysicsCPU.swift` and the files beside it) is the GPU's reference
   * The workers spin for about 50 µs after each stage, which costs power.
   * Not yet tried by hand in the window: grab, shoot and blast with the stepper on.
 
+### Neural rigid bodies
+
+A network trained with MLX Swift steps piles of boxes, spheres and cylinders in place of the solver's substeps (`Sources/NeuralPhysics/`, the trainer `Sources/NeuralPhysicsTrainer/`, the scene `METALRENDERER_SCENE=neuralpile`). It's a research prototype: it learned from this engine's own CPU solver, and it is judged against it.
+
+* **The hook** (`PhysicsStepper.swift`): a world with a `RigidBodyStepper` runs its step as ever up to the substeps (its commands, the broad and narrow phase, waking), then the stepper moves the bodies, then the step ends as ever (`settle`: who sleeps). `SolverStepper` is the solver as a stepper, bit for bit the same steps as none. Only the CPU steps a world with a stepper, and only one with bodies alone (`stepperBlockers`: no particles, cloth, joints, soft bodies, fractured objects, cars or liquids).
+* **The network** (`ContactGNN`, encode-process-decode over the step's contacts, 8 rounds of 128 wide): a node per body (its velocities over the last three steps, its rotation, shape, mass, inertia, friction, restitution, and a grab's pull), an edge per contact pair from the step's own narrow phase (both ways between bodies, one way from a static: any SDF, heightfields too). Positions never enter, so a pile moved anywhere steps the same. It predicts each body's change of step velocity, (x(t+1) − x(t)) / dt, and its turn; the bodies are moved by that. Its sum over each body's edges is in a fixed order, so a replay gives the same bits (MLX's GPU scatter-add didn't, and a pile turned the last bits into metres within a second).
+* **Shots, blasts, the grab and sleep.** Shots and blasts are the world's commands (`PhysicsWorld.command`): they change the bodies' velocities at the step's start, before the stepper, which takes the change into its velocity history as training did (`commandsWillRun`, `NeuralStepper`); a replay does them again. The grab is the solver's own pull, applied to the held body after the network's step (`Rollout.hold`): the solver always keeps the held point within about a centimetre of the target, so the network never learned to pull from further, and on its own the held point trailed 32 cm behind (15 mm with the pull; the solver 11). Sleep is the engine's rule, unchanged.
+* **The scene** (`Scene+NeuralPile.swift`, `NeuralPilePlayer.swift`): one of the training generator's piles by seed (`pileseed`, default 269, a test seed the network never saw: 182 bodies over a bowl, a box and a ramp; `pilefar`: the far set's 600 to 1500 bodies), its world the training world body for body, with its seed's own shots and blasts. **N** switches between the network and the solver (the scene starts again). **1** grab, **2** shoot (the training ball, 14 m/s from the camera), **3** blast (1.5 m, 5 m/s). A box in the corner shows the network's ms a step. The network is `Assets/NeuralPhysics/pile.safetensors` (Git LFS, 4 MB), loaded once.
+* **Training** (`NeuralPhysicsTrainer`, data and runs in `~/MetalRendererNeuralPhysics/`, outside git; release build: `swift build -c release --product NeuralPhysicsTrainer`):
+  * `generate piles-1 --episodes 1000`: 10 s piles on the solver, 16 to 512 bodies (far ones 600 to 1500), dropped, spilled or stacked over 1 to 6 statics, a fifth with a grab, a fifth with shots or blasts; episodes are seeds plus the states, `check` replays them to the bit. `prepare` finds each step's contacts again (the same code as the runtime, bit for bit the solver's).
+  * `train gnn-1 --data piles-1 --model gnn` (one-step, GNS's noise on the history, Huber loss), then `finetune gnn-2 --from gnn-1` (pushforward: unroll the network a few steps, train back to the true motion, a penalty on deepened overlap).
+  * `eval gnn-2`: the test split's 100 piles and 20 far ones, rolled out from row 0 and from row 300 against the solver, with a chaos floor (the solver nudged 0.1 mm), split by piles with a grab, with shots or blasts, and with neither; `report.md` and `eval.json` in the run. `export gnn-2` writes the app's file. `spec <seed>` prints what a seed builds; `bench-stepper` and `bench-curve` time the stepper.
+  * A neighbour MLP (`--model mlp`) was the other candidate: a third of the cost and less jitter at rest, but a fifth of the far drops exploded.
+* **How close** (`eval gnn-2`, November 2026): one step, 0.04 of a body's radius and 2.7°; ten steps, 0.5 radii. Past about 60 steps of a drop no simulator stays close, the solver nudged a tenth of a millimetre included, so a drop is judged on its first steps and settled piles (from row 300) up to 300 steps: 0.15 radii and 6° at 60 steps, 1.1 radii at 300 (far piles 0.65). Explosions: 1% of piles (two small ones and a far one, none just after a shot or blast). Overlap: the deepest per step averages 25 mm through the drops against the solver's 18 (far piles 84 against 77), and 16 against 13 on settled piles (the drops start with bodies overlapping, up to 37 cm in both).
+* **Sleep and rest:** settled bodies keep a jitter of about 30 mm/s that the solver's don't, so fewer sleep: 109 of 182 at 10 s against the solver's 164 (`-m neuralpile` and `neuralpilereal` print the counts).
+* **What it costs** (M4 Max, release, ms a step): the stepper (network on the GPU, the step's own broad and narrow phase and settle on the CPU) against the solver, on tiles of seed 39's pile on a plane (`bench-curve`, 120 steps after 10):
+
+  | bodies | stepper | of which network | solver | stepper / solver |
+  |---:|---:|---:|---:|---:|
+  | 256 | 2.5 | 2.2 | 1.4 | 1.8 |
+  | 1024 | 6.7 | 5.5 | 3.8 | 1.8 |
+  | 4096 | 21.0 | 17.1 | 13.3 | 1.6 |
+  | 16384 | 66.9 | 52.9 | 51.2 | 1.3 |
+
+  The features (the graph's arrays) are 2-5% of it and the moves under 1%; the network is the cost, linear above about 2000 bodies (3.2 µs a body). In the app the steps run on the physics thread, beside the frame.
+* **Benchmarks:** `-m neuralpile` and `neuralpilereal` (the same seeds, network and solver): stills at 1, 3 and 10 s, the far pile, a heightfield, seed 669's shots and blast, then 10 s moving; each setting prints its sleepers and the stepper's time by part. `video.sh -m neuralpilevideo` films seed 669 with each.
+* **Checked:** `NeuralStepperTests` (the world stepping itself, with its commands and a grab, gives the bits the evaluation's rollouts give; a replay the same), `NeuralPileTests` (the scene's world is the training world; its shots fly), `ContactsTests` (contacts found again are the solver's), `RolloutTests`, `ContactGNNTests`, `GraphWriterTests`.
+* **Limits:**
+  * Rest jitter (above); more rollout fine-tuning on settled piles is the lever.
+  * It costs more than the solver it replaces at every size measured (1.3 to 1.8 times, up to 16k bodies).
+  * Only boxes, spheres and cylinders (`PileShape(sdf:)`), and only the training world's frictions and 16 substeps' look.
+  * Xcode's Debug scheme builds MLX's C++ unoptimised, so the network is about 3.5 times slower there (`Tools/devflags.sh` adds `-Xcxx -O2` for the dev build).
+
 ### Particles
 
 GPU particle effects as modern engines run them (Niagara, VFX Graph), but **ray traced**: their particles show in the camera's view, in reflections and in shadows (`Particles.swift`, `ParticlesGPU.swift`, `Shaders/ParticleSim.metal`, `Shaders/ParticleTrace.metal`), with the same steps on the CPU as their reference (`ParticleMath.swift`, `VFX/VFXInterpreter.swift`). Its effects are graphs (VFX graphs, below). The **Particles** scene (`METALRENDERER_SCENE=particles`, `Scene+Particles.swift`) is a dark studio with a glossy floor:

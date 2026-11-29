@@ -48,6 +48,9 @@ private struct Acc {
     var exploded = false
     var firstRow = -1
     var failures = 0
+    /// While a grab holds: the held point's distance from the grab's target (m), summed over the rows, in the rollout and
+    /// in the episode (the solver's), and the rows.
+    var grabGap = 0.0, realGrabGap = 0.0, grabRows = 0
 
     init(horizons: Int) {
         position = [Double](repeating: .nan, count: horizons)
@@ -152,7 +155,9 @@ private func runRollout(_ preps: [Prep], _ rollout: Rollout, row0: Int, steps: I
                     }
                     let speed = simd_length(u)
                     if !(speed <= top) && simd_length(ut3) <= top { boom = true }
-                    if !(x.x > -60 && x.x < 60 && x.z > -60 && x.z < 60 && x.y > -5 && x.y < 60) { boom = true }
+                    // (Out of bounds where the solver's body isn't: a shot that misses rolls as far in both.)
+                    func inside(_ x: SIMD3<Float>) -> Bool { x.x > -60 && x.x < 60 && x.z > -60 && x.z < 60 && x.y > -5 && x.y < 60 }
+                    if !inside(x) && inside(xt) { boom = true }
                     if last {
                         centresR.append(x)
                         centresT.append(xt)
@@ -160,7 +165,23 @@ private func runRollout(_ preps: [Prep], _ rollout: Rollout, row0: Int, steps: I
                     }
                 }
             }}}}}
-            if boom && !accs[k].exploded { accs[k].exploded = true; accs[k].firstRow = row }
+            if boom && !accs[k].exploded {
+                accs[k].exploded = true
+                accs[k].firstRow = row
+                print("exploded: seed \(p.spec.seed)\(p.spec.far ? " far" : "") at row \(row) (from row \(row0)); events at \(p.spec.events.map(\.step))")
+            }
+            // How closely the held body follows the grab (both runs have the same target: the spec's, `apply`'s).
+            let g = track.world.grab
+            if g.target.w > 0, Int(g.body) < B {
+                let i = Int(g.body), b = track.world.bodies[i], s = p.episode.stateIndex(row, i), st = p.episode.state
+                let anchor = SIMD3(g.anchor.x, g.anchor.y, g.anchor.z), target = SIMD3(g.target.x, g.target.y, g.target.z)
+                let held = PhysicsMath.xyz(b.position) + PhysicsMath.qrot(b.rotation, anchor)
+                let real = SIMD3(st[s], st[s + 1], st[s + 2]) + PhysicsMath.qrot(SIMD4(st[s + 3], st[s + 4], st[s + 5], st[s + 6]), anchor)
+                let gr = p.episode.grab, r = row * Episode.grabWidth
+                accs[k].grabGap += Double(simd_length(held - target))
+                accs[k].realGrabGap += Double(simd_length(real - SIMD3(gr[r], gr[r + 1], gr[r + 2])))
+                accs[k].grabRows += 1
+            }
             if mass > 0 {
                 let r = energyR / mass, t = energyT / mass
                 accs[k].rolloutRise = max(accs[k].rolloutRise, r - accs[k].realStart)
@@ -383,6 +404,7 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
         var jitter = JitterSums()
         var timing = TimingSum()
         var bodies = 0, hasContacts = true, episodes = 0
+        var hasGrab: [Bool] = [], hasEvents: [Bool] = []   // (per episode, in the accs' order)
         var batchStart = 0
         while batchStart < set.seeds.count {
             let seeds = set.seeds[batchStart..<min(batchStart + G, set.seeds.count)]
@@ -393,6 +415,8 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
             hasContacts = hasContacts && preps.allSatisfy { $0.contacts != nil }
             bodies += preps.reduce(0) { $0 + $1.episode.bodyCount }
             episodes += preps.count
+            hasGrab += preps.map { $0.spec.grab != nil }
+            hasEvents += preps.map { $0.spec.shotCount + $0.spec.blastCount > 0 }
             print(String(format: "%@ batch of %d built in %.1f s", set.name, preps.count, Date().timeIntervalSince(t0)))
             let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser)
             for (index, kind) in kinds.enumerated() {
@@ -417,6 +441,30 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
         s.fromStart = summarise(accs[0], startRow: 0, steps: 600, horizons: kinds[0].horizons, jitter: jitter, hasContacts: hasContacts, chaos: chaos[0])
         s.fromMiddle = summarise(accs[1], startRow: 300, steps: 300, horizons: kinds[1].horizons, jitter: nil, hasContacts: hasContacts, chaos: chaos[1])
         s.batched = cost(timing)
+        // The same summaries over the episodes with a grab, with shots or blasts, and with neither (one with both is in
+        // both of the first two). No chaos floor and no jitter per group.
+        let membership: [(name: String, picks: [Int])] = [
+            ("grab", hasGrab.indices.filter { hasGrab[$0] }),
+            ("shots or blasts", hasEvents.indices.filter { hasEvents[$0] }),
+            ("neither", hasGrab.indices.filter { !hasGrab[$0] && !hasEvents[$0] })
+        ]
+        var groups: [GroupReport] = []
+        for m in membership where !m.picks.isEmpty {
+            var g = GroupReport()
+            g.name = m.name
+            g.episodes = m.picks.count
+            g.fromStart = summarise(m.picks.map { accs[0][$0] }, startRow: 0, steps: 600, horizons: kinds[0].horizons, jitter: nil, hasContacts: hasContacts)
+            g.fromMiddle = summarise(m.picks.map { accs[1][$0] }, startRow: 300, steps: 300, horizons: kinds[1].horizons, jitter: nil, hasContacts: hasContacts)
+            let rows = m.picks.reduce(0) { $0 + accs[0][$1].grabRows }
+            if rows > 0 {
+                g.grabGap = m.picks.reduce(0.0) { $0 + accs[0][$1].grabGap } / Double(rows)
+                g.realGrabGap = m.picks.reduce(0.0) { $0 + accs[0][$1].realGrabGap } / Double(rows)
+            }
+            groups.append(g)
+        }
+        print("\(set.name) groups: " + membership.map { "\($0.name) \($0.picks.count)" }.joined(separator: ", ") + " episodes")
+        // (a set with no grab, shots or blasts is one group, "neither": no table)
+        if groups.contains(where: { $0.name != "neither" }) { s.groups = groups }
         report.sets[set.name] = s
     }
 

@@ -26,14 +26,18 @@ extension Scene {
     /// Steps the scene's bodies with the learned surrogate (NeuralStepper) if the scene may (`learnedBodies`) and the
     /// settings ask for it (`PhysicsSettings.stepper`), after the world is finished (it takes the bodies' constants).
     /// Otherwise the solver steps them, as always; if the network was asked for and can't step this world, it says why.
-    /// A world with a stepper is stepped on the CPU (Renderer+Setup's `onGPU`).
+    /// A world with a stepper is stepped on the CPU (Renderer+Setup's `onGPU`). The solver steps such a scene as a
+    /// stepper too (`SolverStepper`: the same steps as none), so that its shots and blasts, commands a world without
+    /// fractured objects runs only with a stepper, are the same with either.
     func installBodyStepper() {
-        guard settings.kind.definition.learnedBodies, settings.physics.stepper == .neural, let world = physics else { return }
+        guard settings.kind.definition.learnedBodies, let world = physics else { return }
+        let solver = { if world.stepperBlockers.isEmpty { world.use(SolverStepper()) } }
+        guard settings.physics.stepper == .neural else { return solver() }
         if let reason = neuralStepperBlocker(world) {
             print("Neural physics: the solver steps this scene's bodies (\(reason))")
-            return
+            return solver()
         }
-        guard let surrogate = NeuralModels.pile else { return }
+        guard let surrogate = NeuralModels.pile else { return solver() }
         var shapes: [PileShape] = []
         shapes.reserveCapacity(world.bodies.count)
         for b in world.bodies {

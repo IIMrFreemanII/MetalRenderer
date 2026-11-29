@@ -40,7 +40,8 @@ extension PhysicsWorld {
     package func beginStep() -> (GPUPhysicsParams, [SIMD8<Float>]) {
         _ = shapeData   // (made here, if the shapes changed: the stages read it from every core)
         let p = params
-        if fractures { beginFractureStep() } else if hasCars { beginCarStep() }   // the shots, blasts, cars' input of this step
+        // The shots, blasts, cars' input of this step (a stepper's world: its shots, blasts and wakes, PhysicsStepper.swift).
+        if fractures { beginFractureStep() } else if hasCars || stepper != nil { runCommands(UInt32(stepIndex)) }
         broadPhase(p)
         wake(p)
         link()
