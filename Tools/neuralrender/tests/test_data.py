@@ -1,0 +1,94 @@
+import numpy as np
+
+import data
+import rays
+import rooms
+import shards
+import tokens
+
+H, W = 10, 16
+
+
+def make_shards(root, seeds_per_shard=((2, 3), (4, 5)), name="t", set="usual"):
+    rng = np.random.default_rng(0)
+    for index, seeds in enumerate(seeds_per_shard):
+        specs = [rooms.generate(s, set) for s in seeds]
+        enc = [tokens.encode(s, v) for s in specs for v in range(4)]
+        tk, mk = np.stack([e[0] for e in enc]), np.stack([e[1] for e in enc])
+        meta = np.array([[s, v, 1, 0] for s in seeds for v in range(4)], np.int64)
+        image = (rng.random((len(tk), H, W, 3)) * 2).astype(np.float16)
+        shards.write_shard(shards.shard_path(root / "data", name, set, index), tk, mk, image, meta, specs)
+
+
+def test_load_and_counts(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    assert len(s) == 16 and (s.height, s.width) == (H, W)
+    assert s.tokens.shape == (16, 24, 32) and s.objects.shape == (16,)
+    assert s.objects[0] == len(rooms.generate(2).objects)
+    assert len(data.Samples.load(tmp_path, "t", "usual", max_shards=1)) == 8
+    assert len(s.first(5)) == 5
+
+
+def test_split_selection(tmp_path):
+    make_shards(tmp_path, ((0, 1, 2, 3), (20, 21, 22, 23)))
+    s = data.Samples.load(tmp_path, "t", "usual")
+    for name in ("train", "val", "test"):
+        sel = s.select(name)
+        assert len(sel) > 0
+        assert all(rooms.split(int(x)) == name for x in sel.meta[:, 0])
+    assert len(s.select("val")) == 8 and len(s.select("test")) == 8
+    assert len(data.Samples.load(tmp_path, "t", "usual", split="train")) == 16
+    make_shards(tmp_path, ((0, 1),), set="crowded")
+    c = data.Samples.load(tmp_path, "t", "crowded")
+    assert len(c.select("train")) == len(c) == 8
+
+
+def test_no_jitter_rays_and_targets(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    b = data.sample_batch(s, np.random.default_rng(1), 4, 32, jitter=False)
+    assert b["rays"].shape == (4, 32, 3) and b["target"].dtype == np.float32 and b["tokens"].shape == (4, 24, 32)
+    d = rays.directions(W, H)
+    # the batch's samples are found by matching the target pixel; each batch row came from one sample
+    for k in range(4):
+        i, j = b["pixels"][k, :, 0], b["pixels"][k, :, 1]
+        assert np.allclose(b["rays"][k], d[i, j], atol=1e-6)
+        match = [n for n in range(len(s)) if np.array_equal(s.image[n][i, j].astype(np.float32), b["target"][k])]
+        assert match
+
+
+def test_jitter_stays_in_pixel(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    b = data.sample_batch(s, np.random.default_rng(2), 2, 64, jitter=True)
+    d = rays.directions(W, H)
+    i, j = b["pixels"][..., 0], b["pixels"][..., 1]
+    assert not np.allclose(b["rays"], d[i, j], atol=1e-7)
+    assert np.allclose(b["rays"], d[i, j], atol=0.2)
+
+
+def test_shuffle_keeps_token_with_mask(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    b = data.sample_batch(s, np.random.default_rng(3), 6, 4, jitter=False)
+    originals = {tuple(np.round(r, 5)): m for n in range(len(s)) for r, m in zip(s.tokens[n], s.mask[n])}
+    moved = False
+    for k in range(6):
+        for row, m in zip(b["tokens"][k], b["mask"][k]):
+            assert originals[tuple(np.round(row, 5))] == m
+        n = [n for n in range(len(s)) if sorted(map(tuple, s.tokens[n].tolist())) ==
+             sorted(map(tuple, b["tokens"][k].tolist()))]
+        assert n and b["mask"][k].sum() == s.mask[n[0]].sum()
+        moved |= not np.array_equal(b["tokens"][k], s.tokens[n[0]])
+    assert moved
+    plain = data.sample_batch(s, np.random.default_rng(3), 6, 4, shuffle_tokens=False)
+    assert plain["mask"].shape == (6, 24)
+
+
+def test_stream_yields_tensors(tmp_path):
+    make_shards(tmp_path)
+    s = data.Samples.load(tmp_path, "t", "usual")
+    it = iter(data.BatchStream(s, 2, 8, seed=0))
+    b = next(it)
+    assert b["rays"].shape == (2, 8, 3) and "pixels" not in b
