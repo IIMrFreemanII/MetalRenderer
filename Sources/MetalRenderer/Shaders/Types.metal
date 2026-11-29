@@ -397,8 +397,9 @@ struct NeuralOp {      // one pass of the network (GPUNeuralOp)
     uint4  dims;      // rows (with NEURAL_ROWS_FROM: the index of the count in the rows buffer), in, out, flags
     uint4  at;        // x's row stride, y's row stride, the weight's (or gain's) offset, the bias's (floats)
     float4 more;      // x the LayerNorm's epsilon
+    uint4  at2;       // the fused blocks' further offsets: b2, the norm's gain and bias, W_sr (floats)
 };
-static_assert(sizeof(NeuralOp) == 48, "NeuralOp: GPUNeuralOp");
+static_assert(sizeof(NeuralOp) == 64, "NeuralOp: GPUNeuralOp");
 
 struct NeuralBody {   // a body's BodyConstants, as the features read them
     float4 kind;      // xyz box, sphere, cylinder (one-hot); w its bounding radius
