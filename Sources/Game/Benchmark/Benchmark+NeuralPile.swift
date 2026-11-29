@@ -34,11 +34,12 @@ extension Benchmark {
     /// What the network steps, one recorded shot each (`video.sh -m neuralpileshowcase`, the frames kept to caption and
     /// join them): test seeds it never saw, from the scene's camera. A drop into a bowl, a box and ramps (269), a spill
     /// (29), a stack (259), a heightfield (149), shots and a blast (669), a far pile of 824 bodies with an arch (any
-    /// SDF: a box less a cylinder), and seed 269 again stepped by the solver, to set beside the first.
+    /// SDF: a box less a cylinder), stepped by the network on the GPU (the scene's default), and seed 269 again stepped
+    /// by the solver, to set beside the first.
     static func neuralPileShowcase() -> [Config] {
         let shots: [(name: String, seed: Int, far: Bool, stepper: PhysicsSettings.Stepper, seconds: Int)] = [
-            ("1-drop", 269, false, .neural, 8), ("2-spill", 29, false, .neural, 8), ("3-stack", 259, false, .neural, 8),
-            ("4-heightfield", 149, false, .neural, 8), ("5-shots", 669, false, .neural, 10), ("6-far", 269, true, .neural, 10),
+            ("1-drop", 269, false, .neuralGPU, 8), ("2-spill", 29, false, .neuralGPU, 8), ("3-stack", 259, false, .neuralGPU, 8),
+            ("4-heightfield", 149, false, .neuralGPU, 8), ("5-shots", 669, false, .neuralGPU, 10), ("6-far", 269, true, .neuralGPU, 10),
             ("7-solver", 269, false, .solver, 8),
         ]
         return shots.map { s in
