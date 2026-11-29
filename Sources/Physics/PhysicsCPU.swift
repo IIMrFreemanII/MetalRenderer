@@ -16,6 +16,21 @@ extension PhysicsWorld {
 
 
     private func stepStages() {
+        let (p, start) = beginStep()
+        if let stepper { stepper.step(self, p) } else { solveSubsteps(p) }   // (a learned one: PhysicsStepper.swift)
+        if hasCars { endCarStep() }
+        settle(p, start)
+        stepHair(start)
+        if fractures { endFractureStep() }     // what broke, what came free, what faded
+        if fractures && hasCars { carsGiveWay() }   // a car through what gave way (Physics+Cars.swift)
+        stepIndex += 1
+    }
+
+    /// A step's stages before the substeps: its commands, the broad phase, who wakes, the links, the moving list and
+    /// the step's contacts. Returns the step's parameters and every body's pose at its start, for `settle`.
+    /// It changes no pose, so a learned stepper's features can be found by calling it on a recorded state
+    /// (NeuralPhysics' Contacts.swift). On the pool's workers: inside `PhysicsPool.shared.run`.
+    package func beginStep() -> (GPUPhysicsParams, [SIMD8<Float>]) {
         _ = shapeData   // (made here, if the shapes changed: the stages read it from every core)
         let p = params
         if fractures { beginFractureStep() } else if hasCars { beginCarStep() }   // the shots, blasts, cars' input of this step
@@ -30,13 +45,7 @@ extension PhysicsWorld {
         listMoving()
         let start = bodies.map { SIMD8<Float>(lowHalf: $0.position, highHalf: $0.rotation) }
         narrowPhase(p, refresh: false)
-        if let stepper { stepper.step(self, p) } else { solveSubsteps(p) }   // (a learned one: PhysicsStepper.swift)
-        if hasCars { endCarStep() }
-        settle(p, start)
-        stepHair(start)
-        if fractures { endFractureStep() }     // what broke, what came free, what faded
-        if fractures && hasCars { carsGiveWay() }   // a car through what gave way (Physics+Cars.swift)
-        stepIndex += 1
+        return (p, start)
     }
 
     /// The solver: the step's pairs coloured, then `substeps` substeps of everything the world has (the bodies'

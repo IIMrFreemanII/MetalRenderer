@@ -76,8 +76,11 @@ final class DatasetTests: XCTestCase {
         var dataset = try Dataset.create(root: root)
         for seed in 0..<20 as Range<UInt64> { try dataset.write(tinyEpisode(seed: seed), far: seed >= 18, seconds: 0) }
         XCTAssertEqual(dataset.seeds(split: .train), [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17])
-        XCTAssertEqual(dataset.seeds(split: .val), [8, 18])
-        XCTAssertEqual(dataset.seeds(split: .test), [9, 19])
+        // (The far episodes are a test set of their own: no split of the usual ones holds them, whatever their seed.)
+        XCTAssertEqual(dataset.seeds(split: .val), [8])
+        XCTAssertEqual(dataset.seeds(split: .test), [9])
+        XCTAssertEqual(dataset.seeds(far: true), [18, 19])
+        XCTAssertEqual(dataset.seeds(split: .val, far: nil), [8, 18])
         XCTAssertEqual(dataset.index.episodes.filter(\.far).map(\.seed), [18, 19])
     }
 

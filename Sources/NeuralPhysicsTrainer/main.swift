@@ -2,6 +2,8 @@ import Foundation
 import MLX
 import NeuralPhysics
 
+// (Line by line, also into a file or a pipe: a run's progress is watched as it goes.)
+setvbuf(stdout, nil, _IOLBF, 0)
 let arguments = Array(CommandLine.arguments.dropFirst())
 
 switch arguments.first {
@@ -13,6 +15,14 @@ case "generate":
     exit(generate(Array(arguments.dropFirst())))
 case "check":
     exit(check(Array(arguments.dropFirst())))
+case "prepare":
+    exit(prepare(Array(arguments.dropFirst())))
+case "train":
+    exit(train(Array(arguments.dropFirst())))
+case "bench-loader":
+    exit(benchLoader(Array(arguments.dropFirst())))
+case "stats":
+    exit(stats(Array(arguments.dropFirst())))
 default:
     print("""
     usage: NeuralPhysicsTrainer <command>
@@ -21,7 +31,12 @@ default:
                  record N piles (600 steps each) into ~/MetalRendererNeuralPhysics/datasets/<name>; resumes
       check <name> [--replays K] [--root DIR]
                  rebuild K episodes from their seeds, compare the bits with the files, print stats
-      train      not yet
+      prepare <dataset> [--root DIR] [--split train|val|test]
+                 find each episode's contacts again, write contacts/<seed>.safetensors (resumes)
+      train <run> --data <dataset> --model gnn|mlp [--steps N] [--graphs N] [--lr R] [--lr-end R]
+            [--noise-linear V] [--noise-angular V] [--width W] [--rounds R] [--edge-width W] [--layers L]
+            [--val-every N] [--checkpoint-every N] [--seed S] [--root DIR] [--runs-root DIR] [--from RUN]
+                 one-step training into ~/MetalRendererNeuralPhysics/runs/<run>; --steps is the total, --from goes on
       eval       not yet
       rollout    not yet
       export     not yet

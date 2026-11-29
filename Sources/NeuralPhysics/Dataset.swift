@@ -93,9 +93,10 @@ package struct Dataset {
 
     package func contains(seed: UInt64) -> Bool { index.episodes.contains { $0.seed == seed } }
 
-    /// The seeds of one split (all when nil), in the order they were written.
-    package func seeds(split: DatasetSplit? = nil) -> [UInt64] {
-        index.episodes.filter { split == nil || $0.split == split }.map(\.seed)
+    /// The seeds of one split (all when nil), in the order they were written. A split is of the training episodes
+    /// only: the far ones (`far: true`) are a test set of their own, whatever their seed (nil: every episode).
+    package func seeds(split: DatasetSplit? = nil, far: Bool? = false) -> [UInt64] {
+        index.episodes.filter { (far == nil || $0.far == far) && (split == nil || $0.split == split) }.map(\.seed)
     }
 
     /// Writes the episode's shard, then the index with its entry (a seed written again replaces its entry).
@@ -107,6 +108,7 @@ package struct Dataset {
                 SafeTensors.Tensor("state", episode.state, shape: [T, B, Episode.stateWidth]),
                 SafeTensors.Tensor("flags", episode.flags, shape: [T, B]),
                 SafeTensors.Tensor("grab", episode.grab, shape: [T, Episode.grabWidth]),
+                SafeTensors.Tensor("kicks", episode.kicks, shape: [episode.kicks.count / Episode.kickWidth, Episode.kickWidth]),
                 SafeTensors.Tensor("seed", [episode.seed], shape: [1]),
                 SafeTensors.Tensor("info", [Int32(episode.steps), Int32(B), Int32(episode.version)], shape: [3])
             ], metadata: ["pileVersion": String(episode.version)], to: url)
@@ -122,7 +124,7 @@ package struct Dataset {
         guard let entry = index.episodes.first(where: { $0.seed == seed }) else { throw DatasetError(description: "seed \(seed) is not in the dataset") }
         let (tensors, _) = try SafeTensors.read(shardURL(entry.file))
         guard let info = tensors["info"]?.int32s, info.count == 3, let state = tensors["state"], let flags = tensors["flags"],
-              let grab = tensors["grab"], let stored = tensors["seed"]?.uint64s.first else {
+              let grab = tensors["grab"], let kicks = tensors["kicks"], let stored = tensors["seed"]?.uint64s.first else {
             throw DatasetError(description: "\(entry.file) is missing a tensor")
         }
         guard Int(info[2]) == PileScene.version else {
@@ -130,7 +132,7 @@ package struct Dataset {
         }
         guard stored == seed else { throw DatasetError(description: "\(entry.file) holds seed \(stored), not \(seed)") }
         return Episode(seed: seed, version: Int(info[2]), steps: Int(info[0]), bodyCount: Int(info[1]), state: state.floats,
-                       flags: flags.uint32s, grab: grab.floats)
+                       flags: flags.uint32s, grab: grab.floats, kicks: kicks.floats)
     }
 
     private func writeIndex() throws {
