@@ -47,6 +47,8 @@ struct FinetuneConfig: Codable {
     var seed: UInt64 = 7
     var root: String? = nil
     var runsRoot: String? = nil
+    /// Where the network's edges come from (its source run's).
+    var contacts: ContactSource? = nil
 }
 
 /// `finetune <run> --from <run>`: rollout fine-tuning by the pushforward trick (Brandstetter et al. 2022). Each item
@@ -60,7 +62,7 @@ func finetune(_ arguments: [String]) -> Int32 {
         print("usage: finetune <run> --from <run> [--from-step S] [--steps N] [--graphs N] [--lr R] [--lr-end R] [--depth-start K] [--depth-end K]")
         print("                [--huber D] [--penetration W] [--tolerance M] [--drift F] [--pool P] [--swap-every N] [--val-every N]")
         print("                [--rest-share F] [--rest-rows N] [--rest-weight W] [--rest-targets correct|stop]")
-        print("                [--checkpoint-every N] [--seed S] [--data <dataset>] [--root DIR] [--runs-root DIR]")
+        print("                [--checkpoint-every N] [--seed S] [--data <dataset>] [--contacts narrow|probe] [--root DIR] [--runs-root DIR]")
         return 2
     }
     func number<T: LosslessStringConvertible>(_ key: String, _ fallback: T) -> T { options.values[key].flatMap { T($0) } ?? fallback }
@@ -70,6 +72,14 @@ func finetune(_ arguments: [String]) -> Int32 {
     let source = RunFolder(name: from, runsRoot: config.runsRoot)
     do {
         let sourceConfig = try source.readConfig()
+        if let c = options.values["contacts"] {
+            guard let requested = ContactSource(rawValue: c) else { print("finetune: --contacts is narrow or probe"); return 2 }
+            guard requested == sourceConfig.source else {
+                print("finetune: --contacts \(c) differs from run \(from)'s (\(sourceConfig.source.rawValue)): a fine-tuning keeps the run's contacts")
+                return 2
+            }
+        }
+        config.contacts = sourceConfig.source
         config.data = options.values["data"] ?? sourceConfig.data
         config.root = options.values["root"] ?? sourceConfig.root
         config.steps = number("steps", config.steps)
@@ -196,7 +206,7 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
     var valEntries: [PoolEntry] = []
     for s in valSeeds { valEntries.append(try PoolEntry(dataset, seed: s)) }
     let valWorlds2: [PhysicsWorld] = valEntries.map { PileScene.world($0.spec) }   // (the row-300 tracks')
-    let validationRollout = Rollout(network: model, normaliser: normaliser)
+    let validationRollout = Rollout(network: model, normaliser: normaliser, contacts: config.contacts ?? .narrow)
     let restEntries = try dataset.seeds(split: .val).prefix(24).map {
         RestEntry(spec: PileScene.spec(seed: $0, far: false), episode: try dataset.read(seed: $0), constants: try dataset.constants(seed: $0, far: false))
     }
@@ -234,7 +244,7 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
             if d == 120 { rest120 = error(row: 300, after: 120) }
         }
         // (The rest test on the val split's settled piles, 2 s: the network as it is now.)
-        let rest = restTest(restEntries, surrogate: Surrogate(model, kind: surrogate.kind, normaliser: normaliser), steps: 120)
+        let rest = restTest(restEntries, surrogate: Surrogate(model, kind: surrogate.kind, normaliser: normaliser, contacts: config.contacts ?? .narrow), steps: 120)
         print(String(format: "step %d  val error/radius  drop 10 steps %.4f  settled 60 steps %.4f  120 steps %.4f  rest: speed %.1f mm/s, turning %.1f%%, asleep at 2 s %.1f%%, drift %.1f mm  (%.1f s)",
                      step, drop10, rest60, rest120, rest.meanSpeed, 100 * rest.turningShare, 100 * (rest.asleep.last ?? 0), rest.drift,
                      Date().timeIntervalSince(t)))
@@ -280,7 +290,7 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
     }
 
     let optimizer = Adam(learningRate: config.lr)
-    let rollout = Rollout(network: model, normaliser: normaliser)
+    let rollout = Rollout(network: model, normaliser: normaliser, contacts: config.contacts ?? .narrow)
     signal(SIGINT) { _ in finetuneStop = 1 }
     signal(SIGTERM) { _ in finetuneStop = 1 }
     print("run \(folder.name): fine-tuning \(surrogate.kind.rawValue) from \(config.from) at step \(config.fromStep), \(config.steps) steps, depth \(config.depthStart) to \(config.depthEnd)")
@@ -416,12 +426,14 @@ private func finetuneRun<M: Module & SurrogateNetwork>(_ model: M, _ surrogate: 
         }
         if config.checkpointEvery > 0 && step % config.checkpointEvery == 0 {
             try folder.saveCheckpoint(step: step, model: model, kind: surrogate.kind, networkConfig: surrogate.configJSON,
-                                      normaliser: surrogate.normaliserJSON, optimizer: optimizer.state())
+                                      normaliser: surrogate.normaliserJSON, contacts: config.contacts ?? .narrow,
+                                      optimizer: optimizer.state())
         }
     }
     if lastValidated != step { validate(step) }
     try folder.saveCheckpoint(step: step, model: model, kind: surrogate.kind, networkConfig: surrogate.configJSON,
-                              normaliser: surrogate.normaliserJSON, optimizer: optimizer.state())
+                              normaliser: surrogate.normaliserJSON, contacts: config.contacts ?? .narrow,
+                                      optimizer: optimizer.state())
     print(finetuneStop != 0 ? "stopped at step \(step), checkpoint written" : "done at step \(step), checkpoint written")
     return 0
 }

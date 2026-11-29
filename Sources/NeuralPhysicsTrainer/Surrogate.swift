@@ -16,6 +16,7 @@ struct LoadedSurrogate {
     var module: Module { surrogate.module }
     var network: SurrogateNetwork { surrogate.network }
     var kind: SurrogateKind { surrogate.kind }
+    var contacts: ContactSource { surrogate.contacts }
     var configJSON: Data { surrogate.configJSON }
     var normaliser: Normaliser { surrogate.normaliser }
     var normaliserJSON: Data { surrogate.normaliserJSON }

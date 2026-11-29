@@ -8,7 +8,7 @@ package enum SurrogateKind: String, Codable {
 }
 
 /// A surrogate's `.safetensors`: the parameters, and as metadata the kind, the network's config and the normaliser (both
-/// JSON text) and the file format (1).
+/// JSON text), where its edges come from (`contacts`: "narrow" when absent) and the file format (1).
 package struct SurrogateFile {
     package static let format = 1
 
@@ -30,17 +30,20 @@ package struct SurrogateFile {
         }
     }
 
-    package static func save(_ network: Module, kind: SurrogateKind, config: Data, normaliser: Data, to url: URL) throws {
+    package static func save(_ network: Module, kind: SurrogateKind, config: Data, normaliser: Data, contacts: ContactSource = .narrow,
+                                to url: URL) throws {
         var arrays: [String: MLXArray] = [:]
         for (key, value) in network.parameters().flattened() { arrays[key] = value }
         let metadata = ["kind": kind.rawValue,
                         "config": String(decoding: config, as: UTF8.self),
                         "normaliser": String(decoding: normaliser, as: UTF8.self),
-                        "format": String(format)]
+                        "format": String(format),
+                        "contacts": contacts.rawValue]
         try MLX.save(arrays: arrays, metadata: metadata, url: url)
     }
 
-    package static func load(url: URL) throws -> (kind: SurrogateKind, configJSON: Data, normaliserJSON: Data, arrays: [String: MLXArray]) {
+    package static func load(url: URL) throws -> (kind: SurrogateKind, configJSON: Data, normaliserJSON: Data, contacts: ContactSource,
+                                                 arrays: [String: MLXArray]) {
         let (arrays, metadata) = try loadArraysAndMetadata(url: url)
         func field(_ key: String) throws -> String {
             guard let v = metadata[key] else { throw Failure.missingMetadata(key) }
@@ -50,7 +53,13 @@ package struct SurrogateFile {
         guard version == String(format) else { throw Failure.badFormat(version) }
         let kindName = try field("kind")
         guard let kind = SurrogateKind(rawValue: kindName) else { throw Failure.badFormat("kind \(kindName)") }
-        return (kind, Data(try field("config").utf8), Data(try field("normaliser").utf8), arrays)
+        // (A file without the key is every file made before the probe: the narrow phase's.)
+        var contacts = ContactSource.narrow
+        if let name = metadata["contacts"] {
+            guard let c = ContactSource(rawValue: name) else { throw Failure.badFormat("contacts \(name)") }
+            contacts = c
+        }
+        return (kind, Data(try field("config").utf8), Data(try field("normaliser").utf8), contacts, arrays)
     }
 
     /// Sets the module's parameters from the arrays; every parameter must have its array, of its shape, and every
