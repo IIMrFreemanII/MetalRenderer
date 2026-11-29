@@ -323,12 +323,14 @@ extension Renderer {
             // the CPU's, the one the network learned from): Scene+NeuralPhysics. `cpuPhysics` gives way too to a backend
             // set to the GPU (the neural pile's GPU solver, for timing).)
             let gpuStepper = scene.settings.kind.simulates ? scene.gpuBodyStepper : nil
+            if gpuStepper != nil { physics.use(nil) }   // (the CPU's network, the world's until here: Scene+NeuralPhysics)
             let cpuPhysics = scene.settings.kind.definition.cpuPhysics && scene.settings.physics.backend != .gpu
             let onGPU = scene.settings.kind.simulates && physics.stepper == nil
                 && (gpuStepper != nil || !cpuPhysics
                     && scene.settings.physics.runsOnGPU(bodies: physics.bodies.count + physics.particles.count + physics.hairStrands.count + liquid,
                                                         fractures: physics.fractures, cars: physics.hasCars))
             physics.useOnGPU(onGPU ? try gpuStepper?(device) : nil)
+            if physics.gpuStepper != nil { print("Physics: the bodies' whole step on the GPU (\(type(of: physics.gpuStepper!)))") }
             if onGPU || !physics.cloths.isEmpty || !physics.softVertices.isEmpty || !physics.hairGroups.isEmpty {
                 physicsGPU = try PhysicsGPU(device: device, world: physics, sdfScene: buffers.sdf.scene, sdfResources: buffers.sdf.buffers,
                                             slots: Renderer.maxFramesInFlight, simulates: onGPU,

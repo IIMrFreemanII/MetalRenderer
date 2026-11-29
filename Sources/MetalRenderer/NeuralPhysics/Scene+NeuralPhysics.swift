@@ -33,9 +33,10 @@ extension Scene {
     /// Otherwise the solver steps them, as always; if the network was asked for and can't step this world, it says why.
     /// A world with a CPU stepper is stepped on the CPU (Renderer+Setup's `onGPU`). The solver steps such a scene as a
     /// stepper too (`SolverStepper`: the same steps as none), so that its shots and blasts, commands a world without
-    /// fractured objects runs only with a stepper, are the same with either. The network on the GPU (`.neuralGPU`) is no
-    /// CPU stepper: the scene leaves the renderer a factory (`gpuBodyStepper`) for NeuralGPUStepper, which needs its
-    /// device, and the GPU steps the world.
+    /// fractured objects runs only with a stepper, are the same with either. The network on the GPU (`.neuralGPU`, the
+    /// default): the scene leaves the renderer a factory (`gpuBodyStepper`) for NeuralGPUStepper, which needs its device,
+    /// and the renderer takes the world from the CPU's stepper and gives it to the GPU; the CPU's network stays on the
+    /// world until then, so a world stepped without a renderer (a test, a script) is the network's on the CPU.
     func installBodyStepper() {
         gpuBodyStepper = nil
         guard settings.kind.definition.learnedBodies, let world = physics else { return }
@@ -55,13 +56,10 @@ extension Scene {
             shapes.append(PileShape(sdf: sdfShapes[sdf])!)   // (neuralStepperBlocker checked them)
         }
         let constants = BodyConstants.of(shapes: shapes, world)
-        guard settings.physics.stepper == .neuralGPU else {
-            world.use(NeuralStepper(surrogate: surrogate, world: world, constants: constants))
-            return
-        }
+        world.use(NeuralStepper(surrogate: surrogate, world: world, constants: constants))
+        guard settings.physics.stepper == .neuralGPU else { return }
         guard let module = surrogate.module as? ContactGNN, module.config.width == 128, surrogate.contacts == .narrow else {
             print("Neural physics: the GPU steps only a 128-wide contact GNN on the narrow phase's contacts; the network steps on the CPU")
-            world.use(NeuralStepper(surrogate: surrogate, world: world, constants: constants))
             return
         }
         // (float32: the module's own weights, not the CPU stepper's float16 copy.)

@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795977261.966077,
-    "seen": 1795977343.262746,
-    "ast_hash": "2baad21bb59f2041c009361e656d2f2d",
+    "mtime": 1795987169.764418,
+    "seen": 1795987522.201359,
+    "ast_hash": "5d596f6340a130913858a667b6281dbd",
     "semantic_hash": ""
   },
   "Tools/eval/README.md": {
@@ -2058,9 +2058,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Renderer+Setup.swift": {
-    "mtime": 1795982941.700863,
-    "seen": 1795983453.3722858,
-    "ast_hash": "f30b8b27f139f4707f501df55b6e9501",
+    "mtime": 1795987259.1547563,
+    "seen": 1795987522.190942,
+    "ast_hash": "69101423e417a5abb599c7b2f23a14e0",
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/Renderer/Renderer+Sky.swift": {
@@ -3786,9 +3786,9 @@
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsSettings.swift": {
-    "mtime": 1795982939.0615273,
-    "seen": 1795983453.377065,
-    "ast_hash": "9337b66b1122a02c219e326b2e426f34",
+    "mtime": 1795987169.7616925,
+    "seen": 1795987522.195161,
+    "ast_hash": "cfb45ff042fa093287cbb46193c07403",
     "semantic_hash": ""
   },
   "Sources/Physics/PhysicsSkin.swift": {
@@ -6798,9 +6798,9 @@
     "semantic_hash": ""
   },
   "Sources/MetalRenderer/NeuralPhysics/Scene+NeuralPhysics.swift": {
-    "mtime": 1795982941.7012289,
-    "seen": 1795983453.371221,
-    "ast_hash": "eaea204537cc9937433d3aa18143c441",
+    "mtime": 1795987169.7622359,
+    "seen": 1795987522.189888,
+    "ast_hash": "477a5438ca5abd01e68c85e614208873",
     "semantic_hash": ""
   },
   "Sources/NeuralPhysics/NeuralStepper.swift": {
@@ -6828,9 +6828,9 @@
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralPileTests.swift": {
-    "mtime": 1795982964.6135876,
-    "seen": 1795983453.380075,
-    "ast_hash": "ac7e0e8b7dba210a72426fb2ceb19988",
+    "mtime": 1795987169.763173,
+    "seen": 1795987522.1977952,
+    "ast_hash": "fdd654b63398cc951b94d5faa52afc26",
     "semantic_hash": ""
   },
   "Tests/MetalRendererTests/NeuralPhysics/NeuralStepperTests.swift": {

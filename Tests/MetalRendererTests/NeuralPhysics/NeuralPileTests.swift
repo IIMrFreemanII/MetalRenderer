@@ -87,13 +87,15 @@ final class NeuralPileTests: XCTestCase {
         for b in w.bodies where b.info.y & PhysicsWorld.disabledBit == 0 { XCTAssertLessThan(length(PhysicsMath.xyz(b.position)), 20) }
     }
 
-    /// The network on the GPU: no CPU stepper, a factory the renderer makes NeuralGPUStepper with (the module's
-    /// float32 weights, every body's constants); the network on the CPU or the solver: none.
+    /// The network on the GPU (the default): a factory the renderer makes NeuralGPUStepper with (the module's float32
+    /// weights, every body's constants), and until the renderer takes the world, the network on the CPU; the network on
+    /// the CPU or the solver: no factory.
     func testTheGPUOptionLeavesTheRendererAStepper() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: NeuralModels.pileURL.path), "no network: Assets/NeuralPhysics/pile.safetensors (git lfs pull)")
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        XCTAssertEqual(SceneSettings(kind: .neuralPile).physics.stepper, .neuralGPU)
         let scene = pile(.neuralGPU)
-        XCTAssertNil(scene.physics?.stepper)
+        XCTAssertNotNil(scene.neuralStepper, "the CPU's network until the renderer gives the world to the GPU")
         let make = try XCTUnwrap(scene.gpuBodyStepper)
         let stepper = try XCTUnwrap(try make(device) as? NeuralGPUStepper)
         XCTAssertEqual(stepper.count, scene.physics!.bodies.count)
