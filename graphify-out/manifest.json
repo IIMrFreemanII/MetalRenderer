@@ -7000,5 +7000,17 @@
     "seen": 1795980567.00541,
     "ast_hash": "dcd4fdc795afa1c7c3f105a707f03de9",
     "semantic_hash": ""
+  },
+  "Tools/neuralrender/modal_app.py": {
+    "mtime": 1795980739.0106568,
+    "seen": 1795980844.11339,
+    "ast_hash": "a3e68a214211e7ba8fb22b57f4dfb5ee",
+    "semantic_hash": ""
+  },
+  "Tools/neuralrender/README.md": {
+    "mtime": 1795980762.546465,
+    "seen": 1795980844.115614,
+    "ast_hash": "0d594737327620edbee6d3969d013508",
+    "semantic_hash": ""
   }
 }
