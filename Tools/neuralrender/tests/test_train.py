@@ -56,3 +56,22 @@ def test_train_geometry_bias_and_refiner(tmp_path):
     m, step, config = evaluate.load_model(tmp_path, "g", "last", "cpu")
     assert step == 40 and m.config["geometry_bias"] == "exact" and m.config["refiner"] == 4
     assert config["args"]["patch"] == 4
+
+
+def test_train_hit_features_and_detail_scores(tmp_path):
+    make_shards(tmp_path)
+    make_shards(tmp_path, ((2, 3), (4, 5), (0, 1)))
+    train.main(["--root", str(tmp_path), "--data", "t", "--run", "h", "--width", "32", "--heads", "4", "--enc", "1",
+                "--dec", "1", "--freqs", "4", "--steps", "40", "--batch", "4", "--rays", "64", "--val-every", "20",
+                "--val-count", "2", "--checkpoint-every", "20", "--warmup", "5", "--log-every", "10", "--device",
+                "cpu", "--workers", "0", "--overfit", "4", "--geometry-bias", "--hit-features"])
+    losses = [e["loss"] for e in read_log(tmp_path / "runs" / "h" / "log.jsonl") if "loss" in e]
+    assert losses[-1] < losses[0]
+    m, step, _ = evaluate.load_model(tmp_path, "h", "last", "cpu")
+    assert step == 40 and m.config["hit_features"]
+    evaluate.main(["--root", str(tmp_path), "--run", "h", "--data", "t", "--sets", "usual",
+                   "--grids", "0", "--floor-count", "4", "--device", "cpu"])
+    out = json.loads((tmp_path / "runs" / "h" / "eval-40" / "eval.json").read_text())
+    row = out["sets"]["usual"]["summary"][-1]
+    assert row["bin"] == "all" and 0 <= row["edge_share"] <= 1 and 0 <= row["highlight_share"] <= 1
+    assert "highlight PSNR" in (tmp_path / "runs" / "h" / "eval-40" / "report.md").read_text()

@@ -409,7 +409,8 @@ SCREEN = {
     "s-d5k": ("--max-shards 80", 1.0),
     "x-geom": ("--geometry-bias box", 0.7),
     "x-geom2": ("--geometry-bias", 0.65),
-    "x-geom2-w384-dec2": ("--geometry-bias --width 384 --dec 2", 0.5),
+    "x-geom2-w384-dec2": ("--geometry-bias --width 384 --dec 2", 0.8),
+    "x-hit": ("--geometry-bias --hit-features --width 384 --dec 2", 0.6),
     "x-refine": ("--refiner 32", 0.9),
 }
 SCREEN_OVERHEAD_MIN = 7.0    # load, compile, validations, evaluation on the A100
@@ -501,12 +502,14 @@ def screen(data: str = "full", runs: str = "", steps: int = 20000, steps_per_s: 
     calls = [([*shlex.split(SCREEN[n][0]), "--data", data, "--run", n, "--steps", str(steps), "--warmup", "1000"],
               ["--data", data, "--run", n, "--grids", "8", "--floor-count", "256"]) for n in names]
     t0 = time.time()
-    print("| run | usual | crowded | lights |\n|---|---|---|---|")
+    print("| run | usual | crowded | lights | usual highlight | usual edge |\n|---|---|---|---|---|---|")
     for n, summary in zip(names, train_eval_remote.starmap(calls, order_outputs=True)):
         cells = []
         for set in ("usual", "crowded", "lights"):
             row = next((r for r in summary.get(set, []) if r["bin"] == "all"), None)
             cells.append(f"{row['net_psnr']:.2f} / {row['net_ssim']:.3f}" if row else "-")
+        row = next((r for r in summary.get("usual", []) if r["bin"] == "all"), {})
+        cells += [f"{row[k]:.2f}" if k in row else "-" for k in ("highlight_psnr", "edge_psnr")]
         print(f"| {n} | {' | '.join(cells)} |  ({time.time() - t0:.0f} s)", flush=True)
 
 

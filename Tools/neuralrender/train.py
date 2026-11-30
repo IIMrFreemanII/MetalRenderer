@@ -46,6 +46,8 @@ def parse(argv) -> argparse.Namespace:
     p.add_argument("--freqs", type=int, default=10)
     p.add_argument("--geometry-bias", nargs="?", const="exact", choices=("exact", "box"), default=None,
                    help="ray-token geometry bias in the decoder's attention: exact shapes (the default) or boxes")
+    p.add_argument("--hit-features", action="store_true",
+                   help="first hit, normal, mirror direction and light visibility from the tokens (needs --geometry-bias)")
     p.add_argument("--refiner", type=int, default=0, help="channels of a CNN refiner over the decoded image (0: none)")
     p.add_argument("--patch", type=int, default=None,
                    help="train on square patches of rays of this size (default 16 with a refiner, else 0)")
@@ -115,7 +117,7 @@ def main(argv=None, on_checkpoint=None) -> None:
           f"{on_device}", flush=True)
 
     model = model_lib.RayTransformer(a.width, a.heads, a.enc, a.dec, a.freqs, geometry_bias={"box": True}.get(a.geometry_bias, a.geometry_bias or False),
-                                     refiner=a.refiner).to(device)
+                                     refiner=a.refiner, hit_features=a.hit_features).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, fused=device == "cuda")
     # The training step's model: fused by torch.compile on CUDA (LayerNorm, GELU, residual adds and the bias adds are
     # memory passes over [B*R, W] activations otherwise). Validation uses the eager module (other shapes).
