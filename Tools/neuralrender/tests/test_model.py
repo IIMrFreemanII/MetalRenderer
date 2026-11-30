@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from model import RayTransformer, parameter_count
@@ -104,9 +105,44 @@ def test_ray_token_features_box_ahead():
     assert overlap[0] > 0 > overlap[1]
 
 
-def test_geometry_bias_invariances():
+def _shape_tokens(kinds, centres, sizes):
+    tok = torch.zeros(1, len(kinds), 32)
+    for i, (k, c, s) in enumerate(zip(kinds, centres, sizes)):
+        tok[0, i, k] = 1
+        tok[0, i, 6:9] = torch.tensor(c, dtype=torch.float32)
+        tok[0, i, 15:18] = torch.tensor(s, dtype=torch.float32)
+    tok[0, :, 9:15] = torch.tensor([1., 0, 0, 0, 1, 0])
+    return tok
+
+
+def test_ray_token_features_exact_shapes():
+    import model as model_lib
+    # sphere, box, cylinder (axis camera y) and sphere light, each 3 m ahead with 1 m radius / half extents
+    tok = _shape_tokens([1, 2, 3, 4], [(0., 0, -3)] * 4, [(1., 1, 1), (1., 1, 1), (1., 1, 1), (1., 0, 0)])
+    c, R, h, shape = model_lib.token_geometry(tok)
+    assert shape[0].tolist() == [model_lib.SPHERE, model_lib.BOX, model_lib.CYLINDER, model_lib.SPHERE]
+    def feats(points, exact=True):
+        d = torch.nn.functional.normalize(torch.tensor(points), dim=-1)[None]
+        return model_lib.ray_token_features(d, c, R, h, shape if exact else None)[0]
+    f = feats([[0., 0, -1], [0.9, 0.9, -3], [0.9, 0, -2.1]])
+    hit = f[..., 0].tolist()
+    assert hit[0] == [1, 1, 1, 1]                      # straight ahead: everything, entry at 2 m
+    assert torch.allclose(f[0, :, 1], torch.log1p(torch.tensor(2.0)).expand(4), atol=1e-5)
+    assert hit[1] == [0, 1, 1, 0]                      # past the sphere's rim, inside the box's and cylinder's
+    assert hit[2] == [0, 1, 0, 0]                      # past the cylinder's side, inside the box's corner
+    assert f[1, 0, 2] < 0 < f[1, 1, 2]                 # the overlap is signed by the exact silhouette
+    assert feats([[0.9, 0.9, -3]], exact=False)[0, :, 0].tolist() == [1, 1, 1, 1]   # the box version
+    # down the cylinder's axis: the cap at 2 m
+    tok = _shape_tokens([3], [(0., -3, 0)], [(1., 1, 1)])
+    c, R, h, shape = model_lib.token_geometry(tok)
+    f = model_lib.ray_token_features(torch.tensor([[[0., -1, 0]]]), c, R, h, shape)[0, 0, 0]
+    assert f[0] == 1 and abs(f[1] - torch.log1p(torch.tensor(2.0))) < 1e-5
+
+
+@pytest.mark.parametrize("geometry", [True, "exact"])
+def test_geometry_bias_invariances(geometry):
     torch.manual_seed(0)
-    m = RayTransformer(width=32, heads=4, enc_layers=1, dec_layers=2, freqs=4, geometry_bias=True).eval()
+    m = RayTransformer(width=32, heads=4, enc_layers=1, dec_layers=2, freqs=4, geometry_bias=geometry).eval()
     for g in m.geometry:                              # non-zero, so the bias matters
         torch.nn.init.normal_(g.fc2.weight)
     tokens, mask, rays = make(real=6)

@@ -407,7 +407,9 @@ SCREEN = {
     "s-r8k": ("--rays 8192", 0.5),
     "s-d2.5k": ("--max-shards 40", 1.0),
     "s-d5k": ("--max-shards 80", 1.0),
-    "x-geom": ("--geometry-bias", 0.7),
+    "x-geom": ("--geometry-bias box", 0.7),
+    "x-geom2": ("--geometry-bias", 0.65),
+    "x-geom2-w384-dec2": ("--geometry-bias --width 384 --dec 2", 0.5),
     "x-refine": ("--refiner 32", 0.9),
 }
 SCREEN_OVERHEAD_MIN = 7.0    # load, compile, validations, evaluation on the A100

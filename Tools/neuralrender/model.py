@@ -5,7 +5,8 @@ can be rebuilt layer for layer in MLX.
 
 Two sharpness options, both off by default (P6.7 in the plan):
 - `geometry_bias`: each decoder layer adds a per-head bias to the ray-to-token attention, an MLP of six features of
-  the ray against the token's oriented box and bounding spheres (`ray_token_features`). Geometry put in by hand.
+  the ray against the token's shape and bounding spheres (`ray_token_features`). Geometry put in by hand. "exact"
+  tests spheres and capped cylinders exactly; True (the first version) treats every token as its oriented box.
 - `refiner` > 0: a small CNN over the decoded image adds a residual to the log radiance. Training then samples
   square patches of rays (`patch` in `forward`), inference runs it over the whole image.
 """
@@ -92,35 +93,67 @@ class DecoderBlock(nn.Module):
 GEOMETRY_FEATURES = 6
 
 
+BOX, SPHERE, CYLINDER = 0, 1, 2
+
+
 def token_geometry(tokens):
     """Tokens [B,T,32] -> (centre [B,T,3], R [B,T,3,3] local-to-camera with columns u, v, u x v, half extents
-    [B,T,3]). Sizes as in tokens.py: spheres (r,r,r), boxes half extents, cylinders (r, half height, r), walls
-    (half u, half v, 0), sphere lights (r,0,0), rect lights (width, height, 0). Flat ones get 1 cm of thickness."""
+    [B,T,3], shape [B,T] long: BOX for walls, boxes and rect lights, SPHERE for spheres and sphere lights, CYLINDER
+    for cylinders, their axis local v). Sizes as in tokens.py: spheres (r,r,r), boxes half extents, cylinders
+    (r, half height, r), walls (half u, half v, 0), sphere lights (r,0,0), rect lights (width, height, 0). Flat ones
+    get 1 cm of thickness."""
     tokens = tokens.float()
     c, a, b, s = tokens[..., 6:9], tokens[..., 9:12], tokens[..., 12:15], tokens[..., 15:18]
     R = torch.stack([a, b, torch.cross(a, b, dim=-1)], dim=-1)
     kind = tokens[..., 0:6]
     h = torch.where(kind[..., 4:5] > 0.5, s[..., :1].expand_as(s), s)
     h = torch.where(kind[..., 5:6] > 0.5, 0.5 * s, h)
-    return c, R, h.clamp_min(0.01)
+    shape = torch.full(kind.shape[:-1], BOX, dtype=torch.long, device=tokens.device)
+    shape = torch.where((kind[..., 1] > 0.5) | (kind[..., 4] > 0.5), SPHERE, shape)
+    shape = torch.where(kind[..., 3] > 0.5, CYLINDER, shape)
+    return c, R, h.clamp_min(0.01), shape
 
 
-def ray_token_features(rays, centre, R, half):
+def _signed_root(x):
+    return torch.sign(x) * x.abs().sqrt()
+
+
+def ray_token_features(rays, centre, R, half, shape=None):
     """Rays [B,N,3] (unit, from the camera at the origin) against tokens -> [B,N,T,6] float32:
-    hit of the token's oriented box; log1p of the entry distance on a hit; the slab overlap (t_far - t_near), signed,
-    over the distance (an angular edge distance, negative on a miss); the angular gaps to the bounding sphere (|half|)
-    and to the inner sphere (min half); log1p of the along-ray distance of the centre."""
+    hit; log1p of the entry distance on a hit; the overlap (t_far - t_near), signed, over the distance (an angular
+    edge distance, negative on a miss); the angular gaps to the bounding sphere (|half|) and to the inner sphere
+    (min half); log1p of the along-ray distance of the centre.
+    The interval is the exact one of each `shape` (oriented box, sphere of radius half[0], capped cylinder of radius
+    half[0] and half height half[1] along local v); with `shape` None every token is a box (the first geometry bias,
+    kept so its checkpoints still load). On a miss of a sphere or a cylinder's side, t_near > t_far by twice the
+    signed root of the discriminant, so the overlap stays continuous across the silhouette."""
     with torch.autocast(rays.device.type, enabled=False):
         d = rays.float()
         o = -torch.einsum("btij,bti->btj", R, centre)                  # the camera in the token's frame
-        dl = torch.einsum("btij,bni->bntj", R, d)                       # [B,N,T,3]
-        dl = torch.where(dl.abs() < 1e-6, torch.full_like(dl, 1e-6), dl)
-        inv = 1.0 / dl
+        dl = torch.einsum("btij,bni->bntj", R, d)                       # [B,N,T,3], unit
+        ol = o[:, None].expand_as(dl)
+        dls = torch.where(dl.abs() < 1e-6, torch.full_like(dl, 1e-6), dl)
+        inv = 1.0 / dls
         t1, t2 = (-half - o)[:, None] * inv, (half - o)[:, None] * inv
-        tn, tf = torch.minimum(t1, t2).amax(-1), torch.maximum(t1, t2).amin(-1)
-        hit = ((tf >= tn) & (tf > 0)).float()
+        lo, hi = torch.minimum(t1, t2), torch.maximum(t1, t2)
+        tn, tf = lo.amax(-1), hi.amin(-1)
         tc = torch.einsum("bnk,btk->bnt", d, centre)
         c2 = (centre * centre).sum(-1)[:, None]
+        if shape is not None:
+            r = half[..., 0][:, None]
+            # sphere: |o + t d|^2 = r^2, d unit; centre along the ray at tc, half chord the signed root
+            hw = _signed_root(r * r - (c2 - tc * tc))
+            sph_n, sph_f = tc - hw, tc + hw
+            # cylinder: side in local x-z, caps the v slab
+            a = (dl[..., 0] ** 2 + dl[..., 2] ** 2).clamp_min(1e-8)
+            b = ol[..., 0] * dl[..., 0] + ol[..., 2] * dl[..., 2]
+            k = ol[..., 0] ** 2 + ol[..., 2] ** 2 - r * r
+            mid, hw = -b / a, (_signed_root(b * b - a * k) / a).clamp(-1e4, 1e4)
+            cyl_n, cyl_f = torch.maximum(mid - hw, lo[..., 1]), torch.minimum(mid + hw, hi[..., 1])
+            sh = shape[:, None]
+            tn = torch.where(sh == SPHERE, sph_n, torch.where(sh == CYLINDER, cyl_n, tn))
+            tf = torch.where(sh == SPHERE, sph_f, torch.where(sh == CYLINDER, cyl_f, tf))
+        hit = ((tf >= tn) & (tf > 0)).float()
         dist = torch.where(tc > 0, (c2 - tc * tc).clamp_min(0).sqrt(), c2.sqrt())
         scale = torch.maximum(tn.clamp_min(0), tc.abs()).clamp_min(0.1)
         rb, ri = half.norm(dim=-1)[:, None], half.amin(-1)[:, None]
@@ -174,7 +207,8 @@ class RayTransformer(nn.Module):
         self.config = dict(width=width, heads=heads, enc_layers=enc_layers, dec_layers=dec_layers,
                            freqs=freqs, mlp_ratio=mlp_ratio, token_width=token_width)
         if geometry_bias:
-            self.config["geometry_bias"] = True
+            self.config["geometry_bias"] = geometry_bias
+        self.exact_geometry = geometry_bias == "exact"
         if refiner:
             self.config["refiner"] = refiner
         self.freqs = freqs
@@ -215,7 +249,10 @@ class RayTransformer(nn.Module):
         `tokens` (the encoded ones) are needed with the geometry bias."""
         key_mask = mask > 0.5
         x = self.embed_rays(rays)
-        f = ray_token_features(rays, *token_geometry(tokens)) if self.geometry is not None else None
+        f = None
+        if self.geometry is not None:
+            c, R, h, shape = token_geometry(tokens)
+            f = ray_token_features(rays, c, R, h, shape if self.exact_geometry else None)
         for n, block in enumerate(self.dec_blocks):
             x = block(x, scene, key_mask, self.geometry[n](f) if f is not None else None)
         return x

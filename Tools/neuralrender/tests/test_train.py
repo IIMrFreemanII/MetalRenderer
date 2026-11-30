@@ -54,5 +54,5 @@ def test_train_geometry_bias_and_refiner(tmp_path):
     losses = [e["loss"] for e in log if "loss" in e]
     assert losses[-1] < losses[0]
     m, step, config = evaluate.load_model(tmp_path, "g", "last", "cpu")
-    assert step == 40 and m.config["geometry_bias"] and m.config["refiner"] == 4
+    assert step == 40 and m.config["geometry_bias"] == "exact" and m.config["refiner"] == 4
     assert config["args"]["patch"] == 4
