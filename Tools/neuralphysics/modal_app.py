@@ -49,7 +49,8 @@ def smoke_remote() -> dict:
 
     import torch
 
-    out: dict = {"torch": torch.__version__, "cuda": torch.cuda.is_available()}
+    # (Plain types only: the result is unpickled where the CLI runs, which has no torch: torch.__version__ is a torch type.)
+    out: dict = {"torch": str(torch.__version__), "cuda": bool(torch.cuda.is_available())}
     if out["cuda"]:
         out["gpu"] = torch.cuda.get_device_name(0)
         a = torch.randn(4096, 4096, device="cuda")
