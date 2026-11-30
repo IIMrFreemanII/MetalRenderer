@@ -106,11 +106,18 @@ def train_remote(argv: list[str]) -> None:
 
 @app.function(image=image, gpu="L4", volumes={VOL: volume}, timeout=3600)
 def physics_remote(argv: list[str]) -> None:
-    """physics/check.py on the GPU (the Warp port against the CPU's traces, or its throughput)."""
+    """physics/check.py on the GPU (the Warp port against the CPU's traces, or its throughput). Warp's compiled kernels
+    are kept on the Volume, so only the first run on a GPU kind compiles them."""
     import sys
+    import warp as wp
+    sys.stdout.reconfigure(line_buffering=True)   # (Warp's own lines too, as they happen)
+    wp.config.kernel_cache_dir = f"{VOL}/warp-cache"
     sys.path.insert(0, CODE)
     from physics import check
-    check.main(argv)
+    try:
+        check.main(argv)
+    finally:
+        volume.commit()
 
 
 # ---------------------------------------------------------------- local entrypoints
@@ -160,12 +167,13 @@ def train(args: str = "", gpu: str = "H100", confirm: bool = False) -> None:
 @app.local_entrypoint()
 def physics(args: str = "--worlds /vol/worlds", gpu: str = "L4", minutes: float = 10, confirm: bool = False) -> None:
     """physics/check.py's flags in `args` (worlds uploaded by `sync.sh worlds` are at /vol/worlds): the port on a GPU
-    against the CPU's traces, or `--bench 64,256,1024` for its throughput. `minutes`: what the estimate assumes."""
+    against the CPU's traces, or `--bench 64,256,1024` for its throughput. `minutes`: what the estimate assumes; the
+    container is stopped at twice that, so a slow run costs at most twice the estimate."""
     import shlex
     _estimate(f"physics check ({minutes:.0f} min)", minutes / 60, gpu)
     if not _confirmed(confirm):
         return
-    physics_remote.with_options(gpu=gpu).remote(shlex.split(args))
+    physics_remote.with_options(gpu=gpu, timeout=int(minutes * 120)).remote(shlex.split(args))
 
 
 @app.local_entrypoint()

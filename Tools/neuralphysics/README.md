@@ -39,7 +39,10 @@ modal run Tools/neuralphysics/modal_app.py::smoke --confirm
 modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data /vol/data/piles-1 --run /vol/runs/first" --confirm
 modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" --confirm         # not yet
 modal run Tools/neuralphysics/modal_app.py::fetch --run first      # to ~/MetalRendererNeuralPhysics/runs/first-cloud
+modal run Tools/neuralphysics/modal_app.py::physics --args "--worlds /vol/worlds" --minutes 5 --confirm   # physics/check.py
+modal run Tools/neuralphysics/modal_app.py::physics --args "--worlds /vol/worlds --bench 1024 --profile" --gpu H100 --confirm
 Tools/neuralphysics/sync.sh fixtures
+Tools/neuralphysics/sync.sh worlds              # export-worlds' files, to /vol/worlds
 Tools/neuralphysics/sync.sh data <dataset>      # never contacts-probe/
 Tools/neuralphysics/sync.sh get first
 ```
@@ -67,8 +70,40 @@ the 10 fixtures and 5 piles-1 worlds (all eight shape kinds, volume grids and ce
 every refreshed contact, and a batch of worlds steps as each does alone (`tests/test_step.py`, `tests/test_narrow.py`).
 That takes rounding as the engine's release build does it: simd's cross fused per component, a vec4's length summed
 as (x²+z²)+(y²+w²), dot products left to right (`wmath.cross3`, `len4`, `fma`). Using plain `wp.cross` instead left
-bodies a few mm apart after a colliding step, which is how far a one-ulp nudge of the input moves them too. On CUDA
-the compiler may fuse multiply-adds of its own, so there it can only agree within rounding: not run on a GPU yet.
+bodies a few mm apart after a colliding step, which is how far a one-ulp nudge of the input moves them too.
+
+**On CUDA it is bit-exact too:** on an L4, every body after every traced step of all 112 worlds files (the fixtures and
+piles-1's 102 test worlds) is what Warp's CPU device gives, bit for bit. Of the 112, 108 equal the engine's CPU solver
+throughout; in 4 (piles-1 579, 619, 959, 979), 1 to 3 bodies differ by a few ulps in steps 5-7 (at most 0.001 mm), on
+both devices: the rare angular-kick difference also seen in seed 739, the port's and not CUDA's. Every kernel module
+sets `wmath.MODULE_OPTIONS`: `fuse_fp` off (NVRTC fuses multiply-adds across statements unless told not to; Warp's
+code puts each operation in its own statement, so clang on the CPU never does) and `enable_backward` off.
+
+CUDA compile traps, each a run that stopped at its time limit: NVRTC took over 10 minutes on the narrow phase when the
+SDF evaluator was inlined into every call (collide's fixed loops, unrolled by Warp, made about 140 distances; Warp's
+LLVM path took 4.5 s on the same source). `geometry.sdf_distance` is out of line now (`@wp.func(inline=False)`), the
+gradient's four taps and the refine's steps are `while` loops (Warp unrolls fixed `range` loops up to 16), and the five
+modules compile in about 30 s on an L4. The compiled kernels are kept on the Volume (`/vol/warp-cache`), so a second
+run loads them in seconds.
+
+**Throughput** (`check.py --bench ... --profile`, 20 steps from each world's traced start, worlds repeated to fill the
+batch; about 183 bodies a world):
+
+| GPU | worlds | bodies | ms a step | M body-steps/s | 600-step episodes a GPU-hour | $ an episode |
+|---|---:|---:|---:|---:|---:|---:|
+| L4 | 64 | 13,449 | 169 | 0.08 | | |
+| L4 | 1,024 | 187,752 | 1,921 | 0.10 | 3,200 | 0.00025 |
+| H100 | 64 | 13,449 | 65 | 0.21 | | |
+| H100 | 1,024 | 187,752 | 664 | 0.28 | | |
+| H100 | 4,096 | 741,333 | 2,568 | 0.29 | 9,600 | 0.00041 |
+
+The L4 is about 1.7x cheaper a body-step. Warp's CPU device, one core, does about 0.035 M. The narrow phase is 94% of
+a step: per step on the H100 at 4096 worlds, the refine 1186 ms, the manifold walk 958 ms, the samples 857 ms; the
+substeps' pushes and kicks (512 launches of one colour each) 38 ms, the broad phase and colours under 30 ms. It runs in
+five stages (`narrow.py`): a thread per sample for the distances, then a thread per pair adding them up in the
+samples' order, so the contacts stay bit-exact. One thread per pair walking every sample, as the CPU does, took
+576 ms a step for 64 worlds on the L4 (now 104 ms). What is left is serial per thread: the refine's chain of about 64
+SDF distances per side, the manifold kept in local memory.
 
 Whole episodes: `physics.commands` applies each episode's commands (shots, blasts, the grab: `commands.*` in the
 worlds files, computed by Swift) and `commands.rollout` records rows as `PileScene.record` does. `physics/check.py`
@@ -102,6 +137,8 @@ after another on the GPU, which took 110 ms a step. The engine loads its weights
 | `/vol/fixtures/` | N0's fixtures |
 | `/vol/data/<dataset>/` | `episodes/`, `contacts/`, `constants/`, `index.json`, as `~/MetalRendererNeuralPhysics/datasets/<dataset>/` lays them out |
 | `/vol/runs/<run>/` | checkpoints, logs, configs, reports |
+| `/vol/worlds/` | `export-worlds`' files (`sync.sh worlds`) |
+| `/vol/warp-cache/` | Warp's compiled kernels, per GPU kind |
 | `/vol/renders/` | images and videos |
 
 ## Data-oriented rules

@@ -6,8 +6,10 @@ contacts are solved one after the other, each on both bodies at once, from the b
 """
 import warp as wp
 
-from .wmath import (ASLEEP, CONTACTS, cross3, GYRATION, HOLD_DAMPING, HOLD_PULL, LEFTOVER, NONE, PAIRS, PUSH_SPEED, STATIC,
-                    inv_inertia, kinematic, moves, qconj, qmul, qrot, qturn, with_w, xyz)
+from .wmath import (ASLEEP, CONTACTS, cross3, GYRATION, HOLD_DAMPING, HOLD_PULL, LEFTOVER, MODULE_OPTIONS, NONE, PAIRS,
+                    PUSH_SPEED, STATIC, inv_inertia, kinematic, moves, qconj, qmul, qrot, qturn, with_w, xyz)
+
+wp.set_module_options(MODULE_OPTIONS)
 
 
 @wp.struct

@@ -15,6 +15,8 @@ import warp as wp
 
 from . import wmath as m
 
+wp.set_module_options(m.MODULE_OPTIONS)
+
 GRAB_NONE, GRAB_START, GRAB_MOVE, GRAB_END = 0, 1, 2, 3
 
 

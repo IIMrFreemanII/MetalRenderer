@@ -8,6 +8,7 @@ set -euo pipefail
 
 VOLUME=neural-physics
 ROOT=~/MetalRendererNeuralPhysics
+HERE=${0:A:h}   # (taken here: inside a function $0 is the function's name)
 
 usage() { print -u2 "usage: sync.sh fixtures | worlds | data <dataset> | get <run>"; exit 2 }
 
@@ -15,7 +16,7 @@ MODAL_PYTHON=${MODAL_PYTHON:-~/.local/share/uv/tools/modal/bin/python}   # (the 
 
 put() {  # put <local path> <remote path>: in chunks, each committed; files already there at the same size are skipped
   [[ -e $1 ]] || { print -u2 "missing: $1"; exit 1 }
-  $MODAL_PYTHON ${0:A:h}/upload.py --volume $VOLUME $1 $2
+  $MODAL_PYTHON $HERE/upload.py --volume $VOLUME $1 $2
 }
 
 (( $# >= 1 )) || usage

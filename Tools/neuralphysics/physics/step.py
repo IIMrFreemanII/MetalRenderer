@@ -11,6 +11,8 @@ beginStep, solveSubsteps, endStep):
 
 The colours' sizes are read back once a step (one sync), so each colour's launch is its own size.
 """
+import time
+
 import warp as wp
 
 from . import broad, colour, solve
@@ -25,6 +27,15 @@ class Stepper:
         self.batch = batch
         self.narrow_phase = narrow_phase
         self.bodies, self.statics, self.pairs, self.worlds = solve.structs(batch)
+        self.trace = False   # True: each stage synchronised and timed, printed (to find a stage that hangs or is slow)
+        self._t = 0.0
+
+    def _mark(self, label):
+        if self.trace:
+            wp.synchronize_device(self.batch.device)
+            now = time.time()
+            print(f"  {label}: {(now - self._t) * 1e3:.1f} ms", flush=True)
+            self._t = now
 
     def step(self):
         b = self.batch
@@ -33,14 +44,18 @@ class Stepper:
             return
         dev = b.device
         W = b.counts["worlds"]
+        self._t = time.time()
         broad.broad_phase(b)
+        self._mark("broad phase")
         wp.launch(solve.save_start, dim=n, device=dev, inputs=[self.bodies, b.start_pos, b.start_rot])
         args = [self.bodies, self.statics, self.pairs, self.worlds]
         starts, left = None, 0
         for g in range(b.substeps // REFRESH):
             self.narrow_phase(b, g > 0)
+            self._mark(f"narrow phase {g}")
             if g == 0:
                 starts, left = colour.colour_pairs(b)
+                self._mark(f"colours ({len(starts) - 1}, {left} left over)")
             for _ in range(REFRESH):
                 wp.launch(solve.integrate, dim=n, device=dev, inputs=[self.bodies, self.worlds, b.wake])
                 self._pairs(solve.push_pairs, starts, args)
@@ -50,9 +65,11 @@ class Stepper:
                 self._pairs(solve.kick_pairs, starts, args)
                 if left:
                     wp.launch(solve.leftovers, dim=W, device=dev, inputs=[1] + args)
+            self._mark(f"substeps {g * REFRESH}-{g * REFRESH + REFRESH - 1}")
         wp.launch(solve.settle_timers, dim=n, device=dev, inputs=[self.bodies, self.worlds, b.start_pos, b.start_rot])
         wp.launch(solve.settle_who, dim=n, device=dev, inputs=[self.bodies, self.pairs, self.worlds, b.wake])
         wp.launch(solve.settle_apply, dim=n, device=dev, inputs=[self.bodies, b.wake])
+        self._mark("settle")
 
     def _pairs(self, kernel, starts, args):
         for c in range(len(starts) - 1):

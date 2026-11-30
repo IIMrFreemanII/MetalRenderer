@@ -11,4 +11,6 @@
 Pair partner codes, links and entries stay world-local, as the engine numbers them (entry = body * 16 + slot, a
 static's code its index | 0x80000000): the colours' priorities hash local entries, so a batch colours each world as
 the engine does, and its pairs compare with the engine's traces as they are.
+
+Every kernel module takes wmath.MODULE_OPTIONS (no adjoints, no multiply-adds the source doesn't write).
 """
