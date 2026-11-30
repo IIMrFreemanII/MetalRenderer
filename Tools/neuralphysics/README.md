@@ -17,6 +17,9 @@ part runs" and "The cloud project").
 | `features.py` | the network's inputs (GraphWriter's port): batched graphs with the padded incoming table |
 | `data.py` | episodes memory-mapped, an LRU of episodes, the Sampler, the normaliser |
 | `train.py` | one-step training, the recipe of the engine's trainer; resumes from its latest checkpoint |
+| `finetune.py` | rollout fine-tuning on the port's network rollouts (P1 step 5): groups of worlds, MLX's Adam, validation, checkpoints |
+| `validate.py` | the port's drop / settled / rest validation of a checkpoint (Finetune.swift's `validate`, RestTest.swift's `restTest`) |
+| `losses.py` | fine-tuning's corrective targets, item weights, Huber loss and penetration penalty |
 | `score.py` | weights files scored on `train.py`'s validation batches, each with its own normaliser |
 | `physics/` | the engine's rigid-body step for piles in Warp, many worlds a batch (P1): `layout.py` (worlds files as one structure of arrays), `wmath.py`, `broad.py`, `geometry.py` + `narrow.py`, `colour.py`, `solve.py`, `step.py` (begin, solve, end), `commands.py`, `contacts.py` (StepContacts), `rollout.py` (a network's rollout), `check.py` |
 | `tests/` | pytest |
@@ -38,6 +41,7 @@ is free.
 modal run Tools/neuralphysics/modal_app.py::smoke --confirm
 modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data /vol/data/piles-1 --run /vol/runs/first" --confirm
 modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" --confirm         # not yet
+modal run --detach Tools/neuralphysics/modal_app.py::finetune --args "--from /vol/runs/gnn-2/checkpoints/10000.safetensors --data /vol/data/piles-1 --run /vol/runs/cloud-rest-a --steps 6000 --rest-share 0.25 --rest-weight 10 --val-every 1000" --confirm
 modal run Tools/neuralphysics/modal_app.py::fetch --run first      # to ~/MetalRendererNeuralPhysics/runs/first-cloud
 modal run Tools/neuralphysics/modal_app.py::physics --args "--worlds /vol/worlds" --minutes 5 --confirm   # physics/check.py
 modal run Tools/neuralphysics/modal_app.py::physics --args "--worlds /vol/worlds --bench 1024 --profile" --gpu H100 --confirm
@@ -156,6 +160,51 @@ Checked against the engine (`tests/test_contacts.py`, `tests/test_rollout_graphs
 
 The graphs are assembled on the host (the port's state read back once a step); a device assembly can come when
 fine-tuning's profile asks for it.
+
+## Rollout fine-tuning (P1 step 5)
+
+`finetune.py` is the engine's `finetune` (Sources/NeuralPhysicsTrainer/Finetune.swift) on the port: each step a group of
+16 training episodes' worlds (one `layout.Batch` with its Stepper and Rollout, buffers sized once) is loaded at random
+rows (per-world rows and wake), unrolled k network steps by the network itself (no gradient; one k in 0..depth for the
+whole step, the depth growing 4 to 16 over the run), then one step is trained toward each episode's true next row
+(`losses.corrective_targets`) with the Huber loss plus a penetration penalty, the gradient's norm clipped to 1, a cosine
+rate, and MLX's Adam (no bias correction: what the Mac's runs used). 8 groups are built at the start; every 64 steps the
+oldest is rebuilt with episodes not in use. Rest items (`--rest-share`) start from a settled row of an episode's last
+`--rest-rows`, sleepers woken, velocities zeroed. Flags are Swift's names in kebab case with its defaults (plus
+`--groups`, `--rebuild-every`, `--worlds`, `--val-episodes`, `--rest-episodes`); `rest-a`'s recipe:
+
+```bash
+python finetune.py --from ~/MetalRendererNeuralPhysics/runs/gnn-2/checkpoints/10000.safetensors \
+    --data ~/MetalRendererNeuralPhysics/datasets/piles-1 --worlds ~/MetalRendererNeuralPhysics/worlds/piles-1 \
+    --run /tmp/rest-a-cloud --steps 6000 --rest-share 0.25 --rest-weight 10 --val-every 1000
+```
+
+`<run>/log.jsonl` has Swift's keys (step, loss, huber, penetration, depth, dropped, lr, msPerStep) plus meanK, atRest,
+restItems and the time split per step (msRolloutPhysics: load, begin, move, finish; msFeatures: graphs and targets;
+msNetwork: the unroll's predicts; msTrain: forward, backward, optimiser), and the validation's keys (valDrop10,
+valRest60, valRest120, restSpeed, restTurning, restAsleep, restDrift, restEpisodes, restSkipped) at step 0, every
+`--val-every` and the end. Checkpoints `<run>/checkpoints/<step>.safetensors` (model.save) and `<step>-optimizer.pt`
+every `--checkpoint-every` and at the end, `latest.txt`; SIGINT or SIGTERM finish the step, write a checkpoint and stop.
+
+`validate.py` is the validation alone (gate 1: the port against the Mac's numbers for the same weights):
+
+```bash
+python validate.py --checkpoint <weights> --data <dataset> --worlds <worlds folder> [--device cpu]
+```
+
+On the Mac's CPU (Warp CPU device, 9 s), the port's validation of the Mac's weights against the Mac engine's
+(`runs/*/log.jsonl`):
+
+| | drop 10 | settled 60 | settled 120 | rest asleep 2 s | speed mm/s | turning | drift mm |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gnn-2 (step 10000), engine | 0.4827 | 0.0489 | 0.1363 | 79.2% | 7.23 | 28.3% | 9.13 |
+| gnn-2, port | 0.4834 | 0.0494 | 0.1380 | 79.0% | 7.23 | 28.6% | 9.25 |
+| rest-a (step 6000), engine | 0.4824 | 0.0453 | 0.1329 | 99.3% | 1.82 | 31.0% | 2.13 |
+| rest-a, port | 0.4833 | 0.0456 | 0.1351 | 99.2% | 1.90 | 32.1% | 2.3 |
+
+On Modal: `modal_app.py::finetune` (L4 by default; `--minutes` is what the estimate assumes, the container stops at
+twice that), the dataset's episodes, constants and index staged to the container's disk, worlds from
+`/vol/worlds/piles-1`, the Volume committed at every checkpoint.
 
 ## Runs
 

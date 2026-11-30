@@ -193,7 +193,7 @@ class Rollout:
         dev = batch.device
         n = batch.counts["bodies"]
         W = batch.counts["worlds"]
-        self.row = 0
+        self.rows = np.zeros(W, np.int64)
         self.window_u = wp.zeros((3, max(n, 1), 6), dtype=float, device=dev)
         self.window_pos = wp.zeros(max(n, 1), dtype=wp.vec3, device=dev)
         self.window_rot = wp.zeros(max(n, 1), dtype=wp.vec4, device=dev)
@@ -205,6 +205,8 @@ class Rollout:
         self._ang0 = wp.zeros(max(n, 1), dtype=wp.vec4, device=dev)
         self._no_kicks = wp.zeros(max(W, 1), dtype=wp.int32, device=dev)
         self._kicks = {}
+        self._kick_flag = wp.zeros(max(W, 1), dtype=wp.int32, device=dev)
+        self._world_np = np.repeat(np.arange(W), batch.host["body_count"])
         c = batch.constants
         assert c is not None, "the worlds files carry no constants"
         self._spin = wp.array(np.maximum(c[:, 12], np.float32(0.01)).astype(np.float32), dtype=float, device=dev)
@@ -223,30 +225,48 @@ class Rollout:
         u[:, :n, 0:3] = batch.b["vel"].numpy()[None, :, 0:3]
         u[:, :n, 3:6] = batch.b["ang"].numpy()[None, :, 0:3]
         r.window_u.assign(u)
-        r.row = 0
+        r.rows[:] = 0
         return r
 
     @classmethod
     def from_rows(cls, batch, stepper, state, flags, grab, u, row, wake=False, **kw) -> "Rollout":
-        """Rollout.add for every world: the rows (state [B_total,13], flags [B_total], grab [W,8]) loaded with the
-        previous pose set; `wake`: sleepers woken where they lie, velocities zeroed; the window's u [3,B_total,6]."""
+        """Rollout.add for every world: `load` into a new Rollout (`row` an int or an int array [W])."""
         r = cls(batch, stepper, **kw)
+        r.load(state, flags, grab, u, row, wake)
+        return r
+
+    def load(self, state, flags, grab, u, rows, wake=False):
+        """Rows loaded in place (no new buffers): the rows (state [B_total,13], flags [B_total], grab [W,8]) with the
+        previous pose set; `wake` (a bool, or a bool array [W]): that world's sleepers woken where they lie, velocities
+        zeroed; the window's u [3,B_total,6]; each world's row `rows` (an int or an int array [W])."""
+        batch = self.batch
+        W = batch.counts["worlds"]
         batch.load_rows(state, flags, grab, previous=True)
-        if wake:
+        n = batch.counts["bodies"]
+        wake = np.broadcast_to(np.asarray(wake, bool), (W,))
+        if n and wake.any():
+            on = wake[self._world_np]
             info = batch.b["info"].numpy()
-            asleep = (info[:, 1] & 1) != 0
+            asleep = ((info[:, 1] & 1) != 0) & on
             info[asleep, 1] &= ~np.uint32(1)
             batch.b["info"].assign(info)
             for key in ("vel", "ang"):
                 a = batch.b[key].numpy()
                 a[asleep, 0:3] = 0
                 batch.b[key].assign(a)
-        n = batch.counts["bodies"]
         full = np.zeros((3, max(n, 1), 6), np.float32)
         full[:, :n] = np.asarray(u, np.float32).reshape(3, n, 6)
-        r.window_u.assign(full)
-        r.row = int(row)
-        return r
+        self.window_u.assign(full)
+        self.rows = np.broadcast_to(np.asarray(rows, np.int64), (W,)).copy()
+        self._failures.zero_()
+        self._failed.zero_()
+
+    @property
+    def row(self) -> int:
+        """The one row of every world (raises if they differ)."""
+        if not (self.rows == self.rows[0]).all():
+            raise ValueError("the worlds are at different rows")
+        return int(self.rows[0])
 
     # ------------------------------------------------------------------ the step's parts
 
@@ -324,31 +344,42 @@ class Rollout:
                   inputs=[self.stepper.bodies, self.stepper.worlds, self._moving, DT, batch.substeps,
                           1 if self.pulls_grab else 0, self._failed, self._failures])
 
-    def _kick_worlds(self, row):
-        """(per-world flags of the worlds with events at `row`, or None)."""
-        if row not in self._kicks:
-            ev, world = self.batch.host["events"], self.batch.host["event_world"]
-            hit = world[ev[:, 0] == row] if len(ev) else np.zeros(0, np.int32)
-            if len(hit):
-                flag = np.zeros(max(self.batch.counts["worlds"], 1), np.int32)
-                flag[hit] = 1
-                self._kicks[row] = wp.array(flag, dtype=wp.int32, device=self.batch.device)
-            else:
-                self._kicks[row] = None
-        return self._kicks[row]
+    def _kick_worlds(self, rows):
+        """(per-world flags of the worlds with events at their row, or None)."""
+        ev, world = self.batch.host["events"], self.batch.host["event_world"]
+        if not len(ev):
+            return None
+        if (rows == rows[0]).all():
+            row = int(rows[0])
+            if row not in self._kicks:
+                hit = world[ev[:, 0] == row]
+                if len(hit):
+                    flag = np.zeros(max(self.batch.counts["worlds"], 1), np.int32)
+                    flag[hit] = 1
+                    self._kicks[row] = wp.array(flag, dtype=wp.int32, device=self.batch.device)
+                else:
+                    self._kicks[row] = None
+            return self._kicks[row]
+        hit = world[ev[:, 0] == rows[world]]
+        if not len(hit):
+            return None
+        flag = np.zeros(max(self.batch.counts["worlds"], 1), np.int32)
+        flag[hit] = 1
+        self._kick_flag.assign(flag)
+        return self._kick_flag
 
     def finish(self):
         """The step's end: who sleeps, the next row, its commands (velocities taken before them for the kicks), the
         velocity window advanced."""
         batch = self.batch
         self.stepper.end()
-        self.row += 1
+        self.rows += 1
         n = batch.counts["bodies"]
-        kicks = self._kick_worlds(self.row)
+        kicks = self._kick_worlds(self.rows)
         if kicks is not None:
             wp.copy(self._vel0, batch.b["vel"])
             wp.copy(self._ang0, batch.b["ang"])
-        commands.apply(batch, self.row)
+        commands.apply(batch, self.rows)
         if n:
             wp.launch(advance_kernel, dim=n, device=batch.device,
                       inputs=[self.stepper.bodies, self._world_of, self.window_u, self.window_pos, self.window_rot,

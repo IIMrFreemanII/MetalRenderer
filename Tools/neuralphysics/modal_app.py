@@ -11,6 +11,7 @@ is laid out as:
 
     modal run Tools/neuralphysics/modal_app.py::smoke [--confirm]
     modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data /vol/data/piles-1 --run /vol/runs/cloud-gnn-1" [--gpu H100] [--confirm]
+    modal run --detach Tools/neuralphysics/modal_app.py::finetune --args "--from /vol/runs/gnn-2/checkpoints/10000.safetensors --data /vol/data/piles-1 --run /vol/runs/cloud-rest-a --steps 6000 --rest-share 0.25 --rest-weight 10 --val-every 1000" [--confirm]
     modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" [--confirm]
     modal run Tools/neuralphysics/modal_app.py::fetch --run first
 """
@@ -69,9 +70,10 @@ def smoke_remote() -> dict:
     return out
 
 
-def _stage(argv: list[str], to: str = "/tmp/data") -> list[str]:
+def _stage(argv: list[str], to: str = "/tmp/data", only: tuple[str, ...] | None = None) -> list[str]:
     """Copies --data from the Volume to the container's own disk (the workers' random reads of a network filesystem
-    left an H100 waiting 30-40 ms a step), in parallel, and points --data at the copy."""
+    left an H100 waiting 30-40 ms a step), in parallel, and points --data at the copy. `only`: just these top-level
+    names of the dataset folder (e.g. "episodes", "constants", "index.json")."""
     import os
     import shutil
     from concurrent.futures import ThreadPoolExecutor
@@ -81,6 +83,8 @@ def _stage(argv: list[str], to: str = "/tmp/data") -> list[str]:
     src = argv[i].rstrip("/")
     dst = f"{to}/{os.path.basename(src)}"
     files = [os.path.join(d, f) for d, _, fs in os.walk(src) for f in fs]
+    if only is not None:
+        files = [f for f in files if os.path.relpath(f, src).split(os.sep)[0] in only]
     for d in {os.path.dirname(f) for f in files}:
         os.makedirs(d.replace(src, dst, 1), exist_ok=True)
     t0 = time.time()
@@ -116,6 +120,27 @@ def physics_remote(argv: list[str]) -> None:
     from physics import check
     try:
         check.main(argv)
+    finally:
+        volume.commit()
+
+
+@app.function(image=image, gpu="L4", volumes={VOL: volume}, timeout=3600)
+def finetune_remote(argv: list[str]) -> None:
+    """finetune.py on the GPU (rollout fine-tuning on the Warp port's rollouts). The dataset's episodes, constants and
+    index are staged to the container's disk (not its contacts); the worlds are read from /vol/worlds/piles-1 unless
+    --worlds is given; Warp's compiled kernels are kept on the Volume; the Volume is committed at every checkpoint
+    (so a stopped run has its last)."""
+    import sys
+    import warp as wp
+    sys.stdout.reconfigure(line_buffering=True)
+    wp.config.kernel_cache_dir = f"{VOL}/warp-cache"
+    sys.path.insert(0, CODE)
+    import finetune as finetune_lib
+    argv = _stage(argv, only=("episodes", "constants", "index.json"))
+    if "--worlds" not in argv:
+        argv = argv + ["--worlds", f"{VOL}/worlds/piles-1"]
+    try:
+        finetune_lib.main(argv, on_checkpoint=volume.commit)
     finally:
         volume.commit()
 
@@ -174,6 +199,24 @@ def physics(args: str = "--worlds /vol/worlds", gpu: str = "L4", minutes: float 
     if not _confirmed(confirm):
         return
     physics_remote.with_options(gpu=gpu, timeout=int(minutes * 120)).remote(shlex.split(args))
+
+
+@app.local_entrypoint()
+def finetune(args: str = "", gpu: str = "L4", minutes: float = 25, confirm: bool = False) -> None:
+    """finetune.py's flags in `args`, paths on the Volume: --from /vol/runs/gnn-2/checkpoints/10000.safetensors --data
+    /vol/data/piles-1 --run /vol/runs/<run> (--worlds defaults to /vol/worlds/piles-1). `minutes`: what the estimate
+    assumes (rest-a's recipe, 6,000 steps at about 0.15 s and 5 minutes of start: 20); the container is stopped at
+    twice that, so a slow run costs at most twice the estimate. Run it with `modal run --detach`."""
+    import shlex
+    argv = shlex.split(args)
+    steps = int(argv[argv.index("--steps") + 1]) if "--steps" in argv else 10_000
+    _estimate(f"finetune {steps} steps ({minutes:.0f} min)", minutes / 60, gpu)
+    needed = steps * 0.15 / 60 + 5
+    if needed > minutes:
+        print(f"note: {steps} steps at 0.15 s and 5 minutes of start is about {needed:.0f} minutes, over {minutes:.0f}")
+    if not _confirmed(confirm):
+        return
+    finetune_remote.with_options(gpu=gpu, timeout=int(minutes * 120)).remote(argv)
 
 
 @app.local_entrypoint()
