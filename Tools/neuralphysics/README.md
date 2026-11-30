@@ -219,6 +219,25 @@ physics 22, the unroll's network 29, the training step 32, group rebuilds (~3.5 
 steps in 15-17 min, $0.50 for both seeds. Next for speed: graph assembly on the device, and groups built off the
 training thread.
 
+**The whole chain in the cloud (run B, 2026-11-30).** cloud-gnn-1 (P0) fine-tuned with gnn-2's recipe (10,000 steps,
+no rest items, `/vol/runs/cloud-gnn-2`), then with rest-a's (6,000 steps, `/vol/runs/cloud-rest-a-chain`), seed 7, one
+L4 each, about 44 min and $0.59:
+
+| | drop 10 | settled 60 | settled 120 | rest asleep 2 s | speed mm/s | drift mm | rmse dv | rmse dw·r |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| gnn-1 (the Mac's), port | 0.4781 | 0.0724 | 0.2122 | 69.0% | 10.3 | 17.6 | 0.1187 | 0.2470 |
+| cloud-gnn-1 | 0.4776 | 0.0755 | 0.2108 | 61.0% | 10.8 | 18.3 | 0.1170 | 0.2451 |
+| gnn-2 (the Mac's), port | 0.4834 | 0.0494 | 0.1380 | 79.0% | 7.2 | 9.2 | 0.1251 | 0.2551 |
+| cloud-gnn-2 | 0.4590 | 0.0500 | 0.1406 | 74.6% | 7.7 | 10.1 | 0.1243 | 0.2526 |
+| rest-a (the Mac's), port | 0.4833 | 0.0456 | 0.1351 | 99.2% | 1.9 | 2.3 | 0.1249 | 0.2534 |
+| cloud-rest-a-chain | 0.4558 | 0.0432 | 0.1216 | 97.4% | 2.0 | 2.5 | 0.1247 | 0.2544 |
+
+Each stage lands where the Mac's did: the chain's network is more accurate than rest-a on the drop and settled piles (5
+to 10%), a little less restful (97.4% asleep at 2 s, rest-a 99.2%), and equal one step ahead. Without rest items
+(gnn-2's recipe) the rest numbers swing from validation to validation (35-77% asleep); the rest stage settles them.
+Two Modal traps seen in both runs: an app can outlive its client's "App completed" (stop it with `modal app stop -y
+<id>`), and a container can wait minutes before its function starts.
+
 On Modal: `modal_app.py::finetune` (L4 by default; `--minutes` is what the estimate assumes, the container stops at
 twice that), the dataset's episodes, constants and index staged to the container's disk, worlds from
 `/vol/worlds/piles-1`, the Volume committed at every checkpoint.
