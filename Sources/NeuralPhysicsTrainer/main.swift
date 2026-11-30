@@ -37,6 +37,8 @@ case "explosions":
     exit(explosionCheck(Array(arguments.dropFirst())))
 case "export-fixtures":
     exit(exportFixtures(Array(arguments.dropFirst())))
+case "export-worlds":
+    exit(exportWorlds(Array(arguments.dropFirst())))
 case "bench-network":
     exit(benchNetwork(Array(arguments.dropFirst())))
 case "bench-loader":
@@ -68,6 +70,9 @@ default:
       export-fixtures [--to DIR]
                  what the cloud's Python reads, into ~/MetalRendererNeuralPhysics/fixtures: specs as JSON, the shapes'
                  samples, the meshes' grids and meshes, recorded contacts, graphs with the app's network's outputs
+      export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--trace STEPS] [--to DIR]
+                 the engine CPU solver's exact world tables (bodies, statics, shapes, SDF nodes, volumes, params) and its
+                 first STEPS steps stage by stage, one file per pile, into ~/MetalRendererNeuralPhysics/worlds
       bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]
                  the stepper's and the solver's ms per step by body count (tiled piles); writes ~/MetalRendererNeuralPhysics/bench-curve.md
       bench-network [--counts 256,1024,...] [--runs N] [--at STEP] [--weights PATH]
