@@ -1,0 +1,135 @@
+"""The neural rigid-body surrogate on Modal: data, training and evaluation on NVIDIA GPUs.
+
+Everything paid prints an estimate first and runs only with --confirm. The Volume `neural-physics` (mounted at /vol)
+is laid out as:
+
+    /vol/fixtures/                N0's fixtures (uploaded by `sync.sh fixtures`)
+    /vol/data/<dataset>/          episodes/, contacts/, constants/ and index.json, as
+                                  ~/MetalRendererNeuralPhysics/datasets/<dataset>/ lays them out
+    /vol/runs/<run>/              a run's checkpoints, logs, configs and reports
+    /vol/renders/                 images and videos
+
+    modal run Tools/neuralphysics/modal_app.py::smoke [--confirm]
+    modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data /vol/data/piles-1 --run /vol/runs/cloud-gnn-1" [--gpu H100] [--confirm]
+    modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" [--confirm]
+    modal run Tools/neuralphysics/modal_app.py::fetch --run first
+"""
+from __future__ import annotations
+
+import subprocess
+import time
+from pathlib import Path
+
+import modal
+
+HERE = Path(__file__).resolve().parent
+VOL = "/vol"
+CODE = "/root/np"
+
+# Modal's list prices, $ per hour (modal.com/pricing, read 2026-11-29). CPU per physical core, memory per GiB.
+PRICE = {"L4": 0.80, "A10": 1.10, "L40S": 1.95, "A100-40GB": 2.10, "A100-80GB": 2.50, "H100": 3.95, "H200": 4.54,
+         "B200": 6.25, "cpu-core": 0.0472, "mem-gib": 0.0080}
+
+app = modal.App("neural-physics")
+volume = modal.Volume.from_name("neural-physics", create_if_missing=True)
+image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .uv_pip_install(requirements=[str(HERE / "requirements.txt")])
+    .env({"PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"})
+    .add_local_dir(HERE, CODE, ignore=["tests", "**/__pycache__", ".pytest_cache", "*.md", ".gitignore"])
+)
+
+
+# ---------------------------------------------------------------- remote functions
+
+@app.function(image=image, gpu="L4", volumes={VOL: volume}, timeout=600)
+def smoke_remote() -> dict:
+    """The GPU, torch on it, a timed matmul and the Volume's top level."""
+    import os
+
+    import torch
+
+    out: dict = {"torch": torch.__version__, "cuda": torch.cuda.is_available()}
+    if out["cuda"]:
+        out["gpu"] = torch.cuda.get_device_name(0)
+        a = torch.randn(4096, 4096, device="cuda")
+        b = torch.randn(4096, 4096, device="cuda")
+        for _ in range(3):
+            a @ b
+        torch.cuda.synchronize()
+        t0 = time.time()
+        for _ in range(10):
+            a @ b
+        torch.cuda.synchronize()
+        out["matmul_4096_ms"] = round((time.time() - t0) / 10 * 1000, 3)
+    out["volume"] = sorted(os.listdir(VOL))
+    return out
+
+
+@app.function(image=image, gpu="H100", cpu=8, memory=32768, volumes={VOL: volume}, timeout=6 * 3600)
+def train_remote(argv: list[str]) -> None:
+    """train.py on the GPU; the Volume committed at every checkpoint (so a stopped run resumes from its last)."""
+    import sys
+    sys.path.insert(0, CODE)
+    import train as train_lib
+    train_lib.main(argv, on_checkpoint=volume.commit)
+    volume.commit()
+
+
+# ---------------------------------------------------------------- local entrypoints
+
+def _estimate(what: str, hours: float, gpu: str, containers: int = 1) -> float:
+    cost = hours * PRICE[gpu]
+    extra = f", {containers} containers" if containers != 1 else ""
+    print(f"{what}: about ${cost:.2f} ({hours:.2f} GPU-hours on {gpu}{extra})")
+    return cost
+
+
+def _confirmed(confirm: bool) -> bool:
+    if not confirm:
+        print("estimate only: run again with --confirm to start it")
+    return confirm
+
+
+@app.local_entrypoint()
+def smoke(confirm: bool = False) -> None:
+    """About 2 minutes on an L4: torch, the GPU, a matmul and the Volume's listing."""
+    _estimate("smoke", 2 / 60, "L4")
+    if not _confirmed(confirm):
+        return
+    for k, v in smoke_remote.remote().items():
+        print(f"{k}: {v}")
+
+
+# The step time the estimate assumes on each GPU (ms, 16 graphs a batch of piles-1, ContactGNN 128 x 8), until a run
+# measures it (its log's msPerStep): the M4 Max's MLX trainer took 24 ms.
+STEP_MS = {"H100": 15.0, "A100-80GB": 20.0, "L40S": 25.0, "L4": 45.0}
+
+
+@app.local_entrypoint()
+def train(args: str = "", gpu: str = "H100", confirm: bool = False) -> None:
+    """train.py's flags in `args`, paths on the Volume: --data /vol/data/<dataset> --run /vol/runs/<run>. A run that
+    exists resumes from its latest checkpoint. Run it with `modal run --detach` so closing the terminal doesn't stop it."""
+    import shlex
+    argv = shlex.split(args)
+    steps = int(argv[argv.index("--steps") + 1]) if "--steps" in argv else 50_000
+    hours = steps * STEP_MS[gpu] / 1000 / 3600 + 0.1   # (+ start, the normaliser's fit, validation, checkpoints)
+    _estimate(f"train {steps} steps (assuming {STEP_MS[gpu]:.0f} ms a step)", hours, gpu)
+    if not _confirmed(confirm):
+        return
+    train_remote.with_options(gpu=gpu).remote(argv)
+
+
+@app.local_entrypoint()
+def evaluate(args: str = "", gpu: str = "L4", confirm: bool = False) -> None:
+    """Not yet (P0 step 3). `args` will be evaluate.py's flags."""
+    print("evaluate: not yet (P0 step 3)")
+
+
+@app.local_entrypoint()
+def fetch(run: str, to: str = "~/MetalRendererNeuralPhysics/runs") -> None:
+    """A run's whole folder into `to/<run>-cloud`, through `modal volume get`. Free."""
+    dest = Path(to).expanduser() / f"{run}-cloud"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["modal", "volume", "get", "--force", "neural-physics", f"/runs/{run}", str(dest)], check=True)
+    print(f"{run} into {dest}")
