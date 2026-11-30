@@ -1,0 +1,9 @@
+# Phase P of the neural renderer (.claude/plans/neural-rendering.md): the same pins locally
+# (~/.venvs/neuralrender, Python 3.11) and in the Modal image. Resolved with uv --exclude-newer 2026-11-01.
+numpy==2.4.6
+torch==2.15.0
+mitsuba==3.9.1
+drjit==1.5.0
+safetensors==0.8.0
+pillow==13.0.0
+pytest==9.2.0

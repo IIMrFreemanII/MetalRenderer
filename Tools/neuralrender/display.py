@@ -1,0 +1,59 @@
+"""The display transform and the image metrics of phase P.
+
+The display transform is the one the engine's `plain()` look gives (tone map none, no post): linear radiance clamped
+to [0, 1], then the sRGB curve. P's numbers and the engine's mean the same because of that. PSNR and SSIM are taken on
+display images in [0, 1].
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+
+
+def to_display(linear: np.ndarray) -> np.ndarray:
+    """Linear radiance [..., 3] → display values in [0, 1] (clamp, then the sRGB curve). Non-finite values become 0."""
+    x = np.nan_to_num(np.asarray(linear, dtype=np.float32), nan=0.0, posinf=1.0, neginf=0.0)
+    x = np.clip(x, 0.0, 1.0)
+    return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(x, 1.0 / 2.4) - 0.055).astype(np.float32)
+
+
+def to_png8(linear: np.ndarray) -> np.ndarray:
+    """Linear radiance [H, W, 3] → uint8 display image."""
+    return np.round(to_display(linear) * 255.0).astype(np.uint8)
+
+
+def psnr(a: np.ndarray, b: np.ndarray) -> float:
+    """PSNR in dB of two display images in [0, 1] (peak 1). Equal images give inf."""
+    mse = float(np.mean((np.asarray(a, np.float64) - np.asarray(b, np.float64)) ** 2))
+    return float("inf") if mse == 0.0 else float(10.0 * np.log10(1.0 / mse))
+
+
+def _gaussian_window(size: int = 11, sigma: float = 1.5) -> np.ndarray:
+    x = np.arange(size, dtype=np.float64) - (size - 1) / 2.0
+    g = np.exp(-(x * x) / (2.0 * sigma * sigma))
+    return g / g.sum()
+
+
+def _filter(img: np.ndarray, g: np.ndarray) -> np.ndarray:
+    """Separable 'valid' filtering of a 2-D image with the 1-D window g."""
+    k = len(g)
+    rows = sum(g[i] * img[:, i:img.shape[1] - k + 1 + i] for i in range(k))
+    return sum(g[i] * rows[i:rows.shape[0] - k + 1 + i, :] for i in range(k))
+
+
+def ssim(a: np.ndarray, b: np.ndarray) -> float:
+    """SSIM (Wang et al. 2004: 11x11 Gaussian window, sigma 1.5, K1 0.01, K2 0.03) on the luma of two display images
+    in [0, 1], [H, W, 3], averaged over the valid window positions."""
+    ya = np.asarray(a, np.float64) @ LUMA.astype(np.float64)
+    yb = np.asarray(b, np.float64) @ LUMA.astype(np.float64)
+    size = min(11, ya.shape[0], ya.shape[1])     # a smaller window for images under 11 px (tests)
+    g = _gaussian_window(size - (1 - size % 2))
+    c1, c2 = 0.01 ** 2, 0.03 ** 2
+    mu_a, mu_b = _filter(ya, g), _filter(yb, g)
+    saa = _filter(ya * ya, g) - mu_a * mu_a
+    sbb = _filter(yb * yb, g) - mu_b * mu_b
+    sab = _filter(ya * yb, g) - mu_a * mu_b
+    s = ((2 * mu_a * mu_b + c1) * (2 * sab + c2)) / ((mu_a * mu_a + mu_b * mu_b + c1) * (saa + sbb + c2))
+    return float(s.mean())
