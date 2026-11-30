@@ -234,6 +234,9 @@ class Batch:
         self.cmd_grab = wp.array(np.ascontiguousarray(grabs.reshape(-1)), dtype=float, device=dev)
         self.cmd_events = wp.array(np.ascontiguousarray(events.reshape(-1)), dtype=float, device=dev)
         self.cmd_event_world = wp.array(np.array(ev_world, np.int32), dtype=wp.int32, device=dev)
+        # Each body's constants [B_total, 16] (the worlds files', where every world has them), else None.
+        self.constants = (np.concatenate([w.t["constants"].reshape(-1, 16).astype(np.float32) for w in worlds])
+                          if worlds and all("constants" in w.t for w in worlds) else None)
         self.host["events"] = events
         self.host["event_world"] = np.array(ev_world, np.int32)
         return self
@@ -261,3 +264,29 @@ class Batch:
         self.grab_target.assign(np.ascontiguousarray(fl[:, 0:4]))
         self.grab_anchor.assign(np.ascontiguousarray(fl[:, 4:8]))
         self.grab_body.assign(np.ascontiguousarray(g[:, 8]))
+
+    def load_rows(self, state: np.ndarray, flags: np.ndarray, grab: np.ndarray, previous: bool = True) -> None:
+        """StepContacts.load for every world at once: state [B_total, 13] (position, rotation, velocity, angular),
+        flags [B_total] (info.y), grab [W, 8] (target xyz, held, anchor xyz, body). Each .w stays; `previous` also
+        sets the previous pose (Rollout.add: ppos = (position, 0), prot = rotation)."""
+        x = np.asarray(state, np.float32).reshape(-1, 13)
+        for key, lo in (("pos", 0), ("vel", 7), ("ang", 10)):
+            a = self.b[key].numpy()
+            a[:, 0:3] = x[:, lo:lo + 3]
+            self.b[key].assign(a)
+        rot = np.ascontiguousarray(x[:, 3:7])
+        self.b["rot"].assign(rot)
+        if previous:
+            pp = np.zeros((len(x), 4), np.float32)
+            pp[:, 0:3] = x[:, 0:3]
+            self.b["ppos"].assign(pp)
+            self.b["prot"].assign(rot)
+        info = self.b["info"].numpy()
+        info[:, 1] = np.asarray(flags, np.uint32).reshape(-1)
+        self.b["info"].assign(info)
+        g = np.asarray(grab, np.float32).reshape(-1, 8)
+        self.grab_target.assign(np.ascontiguousarray(g[:, 0:4]))
+        anchor = np.zeros((len(g), 4), np.float32)
+        anchor[:, 0:3] = g[:, 4:7]
+        self.grab_anchor.assign(anchor)
+        self.grab_body.assign(np.ascontiguousarray(g[:, 7].astype(np.uint32)))

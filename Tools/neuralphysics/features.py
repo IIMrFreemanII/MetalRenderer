@@ -108,9 +108,6 @@ def build_graphs(rows, contacts, constants, items, scale=None, noise=None, rng=N
     every newer one, and the final walk and turn taken from the targets. (Applied to the history before the angular
     parts' spin-radius scaling; the edges' velocities use the noisy history too.)
     """
-    sc = _scale_arrays(scale) if scale is not None else None
-    if noise is not None and rng is None:
-        rng = np.random.default_rng()
     parts = {k: [] for k in ("pos", "quat", "hist", "flags", "target", "grabpull", "held", "const", "gid", "pair_a",
                              "pair_b", "pair_data")}
     node_starts = [0]
@@ -142,8 +139,21 @@ def build_graphs(rows, contacts, constants, items, scale=None, noise=None, rng=N
         parts["pair_data"].append(np.asarray(ct.pair_data[lo:hi]))
         base += B
         node_starts.append(base)
-    N = base
     cat = {k: np.concatenate(v) if v else np.zeros(0) for k, v in parts.items()}
+    return assemble(cat, node_starts, scale, noise, rng)
+
+
+def assemble(cat, node_starts, scale=None, noise=None, rng=None) -> Graph:
+    """The graph of concatenated per-item arrays (build_graphs' gather loop's output; also the physics port's rollout's).
+
+    cat: pos [N,3], quat [N,4], hist [N,18] (newest step first), flags [N], target [N,6], held [N] bool, const [N,16],
+    grabpull [N,7] (target xyz, held, anchor xyz), gid [N], pair_a/pair_b [P] (global node indices; B negative for a
+    static pair), pair_data [P,11]. node_starts: [G+1] node offsets of the items.
+    """
+    sc = _scale_arrays(scale) if scale is not None else None
+    if noise is not None and rng is None:
+        rng = np.random.default_rng()
+    N = int(node_starts[-1])
     pos, quat = cat["pos"].astype(np.float32), cat["quat"].astype(np.float32)
     hist, flags, target = cat["hist"].astype(np.float32).copy(), cat["flags"], cat["target"].astype(np.float32).copy()
     held, const = cat["held"], cat["const"].astype(np.float32)

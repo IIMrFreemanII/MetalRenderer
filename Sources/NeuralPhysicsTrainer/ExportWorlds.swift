@@ -14,7 +14,8 @@ import NeuralPhysics
 /// `samples` f32 [N,4]; `sdf.ids` i32 [R] (the engine's SDF shape id of each row, see below); `sdf.ranges` i32 [R,2]; `sdf.nodes.f` f32 [M,13] (params 4, position 3, inverse rotation
 /// x y z w, scale, smooth); `sdf.nodes.i` i32 [M,5] (kind, op, first, count, plain); `sdf.planes` f32 [P,4];
 /// `volumes.lo` f32 [V,4] (lo xyz, cell); `volumes.dims` i32 [V,4] (dims xyz, first sample in `volumes.cells`);
-/// `volumes.border` f32 [V]; `volumes.cells` f32 [total] (the Float16 samples, volume after volume).
+/// `volumes.border` f32 [V]; `volumes.cells` f32 [total] (the Float16 samples, volume after volume);
+/// `constants` f32 [B,16] (each body's network constants, `BodyConstants.of`, in ConstantsFile's row layout).
 /// With `--trace T`, per step t: `trace.before` u32 [T,B,32], `trace.grab` u32 [T,12] (as the step starts, after the
 /// pile's commands), `trace.pairs` u32 [T,B*maxPairs,4], `trace.pairCounts` u32 [T,B], `trace.contacts`
 /// u32 [T,B*maxPairs*maxContacts,16] (after `beginStep`), `trace.after` u32 [T,B,32], `trace.pairsAfter`
@@ -101,6 +102,7 @@ enum WorldExporter {
         _ = world.shapeData
         guard let table = world.shapeTable else { throw WorldFailure(description: "no shape table") }
         let B = world.bodies.count, S = world.statics.count
+        let bodyConstants = BodyConstants.of(spec, world)
         var t: [SafeTensors.Tensor] = []
         t.append(.init("params", words([world.params]), shape: [40]))
         t.append(.init("bodies", words(world.bodies), shape: [B, 32]))
@@ -147,6 +149,11 @@ enum WorldExporter {
         t.append(.init("volumes.dims", dims, shape: [volumes.count, 4]))
         t.append(.init("volumes.border", volumes.map(\.border), shape: [volumes.count]))
         t.append(.init("volumes.cells", cells, shape: [cells.count]))
+
+        t.append(.init("constants", bodyConstants.flatMap { c -> [Float] in
+            [c.kind.x, c.kind.y, c.kind.z, c.extents.x, c.extents.y, c.extents.z, c.logMass, c.logMoments.x, c.logMoments.y, c.logMoments.z,
+             c.friction, c.restitution, c.radius, 0, 0, 0]
+        }, shape: [bodyConstants.count, BodyConstants.width]))
 
         t += commands(spec)
         if steps > 0 { t += try trace(spec, steps: steps, bodies: B, substeps: substeps) }

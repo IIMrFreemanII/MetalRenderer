@@ -18,7 +18,7 @@ part runs" and "The cloud project").
 | `data.py` | episodes memory-mapped, an LRU of episodes, the Sampler, the normaliser |
 | `train.py` | one-step training, the recipe of the engine's trainer; resumes from its latest checkpoint |
 | `score.py` | weights files scored on `train.py`'s validation batches, each with its own normaliser |
-| `physics/` | the engine's rigid-body step for piles in Warp, many worlds a batch (P1): `layout.py` (worlds files as one structure of arrays), `wmath.py`, `broad.py`, `geometry.py` + `narrow.py`, `colour.py`, `solve.py`, `step.py` |
+| `physics/` | the engine's rigid-body step for piles in Warp, many worlds a batch (P1): `layout.py` (worlds files as one structure of arrays), `wmath.py`, `broad.py`, `geometry.py` + `narrow.py`, `colour.py`, `solve.py`, `step.py` (begin, solve, end), `commands.py`, `contacts.py` (StepContacts), `rollout.py` (a network's rollout), `check.py` |
 | `tests/` | pytest |
 
 ## Locally
@@ -134,6 +134,28 @@ the port against itself nudged 0.1 mm (the chaos floor), median (p99) over bodie
 | 600 | 29 mm (6,138 mm; 45.5% bit-equal) | 551 mm (16,858 mm) |
 
 About 20x inside the floor at rows 300 and 600: the drift grows, chaotically, from the rare few-ulp differences.
+
+### Network rollouts on the port
+
+A network steps the piles in place of the solver's substeps, as the app's `Rollout` does (Sources/NeuralPhysics/
+Rollout.swift): `physics.rollout.Rollout(batch, stepper, model, normaliser)` with `fresh` (the worlds as built) or
+`from_rows` (an episode's row: `Rollout.add`), then `step()`: `Stepper.begin()` (the CPU's beginStep, waking applied),
+`contacts.collect` (`StepContacts`: each owned pair's deepest contact, count-scan-write on the device), the window's
+poses, the graphs (features.py's `assemble` over every world's flat arrays), the network, the moves (`moveBodies`, a
+kernel), the grab's hold (16 `solve.hold_once`), `Stepper.end()`, the next row's commands and the velocity window
+advanced (step velocities plus the row's kicks). `solver_step` is the same with the solver's substeps. The worlds files
+carry each body's network constants (`constants`, export-worlds).
+
+Checked against the engine (`tests/test_contacts.py`, `tests/test_rollout_graphs.py`):
+- the contacts on every 5th recorded row of classic-269 equal `StepContacts.find`'s bit for bit;
+- the port's solver run of classic-269 with the window kept gives the app's graphs (fixtures/graphs.safetensors) within
+  1.9e-6 at all six rows (the state bit-exact over 481 steps), and the network's output on them within 3.6e-6;
+- the true motion as the network's output replays all-300002 (43 bodies, a blast at row 86) for 200 steps within
+  1.5e-8 m, sleep flags equal (RolloutTests' check);
+- a network rollout of piles-1-239 holds its grab: the anchor within 2.5 cm of the target.
+
+The graphs are assembled on the host (the port's state read back once a step); a device assembly can come when
+fine-tuning's profile asks for it.
 
 ## Runs
 

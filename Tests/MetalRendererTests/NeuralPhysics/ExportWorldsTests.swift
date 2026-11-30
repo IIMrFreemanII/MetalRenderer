@@ -37,6 +37,13 @@ final class ExportWorldsTests: XCTestCase {
         XCTAssertEqual(t["statics"]?.uint32s, Self.words(world.statics))
         XCTAssertEqual(t["samples"]?.shape, [world.shapeSamples.count, 4])
         XCTAssertEqual(t["shapes"]?.shape, [world.shapes.count, 16])
+        let constants = BodyConstants.of(spec, PileScene.world(spec))
+        let expected = constants.flatMap { c -> [Float] in
+            [c.kind.x, c.kind.y, c.kind.z, c.extents.x, c.extents.y, c.extents.z, c.logMass, c.logMoments.x, c.logMoments.y, c.logMoments.z,
+             c.friction, c.restitution, c.radius, 0, 0, 0]
+        }
+        XCTAssertEqual(t["constants"]?.shape, [B, BodyConstants.width])
+        XCTAssertEqual((t["constants"]?.floats ?? []).map(\.bitPattern), expected.map(\.bitPattern))
         // (A body's pose, as floats.)
         let pose = Array((t["bodies"]?.uint32s ?? []).prefix(8)).map { Float(bitPattern: $0) }
         XCTAssertEqual(pose[0], world.bodies[0].position.x)
