@@ -9,13 +9,16 @@ part runs" and "The cloud project").
 | File | What |
 |---|---|
 | `requirements.txt` | the pins, the same locally and in the Modal image |
-| `modal_app.py` | the Modal app, its Volume and cost estimates; `smoke`, `fetch`, and `train` / `evaluate` stubs |
-| `sync.sh` | fixtures and datasets up to the Volume, runs down |
+| `modal_app.py` | the Modal app, its Volume and cost estimates (GPU, cores and memory); `smoke`, `train`, `fetch`, an `evaluate` stub |
+| `sync.sh` | fixtures and datasets up to the Volume (through `upload.py`), runs down |
+| `upload.py` | uploads in chunks, each committed; a rerun skips files already there, so a stalled upload resumes |
 | `.gitignore` | `__pycache__/`, `.pytest_cache/` |
-| `model.py` | the network (P0 step 2) |
-| `features.py` | the network's inputs (P0 step 2) |
-| `data.py` | episodes in memory, batches (P0 step 2) |
-| `tests/` | pytest (P0 step 2) |
+| `model.py` | ContactGNN, parameter for parameter the engine's; `load`/`save` in the app's weights format |
+| `features.py` | the network's inputs (GraphWriter's port): batched graphs with the padded incoming table |
+| `data.py` | episodes memory-mapped, an LRU of episodes, the Sampler, the normaliser |
+| `train.py` | one-step training, the recipe of the engine's trainer; resumes from its latest checkpoint |
+| `score.py` | weights files scored on `train.py`'s validation batches, each with its own normaliser |
+| `tests/` | pytest |
 
 ## Locally
 
@@ -32,13 +35,28 @@ is free.
 
 ```bash
 modal run Tools/neuralphysics/modal_app.py::smoke --confirm
-modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data pilot --run first" --confirm   # P0 step 3
-modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" --confirm         # P0 step 3
+modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data /vol/data/piles-1 --run /vol/runs/first" --confirm
+modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" --confirm         # not yet
 modal run Tools/neuralphysics/modal_app.py::fetch --run first      # to ~/MetalRendererNeuralPhysics/runs/first-cloud
 Tools/neuralphysics/sync.sh fixtures
 Tools/neuralphysics/sync.sh data <dataset>      # never contacts-probe/
 Tools/neuralphysics/sync.sh get first
 ```
+
+`train` copies its dataset from the Volume to the container's disk first (about 25 s for piles-1's 17 GB): the batch
+workers' random reads from the Volume left the H100 waiting 30-40 ms a step.
+
+## Runs
+
+| Run | What | Validation (score.py) | Cost |
+|---|---|---|---|
+| gnn-1 (the engine's trainer, MLX on the M4 Max) | 50k steps of piles-1 | rmse dv 0.119, dw·r 0.247 m/s | — |
+| cloud-gnn-1 (H100) | gnn-1's recipe | rmse dv 0.117, dw·r 0.245 m/s | about $2.40, with a stopped first try and a speed test |
+
+cloud-gnn-1 took about 20 ms a step (16 graphs of about 3000 bodies and 9000 contacts), with the data keeping up. The
+backward of the incoming sums is a gather (`model._TableSum`): autograd's own adds every padding cell into one row, one
+after another on the GPU, which took 110 ms a step. The engine loads its weights (`NeuralPhysicsTrainer bench-network
+--weights`): float32 within 5e-6 of the module, float16 within 1.3e-2.
 
 ## The Volume `neural-physics`
 
