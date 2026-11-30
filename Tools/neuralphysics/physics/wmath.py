@@ -28,18 +28,39 @@ def xyz(v: wp.vec4) -> wp.vec3:
 
 
 @wp.func
+def fma(a: float, b: float, c: float) -> float:
+    """a * b + c rounded once, as float32's fma: the product of two floats is exact in a double (and the sum rounds
+    twice, double then float, which can differ from one rounding only at a halfway point: rare, and the same on every
+    device). Warp has no fma of its own."""
+    return float(wp.float64(a) * wp.float64(b) + wp.float64(c))
+
+
+@wp.func
+def cross3(a: wp.vec3, b: wp.vec3) -> wp.vec3:
+    """simd's cross as the engine's release build runs it: each component a fused a*b - (c*d). (Its dot and a vec3's
+    length are plain sums, left to right, as Warp's.)"""
+    return wp.vec3(fma(a[1], b[2], -(a[2] * b[1])), fma(a[2], b[0], -(a[0] * b[2])), fma(a[0], b[1], -(a[1] * b[0])))
+
+
+@wp.func
+def len4(a: wp.vec4) -> float:
+    """simd's length of a SIMD4: (x*x + z*z) + (y*y + w*w)."""
+    return wp.sqrt((a[0] * a[0] + a[2] * a[2]) + (a[1] * a[1] + a[3] * a[3]))
+
+
+@wp.func
 def qmul(a: wp.vec4, b: wp.vec4) -> wp.vec4:
     av = xyz(a)
     bv = xyz(b)
-    v = a[3] * bv + b[3] * av + wp.cross(av, bv)
+    v = a[3] * bv + b[3] * av + cross3(av, bv)
     return wp.vec4(v[0], v[1], v[2], a[3] * b[3] - wp.dot(av, bv))
 
 
 @wp.func
 def qrot(q: wp.vec4, v: wp.vec3) -> wp.vec3:
     u = xyz(q)
-    t = 2.0 * wp.cross(u, v)
-    return v + q[3] * t + wp.cross(u, t)
+    t = 2.0 * cross3(u, v)
+    return v + q[3] * t + cross3(u, t)
 
 
 @wp.func
@@ -49,7 +70,7 @@ def qconj(q: wp.vec4) -> wp.vec4:
 
 @wp.func
 def qnormalize(q: wp.vec4) -> wp.vec4:
-    l = wp.length(q)
+    l = len4(q)
     if l > 0.0:
         return q / l
     return wp.vec4(0.0, 0.0, 0.0, 1.0)
@@ -68,14 +89,6 @@ def inv_inertia(q: wp.vec4, inv: wp.vec3, v: wp.vec3) -> wp.vec3:
 @wp.func
 def with_w(v: wp.vec3, w: float) -> wp.vec4:
     return wp.vec4(v[0], v[1], v[2], w)
-
-
-@wp.func
-def fma(a: float, b: float, c: float) -> float:
-    """a * b + c rounded once, as float32's fma: the product of two floats is exact in a double (and the sum rounds
-    twice, double then float, which can differ from one rounding only at a halfway point: rare, and the same on every
-    device). Warp has no fma of its own."""
-    return float(wp.float64(a) * wp.float64(b) + wp.float64(c))
 
 
 @wp.func

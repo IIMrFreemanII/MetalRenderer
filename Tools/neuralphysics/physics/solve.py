@@ -6,7 +6,7 @@ contacts are solved one after the other, each on both bodies at once, from the b
 """
 import warp as wp
 
-from .wmath import (ASLEEP, CONTACTS, GYRATION, HOLD_DAMPING, HOLD_PULL, LEFTOVER, NONE, PAIRS, PUSH_SPEED, STATIC,
+from .wmath import (ASLEEP, CONTACTS, cross3, GYRATION, HOLD_DAMPING, HOLD_PULL, LEFTOVER, NONE, PAIRS, PUSH_SPEED, STATIC,
                     inv_inertia, kinematic, moves, qconj, qmul, qrot, qturn, with_w, xyz)
 
 
@@ -107,7 +107,7 @@ def weight(b: Body, r: wp.vec3, n: wp.vec3) -> float:
     """The generalised inverse mass at lever arm r along n (0 for one that doesn't move)."""
     if not moves(b.pos, b.info):
         return 0.0
-    rn = wp.cross(r, n)
+    rn = cross3(r, n)
     return b.pos[3] + wp.dot(rn, inv_inertia(b.rot, xyz(b.inv), rn))
 
 
@@ -141,7 +141,7 @@ def shove(b: Body, impulse: wp.vec3, r: wp.vec3) -> Body:
     o = b
     if moves(b.pos, b.info):
         o.pos = with_w(xyz(b.pos) + impulse * b.pos[3], b.pos[3])
-        o.rot = qturn(b.rot, inv_inertia(b.rot, xyz(b.inv), wp.cross(r, impulse)))
+        o.rot = qturn(b.rot, inv_inertia(b.rot, xyz(b.inv), cross3(r, impulse)))
     return o
 
 
@@ -150,7 +150,7 @@ def kick(b: Body, impulse: wp.vec3, r: wp.vec3, twist: wp.vec3) -> Body:
     o = b
     if moves(b.pos, b.info):
         o.vel = with_w(xyz(b.vel) + impulse * b.pos[3], b.vel[3])
-        o.ang = with_w(xyz(b.ang) + inv_inertia(b.rot, xyz(b.inv), wp.cross(r, impulse) + twist), b.ang[3])
+        o.ang = with_w(xyz(b.ang) + inv_inertia(b.rot, xyz(b.inv), cross3(r, impulse) + twist), b.ang[3])
     return o
 
 
@@ -188,8 +188,8 @@ def push_pair(e: int, bodies: Bodies, statics: Bodies, pairs: Pairs, worlds: Wor
         rb = lever(b, ab, n, 1.0, False)
         pa = centre(a, False) + ra
         pb = centre(b, False) + rb
-        va = xyz(a.vel) + wp.cross(xyz(a.ang), ra)
-        vb = xyz(b.vel) + wp.cross(xyz(b.ang), rb)
+        va = xyz(a.vel) + cross3(xyz(a.ang), ra)
+        vb = xyz(b.vel) + cross3(xyz(b.ang), rb)
         speed = wp.dot(va - vb, n)
         depth = wp.max(wp.dot(pa - pb, n), -PUSH_SPEED * h)
         lam = float(0.0)
@@ -235,8 +235,8 @@ def contact_kick(ci: int, a: Body, b: Body, pairs: Pairs, gravity: wp.vec4, roll
     h = gravity[3]
     ra = lever(a, pairs.anchor_a[ci], n, -1.0, False)
     rb = lever(b, pairs.anchor_b[ci], n, 1.0, False)
-    va = xyz(a.vel) + wp.cross(xyz(a.ang), ra)
-    vb = xyz(b.vel) + wp.cross(xyz(b.ang), rb)
+    va = xyz(a.vel) + cross3(xyz(a.ang), ra)
+    vb = xyz(b.vel) + cross3(xyz(b.ang), rb)
     v = va - vb
     vn = wp.dot(v, n)
     vt = v - n * vn

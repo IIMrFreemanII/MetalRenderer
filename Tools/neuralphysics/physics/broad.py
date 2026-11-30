@@ -6,7 +6,7 @@ statics it meets, then its nearest 16 bodies of its world. Codes and links are w
 """
 import warp as wp
 
-from .wmath import (ANCHORED, ASLEEP, DISABLED, GYRATION, KINEMATIC, NONE, PAIRS, STATIC, distance2, inv_inertia,
+from .wmath import (ANCHORED, ASLEEP, cross3, DISABLED, GYRATION, KINEMATIC, NONE, PAIRS, STATIC, distance2, inv_inertia,
                     kinematic, moves, xyz)
 
 PLANE_KIND = wp.constant(wp.uint32(4))
@@ -62,8 +62,8 @@ def _up(q: wp.vec4) -> wp.vec3:
     """quatRotate(q, (0, 1, 0)), as EngineCore writes it."""
     u = xyz(q)
     v = wp.vec3(0.0, 1.0, 0.0)
-    t = 2.0 * wp.cross(u, v)
-    return v + q[3] * t + wp.cross(u, t)
+    t = 2.0 * cross3(u, v)
+    return v + q[3] * t + cross3(u, t)
 
 
 @wp.func

@@ -88,20 +88,41 @@ def _step_diffs(w, batch, t):
     turned = 2 * np.arccos(np.clip(q, 0, 1))
     dv = np.linalg.norm(gf[:, 8:11] - wf[:, 8:11], axis=1)
     flags = got[:, 29] != want[:, 29]
-    return moved, turned, dv, flags
+    return moved, turned, dv, flags, int((got != want).any(axis=1).sum())
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
 def test_steps(path):
-    """Each traced step from the CPU's state: within the engine's CPU/GPU spread (PhysicsTests: ~0.08 mm after a
-    step; the gate's deepest separation p99 2e-4 m), the same bodies asleep."""
+    """Each traced step from the CPU's state, on Warp's CPU device: every body's words equal the CPU solver's, bit for
+    bit (the port rounds as the engine's release build does: wmath's fused cross, a vec4's length). On CUDA the
+    compiler fuses multiply-adds of its own, so there the steps agree within rounding instead."""
     pytest.importorskip("physics.narrow")
     w, batch = traced(path)
     worst = []
     for t in range(w.t["trace.before"].shape[0]):
-        moved, turned, dv, flags = _step_diffs(w, batch, t)
-        worst.append((t, moved.max(), np.percentile(moved, 99), turned.max(), dv.max(), int(flags.sum())))
-    for t, m, p99, r, v, f in worst:
-        print(f"{path.stem} step {t}: max {m * 1e3:.4f} mm, p99 {p99 * 1e3:.4f} mm, turn {r:.2e} rad, dv {v:.2e} m/s, flags {f}")
-    assert max(x[1] for x in worst) < 1e-3, "a body more than 1 mm from the CPU's after a step"
-    assert sum(x[5] for x in worst) == 0, "a body's sleep differs from the CPU's"
+        moved, turned, dv, flags, unequal = _step_diffs(w, batch, t)
+        worst.append((t, moved.max(), np.percentile(moved, 99), turned.max(), dv.max(), int(flags.sum()), unequal))
+    for t, m, p99, r, v, f, u in worst:
+        print(f"{path.stem} step {t}: max {m * 1e3:.4f} mm, p99 {p99 * 1e3:.4f} mm, turn {r:.2e} rad, dv {v:.2e} m/s, "
+              f"flags {f}, bodies not bit-equal {u}")
+    assert sum(x[6] for x in worst) == 0, "a body's words differ from the CPU solver's after a step"
+
+
+def test_batched_steps():
+    """Three worlds in one batch step as each does alone (each world's words equal its CPU trace, bit for bit)."""
+    pytest.importorskip("physics.narrow")
+    from physics import narrow
+    from physics.step import Stepper
+    paths = [p for p in [WORLDS / "all-300000.safetensors", WORLDS / "classic-300100.safetensors"] + PILES[:1] if p.exists()]
+    worlds = [World.load(p) for p in paths]
+    batch = Batch.build(worlds, device="cpu")
+    for t in [0, 4]:
+        batch.set_bodies(np.concatenate([w.t["trace.before"][t] for w in worlds]))
+        batch.set_grabs(np.stack([w.t["trace.grab"][t] for w in worlds]))
+        Stepper(batch, narrow.narrow_phase).step()
+        got = batch.body_words()
+        at = 0
+        for w in worlds:
+            want = w.t["trace.after"][t]
+            assert np.array_equal(got[at:at + len(want)], want), f"{w.name} step {t} in a batch"
+            at += len(want)
