@@ -410,7 +410,8 @@ SCREEN = {
     "x-geom": ("--geometry-bias box", 0.7),
     "x-geom2": ("--geometry-bias", 0.65),
     "x-geom2-w384-dec2": ("--geometry-bias --width 384 --dec 2", 0.8),
-    "x-hit": ("--geometry-bias --hit-features --width 384 --dec 2", 0.6),
+    "x-hit": ("--geometry-bias --hit-features 1 --width 384 --dec 2", 0.9),
+    "x-mirror": ("--geometry-bias --hit-features 2 --detail-frac 0.25 --width 384 --dec 2", 0.8),
     "x-refine": ("--refiner 32", 0.9),
 }
 SCREEN_OVERHEAD_MIN = 7.0    # load, compile, validations, evaluation on the A100

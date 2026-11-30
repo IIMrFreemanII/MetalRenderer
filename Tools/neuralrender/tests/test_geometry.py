@@ -1,6 +1,7 @@
 import math
 
 import numpy as np
+import pytest
 import torch
 
 import display
@@ -62,10 +63,11 @@ def test_rect_light_under_the_ceiling_is_visible():
     assert tok[0, 0, 1, 0] == 1 and tok[0, 0, 2, 3] == 1                    # floor hit, the light visible
 
 
-def test_hit_features_model_is_order_free():
+@pytest.mark.parametrize("version", [1, 2])
+def test_hit_features_model_is_order_free(version):
     torch.manual_seed(0)
     m = RayTransformer(width=32, heads=4, enc_layers=1, dec_layers=2, freqs=4, geometry_bias="exact",
-                       hit_features=True).eval()
+                       hit_features=version).eval()
     for g in m.geometry:
         torch.nn.init.normal_(g.fc2.weight)
     torch.nn.init.normal_(m.hit_in.weight, std=0.1)
@@ -95,3 +97,40 @@ def test_detail_masks():
     sse, n = display.masked_sse(img, img * 0.0 + img, edge)
     assert sse == 0 and n == edge.sum() * 3
     assert display.pooled_psnr(1.0, 100) == 20.0
+
+
+def test_mirror_ray_finds_the_light():
+    wall = _tok(0, (0., 0, -5), (1., 0, 0), (0., 1, 0), (5., 5, 0))
+    d = np.array([1., 0, -5]) / np.linalg.norm([1., 0, -5])
+    p = d * (4.99 / -d[2])                                   # the hit on the wall's near face
+    r = d * np.array([1, 1, -1])                             # mirrored in z
+    on = _tok(4, tuple(p + 2.0 * r), (1., 0, 0), (0., 1, 0), (0.1, 0, 0))       # on the mirror ray, 2 m out
+    off = _tok(4, tuple(p + 2.0 * r + np.array([0., 1.0, 0])), (1., 0, 0), (0., 1, 0), (0.1, 0, 0))
+    for light, hit in ((on, 1), (off, 0)):
+        ray, tok = _feats_v([wall, light], [True, True], [d.tolist()], 2)
+        mt = tok[0, 0, :, 1 + geometry.LIGHT_FEATURES:]      # hit, first, edge, log1p entry
+        assert mt[1, 0] == hit and mt[1, 1] == hit and mt[0, 0] == 0
+        assert (mt[1, 2] > 0) == bool(hit)                   # the signed edge distance
+        mr = ray[0, 0, -geometry.MIRROR_RAY_FEATURES:]
+        assert mr[0] == hit and mr[2] == hit and (mr[3] > 0) == bool(hit)
+        if hit:
+            assert abs(mt[1, 3] - math.log1p(2.0 - 0.1)) < 0.01
+
+
+def _feats_v(toks, valid, points, version):
+    tokens = torch.stack(toks)[None]
+    d = torch.nn.functional.normalize(torch.tensor(points, dtype=torch.float32), dim=-1)[None]
+    return geometry.hit_features(d, tokens, torch.tensor(valid)[None], version)
+
+
+def test_detail_masks_torch_matches_numpy():
+    import data
+    rng = np.random.default_rng(0)
+    img = np.full((3, 50, 60, 3), 0.05, np.float32)
+    img[:, :, 30:] = 0.4
+    img[:, 10:13, 5:8] = 2.0
+    img += rng.random(img.shape, dtype=np.float32) * 0.05
+    got = data.detail_masks_torch(torch.from_numpy(img)).numpy()
+    for n in range(3):
+        hl, e = display.detail_masks(display.to_display(img[n]))
+        assert (got[n] == (hl | e)).mean() > 0.999

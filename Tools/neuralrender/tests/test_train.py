@@ -64,11 +64,11 @@ def test_train_hit_features_and_detail_scores(tmp_path):
     train.main(["--root", str(tmp_path), "--data", "t", "--run", "h", "--width", "32", "--heads", "4", "--enc", "1",
                 "--dec", "1", "--freqs", "4", "--steps", "40", "--batch", "4", "--rays", "64", "--val-every", "20",
                 "--val-count", "2", "--checkpoint-every", "20", "--warmup", "5", "--log-every", "10", "--device",
-                "cpu", "--workers", "0", "--overfit", "4", "--geometry-bias", "--hit-features"])
+                "cpu", "--workers", "0", "--overfit", "4", "--geometry-bias", "--hit-features", "--detail-frac", "0.25"])
     losses = [e["loss"] for e in read_log(tmp_path / "runs" / "h" / "log.jsonl") if "loss" in e]
     assert losses[-1] < losses[0]
     m, step, _ = evaluate.load_model(tmp_path, "h", "last", "cpu")
-    assert step == 40 and m.config["hit_features"]
+    assert step == 40 and m.config["hit_features"] == 2
     evaluate.main(["--root", str(tmp_path), "--run", "h", "--data", "t", "--sets", "usual",
                    "--grids", "0", "--floor-count", "4", "--device", "cpu"])
     out = json.loads((tmp_path / "runs" / "h" / "eval-40" / "eval.json").read_text())

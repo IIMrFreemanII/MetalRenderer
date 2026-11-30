@@ -9,7 +9,8 @@ Sharpness options, all off by default (P6.7 in the plan):
   tests spheres and capped cylinders exactly; True (the first version) treats every token as its oriented box.
 - `hit_features` (with the exact bias): what a one-bounce tracer knows, from the tokens (`geometry.hit_features`):
   each ray's first hit, normal and mirror direction go into the ray's query, and each light's n.l, r.l and shadow-ray
-  visibility from the hit point go into the bias at that light's token.
+  visibility from the hit point go into the bias at that light's token. Version 2 also traces the mirror ray: what
+  it hits, per token, into the bias, and what it hits first into the query.
 - `refiner` > 0: a small CNN over the decoded image adds a residual to the log radiance. Training then samples
   square patches of rays (`patch` in `forward`), inference runs it over the whole image.
 """
@@ -138,9 +139,10 @@ class RayTransformer(nn.Module):
         if geometry_bias:
             self.config["geometry_bias"] = geometry_bias
         self.exact_geometry = geometry_bias == "exact"
+        self.hit_version = int(hit_features)          # True (the first checkpoints) is version 1
         if hit_features:
             assert self.exact_geometry, "hit features need the exact geometry bias"
-            self.config["hit_features"] = True
+            self.config["hit_features"] = hit_features
         if refiner:
             self.config["refiner"] = refiner
         self.freqs = freqs
@@ -153,10 +155,10 @@ class RayTransformer(nn.Module):
         self.head_ln = nn.LayerNorm(width)
         self.head = nn.Linear(width, 3)
         nn.init.zeros_(self.head.bias)
-        bias_features = GEOMETRY_FEATURES + (HIT_TOKEN_FEATURES if hit_features else 0)
+        bias_features = GEOMETRY_FEATURES + (HIT_TOKEN_FEATURES[self.hit_version] if hit_features else 0)
         self.geometry = nn.ModuleList([GeometryBias(heads, features=bias_features) for _ in range(dec_layers)]) \
             if geometry_bias else None
-        self.hit_in = nn.Linear(HIT_RAY_FEATURES, width) if hit_features else None
+        self.hit_in = nn.Linear(HIT_RAY_FEATURES[self.hit_version], width) if hit_features else None
         if hit_features:                              # zero at init: training starts from the geometry-bias model
             nn.init.zeros_(self.hit_in.weight)
             nn.init.zeros_(self.hit_in.bias)
@@ -192,7 +194,7 @@ class RayTransformer(nn.Module):
             c, R, h, shape = token_geometry(tokens)
             f = ray_token_features(rays, c, R, h, shape if self.exact_geometry else None)
         if self.hit_in is not None:
-            per_ray, per_token = hit_features(rays, tokens, key_mask)
+            per_ray, per_token = hit_features(rays, tokens, key_mask, self.hit_version)
             x = x + self.hit_in(per_ray.to(x.dtype))
             f = torch.cat([f, per_token], -1)
         for n, block in enumerate(self.dec_blocks):

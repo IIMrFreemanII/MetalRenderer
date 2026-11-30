@@ -145,3 +145,22 @@ def test_device_patches_are_squares(tmp_path):
     i, j = b["pixels"][..., 0], b["pixels"][..., 1]
     expect = data.device_rays(i + 0.5, j + 0.5, H, W)
     assert (b["rays"] - expect).abs().max() < 1e-6
+
+
+def test_device_detail_sampling_is_unbiased(tmp_path):
+    make_shards(tmp_path)
+    ds = data.DeviceSamples(data.Samples.load(tmp_path, "t", "usual"), "cpu", detail=True)
+    assert ds.detail.shape == (ds.n, H * W) and ds.detail.any()
+    gen = torch.Generator().manual_seed(0)
+    b = data.sample_batch_device(ds, gen, 64, 512, jitter=False, shuffle_tokens=False, detail_frac=0.5)
+    flat = b["pixels"][..., 0] * W + b["pixels"][..., 1]
+    tokens = b["tokens"]
+    index = torch.tensor([int(np.flatnonzero((ds.tokens.numpy() == t.numpy()).all(axis=(1, 2)))[0]) for t in tokens])
+    is_detail = torch.gather(ds.detail[index], 1, flat)
+    share = ds.detail[index].float().mean(1)
+    assert abs(is_detail.float().mean() - (0.5 + 0.5 * share.mean())) < 0.03      # half drawn from the details
+    assert abs(b["weight"].mean() - 1.0) < 0.05
+    # the weighted mean target matches each image's plain mean
+    est = (b["weight"][..., None] * b["target"]).mean(1)
+    truth = ds.image[index].float().reshape(64, -1, 3).mean(1)
+    assert (est - truth).abs().mean() < 0.05

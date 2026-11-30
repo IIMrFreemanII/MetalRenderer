@@ -11,8 +11,11 @@ BOX, SPHERE, CYLINDER = 0, 1, 2
 GEOMETRY_FEATURES = 6          # ray_token_features
 LIGHT_FEATURES = 6             # per ray and light: n.l, r.l, visible, clearance, log1p distance, log angular size
 MAX_LIGHTS = 3
-HIT_TOKEN_FEATURES = 1 + LIGHT_FEATURES                  # first-hit flag, then the light features at light tokens
-HIT_RAY_FEATURES = 11 + 6 * 4 * 2 + 2 * LIGHT_FEATURES   # see `hit_features`
+MIRROR_TOKEN_FEATURES = 4      # per ray and token along the mirror ray: hit, first hit, edge distance, log1p entry
+MIRROR_RAY_FEATURES = 4        # per ray: the mirror ray hits, log1p distance, its first hit is a light, nearest light
+# `hit_features` sizes by version: 1 is the first hit and the lights, 2 adds the mirror ray
+HIT_TOKEN_FEATURES = {1: 1 + LIGHT_FEATURES, 2: 1 + LIGHT_FEATURES + MIRROR_TOKEN_FEATURES}
+HIT_RAY_FEATURES = {1: 11 + 6 * 4 * 2 + 2 * LIGHT_FEATURES, 2: 11 + 6 * 4 * 2 + 2 * LIGHT_FEATURES + MIRROR_RAY_FEATURES}
 
 
 def token_geometry(tokens):
@@ -125,7 +128,7 @@ def _fourier(x, freqs: int):
     return torch.cat(parts, -1)
 
 
-def hit_features(rays, tokens, valid):
+def hit_features(rays, tokens, valid, version: int = 1):
     """What a one-bounce tracer knows about each camera ray, from the tokens alone -> (per ray [B,N,HIT_RAY_FEATURES],
     per ray and token [B,N,T,HIT_TOKEN_FEATURES]), float32.
 
@@ -138,10 +141,21 @@ def hit_features(rays, tokens, valid):
 
     Per ray: has_hit, log1p(t), p / 4, n, r, Fourier features of n and r (4 frequencies), then the sum and the
     maximum over the lights of their six (order-free, so the model stays independent of token order). Per ray and
-    token: 1 at the first-hit token, then each light's six at that light's token, zeros elsewhere."""
+    token: 1 at the first-hit token, then each light's six at that light's token, zeros elsewhere.
+
+    Version 2 also traces the mirror ray r from just off p against every valid token (lights included). Per ray and
+    token: it enters the token; it's the nearest such; the signed overlap over the distance as in
+    `ray_token_features` (-4 for tokens behind), / 4; log1p of the entry distance on a hit. Per ray: it hits
+    anything; log1p of the nearest distance; the nearest is a light; the largest edge distance of a light, / 4 (-1
+    without lights). A glint is where the mirror ray lands on a light's real shape; metal shows what it lands on."""
     with torch.autocast(rays.device.type, enabled=False):
         d = rays.float()
         B, N, _ = d.shape
+        T0 = tokens.shape[1]
+        if tokens.shape[1] < MAX_LIGHTS:              # room for the light slots: pad with invalid tokens
+            extra = MAX_LIGHTS - tokens.shape[1]
+            tokens = F.pad(tokens, (0, 0, 0, extra))
+            valid = F.pad(valid, (0, extra))
         c, R, h, shape = token_geometry(tokens)
         T = c.shape[1]
         tn, tf, _ = intervals(None, d, c, R, h, shape)
@@ -191,4 +205,19 @@ def hit_features(rays, tokens, valid):
         tok = torch.zeros(B, N, T, LIGHT_FEATURES, device=d.device)
         tok = tok.scatter_add(2, li[:, None, :, None].expand(B, N, MAX_LIGHTS, LIGHT_FEATURES), per_light)
         first = F.one_hot(k, T).float() * has[..., None]
-        return ray, torch.cat([first[..., None], tok], -1)
+        tok = torch.cat([first[..., None], tok], -1)
+        if version >= 2:
+            mn, mf, _ = intervals(p + 2e-3 * n, r, c, R, h, shape)
+            mhit = (mf >= mn) & (mn > 1e-4) & valid[:, None] & has[..., None]
+            t2, k2 = torch.where(mhit, mn, torch.full_like(mn, float("inf"))).min(-1)
+            mhas = torch.isfinite(t2)
+            t2 = torch.where(mhas, t2, torch.zeros_like(t2))
+            edge = ((mf - mn) / mn.abs().clamp_min(0.1)).clamp(-4, 4)
+            edge = torch.where((mf > 0) & valid[:, None] & has[..., None], edge, torch.full_like(edge, -4.0)) / 4
+            light_edge = torch.where(is_light[:, None], edge, torch.full_like(edge, -1.0)).amax(-1)
+            first2 = F.one_hot(k2, T).float() * mhas[..., None]
+            tok = torch.cat([tok, torch.stack([mhit.float(), first2, edge,
+                                               mhit * torch.log1p(mn.clamp_min(0))], -1)], -1)
+            ray = torch.cat([ray, torch.stack([mhas.float(), torch.log1p(t2),
+                                               (is_light.float().gather(1, k2) * mhas), light_edge], -1)], -1)
+        return ray, tok[:, :, :T0]

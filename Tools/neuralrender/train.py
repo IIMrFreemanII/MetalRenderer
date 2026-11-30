@@ -46,8 +46,11 @@ def parse(argv) -> argparse.Namespace:
     p.add_argument("--freqs", type=int, default=10)
     p.add_argument("--geometry-bias", nargs="?", const="exact", choices=("exact", "box"), default=None,
                    help="ray-token geometry bias in the decoder's attention: exact shapes (the default) or boxes")
-    p.add_argument("--hit-features", action="store_true",
-                   help="first hit, normal, mirror direction and light visibility from the tokens (needs --geometry-bias)")
+    p.add_argument("--hit-features", type=int, nargs="?", const=2, default=0, choices=(0, 1, 2),
+                   help="first hit, normal, mirror direction and light visibility from the tokens (needs "
+                        "--geometry-bias); 2, the default, also traces the mirror ray")
+    p.add_argument("--detail-frac", type=float, default=0.0,
+                   help="share of each image's rays drawn from its highlight and edge pixels, importance-weighted")
     p.add_argument("--refiner", type=int, default=0, help="channels of a CNN refiner over the decoded image (0: none)")
     p.add_argument("--patch", type=int, default=None,
                    help="train on square patches of rays of this size (default 16 with a refiner, else 0)")
@@ -96,7 +99,7 @@ def main(argv=None, on_checkpoint=None) -> None:
     device = evaluate.pick_device(a.device)
     workers = a.workers if a.workers >= 0 else (4 if device == "cuda" else 0)
     use_bf16 = device == "cuda" and not a.no_bf16
-    on_device = (device in ("cuda", "mps") or a.patch > 0) and not a.host_data   # patches: the device sampler
+    on_device = (device in ("cuda", "mps") or a.patch > 0 or a.detail_frac > 0) and not a.host_data   # the device sampler
     if device == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
@@ -144,14 +147,15 @@ def main(argv=None, on_checkpoint=None) -> None:
 
     batch_seed = a.seed * 1_000_003 + step     # a resumed run doesn't repeat its first part's batches
     if on_device:
-        on = data.DeviceSamples(train, device)
+        on = data.DeviceSamples(train, device, detail=a.detail_frac > 0)
         gen = torch.Generator(device=device).manual_seed(batch_seed)
 
         def next_batch() -> dict:
-            return data.sample_batch_device(on, gen, a.batch, a.rays, jitter=not a.no_jitter, patch=a.patch)
+            return data.sample_batch_device(on, gen, a.batch, a.rays, jitter=not a.no_jitter, patch=a.patch,
+                                            detail_frac=a.detail_frac)
     else:
-        if a.patch:
-            raise SystemExit("--patch (and --refiner) need the data on the device")
+        if a.patch or a.detail_frac:
+            raise SystemExit("--patch (and --refiner) and --detail-frac need the data on the device")
         stream = data.BatchStream(train, a.batch, a.rays, seed=batch_seed, jitter=not a.no_jitter)
         loader = iter(torch.utils.data.DataLoader(stream, batch_size=None, num_workers=workers))
 
@@ -182,7 +186,8 @@ def main(argv=None, on_checkpoint=None) -> None:
         with torch.autocast(device, dtype=torch.bfloat16, enabled=use_bf16):
             out = forward(b["tokens"], b["mask"], b["rays"], patch=a.patch)
         out = out.float()
-        loss = torch.nn.functional.l1_loss(out, torch.log1p(b["target"]))
+        err = (out - torch.log1p(b["target"])).abs()
+        loss = (err * b["weight"][..., None]).mean() if "weight" in b else err.mean()
         if a.display_weight > 0:
             loss = loss + a.display_weight * torch.nn.functional.l1_loss(
                 torch_display(model.to_radiance(out)), torch_display(b["target"]))
