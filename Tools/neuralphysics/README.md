@@ -70,6 +70,19 @@ as (x²+z²)+(y²+w²), dot products left to right (`wmath.cross3`, `len4`, `fma
 bodies a few mm apart after a colliding step, which is how far a one-ulp nudge of the input moves them too. On CUDA
 the compiler may fuse multiply-adds of its own, so there it can only agree within rounding: not run on a GPU yet.
 
+Whole episodes: `physics.commands` applies each episode's commands (shots, blasts, the grab: `commands.*` in the
+worlds files, computed by Swift) and `commands.rollout` records rows as `PileScene.record` does. `physics/check.py`
+checks a device against the traces, runs the long-run gate and benches:
+
+```bash
+python -m physics.check --worlds ~/MetalRendererNeuralPhysics/worlds                     # each traced step vs the CPU
+python -m physics.check --worlds DIR --floor ~/MetalRendererNeuralPhysics/datasets/piles-1/episodes   # the gate
+python -m physics.check --worlds DIR --bench 64,256,1024                                 # body-steps a second
+```
+
+Over 20 piles-1 test episodes the port is bit-exact to row 10, then drifts about 10x less than the chaos floor (the
+port against itself nudged 0.1 mm): median 0.46 vs 358 mm at row 60, 56 vs 625 mm at row 600.
+
 ## Runs
 
 | Run | What | Validation (score.py) | Cost |
