@@ -129,3 +129,19 @@ def test_device_shuffle_keeps_token_mask_pairs(tmp_path):
         rows0 = {tuple(r) + (m,) for r, m in zip(b0["tokens"][k].tolist(), b0["mask"][k].tolist())}
         rows1 = {tuple(r) + (m,) for r, m in zip(b1["tokens"][k].tolist(), b1["mask"][k].tolist())}
         assert rows0 == rows1
+
+
+def test_device_patches_are_squares(tmp_path):
+    make_shards(tmp_path)
+    ds = data.DeviceSamples(data.Samples.load(tmp_path, "t", "usual"), "cpu")
+    gen = torch.Generator().manual_seed(0)
+    b = data.sample_batch_device(ds, gen, 3, 40, jitter=False, patch=4)   # 40 rays hold 2 patches of 16
+    assert b["rays"].shape == (3, 32, 3)
+    pix = b["pixels"].reshape(3, 2, 4, 4, 2)
+    k = torch.arange(4)
+    assert (pix[..., 0] == pix[:, :, :1, :1, 0] + k[:, None]).all()
+    assert (pix[..., 1] == pix[:, :, :1, :1, 1] + k[None, :]).all()
+    assert (pix[..., 0] < H).all() and (pix[..., 1] < W).all()
+    i, j = b["pixels"][..., 0], b["pixels"][..., 1]
+    expect = data.device_rays(i + 0.5, j + 0.5, H, W)
+    assert (b["rays"] - expect).abs().max() < 1e-6

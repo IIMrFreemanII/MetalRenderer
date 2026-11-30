@@ -28,3 +28,22 @@ def test_round_trip(tmp_path):
     assert (d["tokens"] == tk).all() and (d["mask"] == mk).all()
     assert (d["image"] == img).all() and (d["meta"] == meta).all()
     assert shards.read_specs(path) == specs
+
+
+def test_read_shard_rows(tmp_path):
+    import numpy as np
+    import rooms
+    import tokens
+    specs = [rooms.generate(s) for s in (0, 1, 2, 3)]
+    enc = [tokens.encode(sp, v) for sp in specs for v in range(4)]
+    tk, mk = np.stack([e[0] for e in enc]), np.stack([e[1] for e in enc])
+    meta = np.array([[s, v, 1, 0] for s in range(4) for v in range(4)], np.int64)
+    image = np.arange(16 * 2 * 3 * 3, dtype=np.float16).reshape(16, 2, 3, 3)
+    path = shards.shard_path(tmp_path, "t", "usual", 0)
+    shards.write_shard(path, tk, mk, image, meta, specs)
+    full = shards.read_shard(path)
+    rows = [1, 2, 3, 8, 13, 14]
+    part = shards.read_shard(path, lambda m: rows)
+    for k in full:
+        assert (part[k] == full[k][rows]).all()
+    assert shards.read_shard(path, lambda m: [])["image"].shape == (0, 2, 3, 3)

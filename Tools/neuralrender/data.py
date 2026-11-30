@@ -57,8 +57,11 @@ class Samples:
         if max_shards is not None:
             paths = paths[:max_shards]
         parts = []
+        keep = None
+        if split and set == "usual":
+            keep = lambda meta: [i for i, seed in enumerate(meta[:, 0]) if rooms.split(int(seed)) == split]
         for path in paths:
-            d = shards.read_shard(path)
+            d = shards.read_shard(path, keep)
             counts = {s.seed: len(s.objects) for s in shards.read_specs(path)}
             objects = np.array([counts[int(m[0])] for m in d["meta"]], dtype=np.int64)
             part = Samples(set, d["tokens"], d["mask"], d["image"], d["meta"], objects)
@@ -132,13 +135,24 @@ def device_rays(i: torch.Tensor, j: torch.Tensor, height: int, width: int, fov_y
 
 
 def sample_batch_device(ds: DeviceSamples, gen: torch.Generator, batch: int, rays_per: int, jitter: bool = True,
-                        shuffle_tokens: bool = True) -> dict[str, torch.Tensor]:
+                        shuffle_tokens: bool = True, patch: int = 0) -> dict[str, torch.Tensor]:
     """`sample_batch` on the device, the same distribution: `batch` random samples, `rays_per` random pixels each,
-    rays through (i+u, j+u'), targets the pixels (i, j), token slots shuffled per sample. `pixels` [B,R,2] are (i, j)."""
+    rays through (i+u, j+u'), targets the pixels (i, j), token slots shuffled per sample. `pixels` [B,R,2] are (i, j).
+    With `patch` > 0 the pixels are rays_per // patch^2 random squares of patch x patch pixels, each row-major."""
     dev = ds.device
     index = torch.randint(0, ds.n, (batch,), generator=gen, device=dev)
-    i = torch.randint(0, ds.height, (batch, rays_per), generator=gen, device=dev)
-    j = torch.randint(0, ds.width, (batch, rays_per), generator=gen, device=dev)
+    if patch:
+        n = rays_per // (patch * patch)
+        assert n >= 1, f"{rays_per} rays can't hold a {patch}x{patch} patch"
+        rays_per = n * patch * patch
+        i0 = torch.randint(0, ds.height - patch + 1, (batch, n, 1, 1), generator=gen, device=dev)
+        j0 = torch.randint(0, ds.width - patch + 1, (batch, n, 1, 1), generator=gen, device=dev)
+        k = torch.arange(patch, device=dev)
+        i = (i0 + k[:, None]).expand(batch, n, patch, patch).reshape(batch, rays_per)
+        j = (j0 + k[None, :]).expand(batch, n, patch, patch).reshape(batch, rays_per)
+    else:
+        i = torch.randint(0, ds.height, (batch, rays_per), generator=gen, device=dev)
+        j = torch.randint(0, ds.width, (batch, rays_per), generator=gen, device=dev)
     if jitter:
         off = torch.rand((2, batch, rays_per), generator=gen, device=dev)
     else:

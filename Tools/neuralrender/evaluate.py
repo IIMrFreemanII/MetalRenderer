@@ -48,10 +48,21 @@ def predict(model, tokens, mask, height: int, width: int, device: str, rays_per_
         m = torch.from_numpy(np.asarray(mask[n:n + group], np.float32)).to(device)
         g = len(t)
         scene = model.encode(t, m)
+        refiner = getattr(model, "refiner", None)
+        if refiner is not None:   # the refiner runs over whole images: keep the log radiance and the features
+            logs = torch.empty(g, len(d), 3, device=device)
+            feats = torch.empty(g, len(d), model.config["width"], device=device)
         chunk = max(1, rays_per_call // g)
         for a in range(0, len(d), chunk):
-            y = model.decode(scene, m, d[None, a:a + chunk].expand(g, -1, -1))
-            out[n:n + g, a:a + chunk] = model.to_radiance(y).float().cpu().numpy()
+            x = model.decode_features(scene, m, d[None, a:a + chunk].expand(g, -1, -1), t)
+            y = model.head_out(x)
+            if refiner is not None:
+                logs[:, a:a + chunk], feats[:, a:a + chunk] = y, x
+            else:
+                out[n:n + g, a:a + chunk] = model.to_radiance(y).float().cpu().numpy()
+        if refiner is not None:
+            y = refiner(logs.reshape(g, height, width, 3), feats.reshape(g, height, width, -1))
+            out[n:n + g] = model.to_radiance(y).float().cpu().numpy().reshape(g, -1, 3)
     return out.reshape(len(tokens), height, width, 3)
 
 

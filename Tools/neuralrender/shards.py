@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+from safetensors import safe_open
 from safetensors.numpy import load_file, save_file
 
 import rooms
@@ -52,9 +53,18 @@ def write_shard(path, tokens: np.ndarray, mask: np.ndarray, image: np.ndarray, m
     os.replace(tmp, path)
 
 
-def read_shard(path) -> dict[str, np.ndarray]:
-    """tokens, mask, image (f16), meta from a shard."""
-    return load_file(str(path))
+def read_shard(path, keep=None) -> dict[str, np.ndarray]:
+    """tokens, mask, image (f16), meta from a shard. `keep(meta) -> row indices` reads only those rows, in runs of
+    consecutive rows (a split's 5% of a shard then costs 5% of its bytes, not all of them)."""
+    if keep is None:
+        return load_file(str(path))
+    with safe_open(str(path), framework="np") as f:
+        rows = np.asarray(keep(f.get_tensor("meta")), np.int64)
+        if len(rows) == 0:
+            return {k: f.get_slice(k)[0:0] for k in f.keys()}
+        breaks = np.flatnonzero(np.diff(rows) != 1) + 1
+        runs = [(int(r[0]), int(r[-1]) + 1) for r in np.split(rows, breaks)]
+        return {k: np.concatenate([f.get_slice(k)[a:b] for a, b in runs]) for k in f.keys()}
 
 
 def read_specs(path) -> list[rooms.RoomSpec]:

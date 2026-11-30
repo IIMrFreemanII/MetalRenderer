@@ -44,6 +44,10 @@ def parse(argv) -> argparse.Namespace:
     p.add_argument("--enc", type=int, default=6)
     p.add_argument("--dec", type=int, default=4)
     p.add_argument("--freqs", type=int, default=10)
+    p.add_argument("--geometry-bias", action="store_true", help="ray-token geometry bias in the decoder's attention")
+    p.add_argument("--refiner", type=int, default=0, help="channels of a CNN refiner over the decoded image (0: none)")
+    p.add_argument("--patch", type=int, default=None,
+                   help="train on square patches of rays of this size (default 16 with a refiner, else 0)")
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--lr-end", type=float, default=1e-5)
     p.add_argument("--warmup", type=int, default=2000)
@@ -84,10 +88,12 @@ def validate(model, val: data.Samples, device: str) -> tuple[float, float]:
 def main(argv=None, on_checkpoint=None) -> None:
     """Train. `on_checkpoint()` (no arguments) is called after each checkpoint is written (Modal commits its volume)."""
     a = parse(argv)
+    if a.patch is None:
+        a.patch = 16 if a.refiner else 0
     device = evaluate.pick_device(a.device)
     workers = a.workers if a.workers >= 0 else (4 if device == "cuda" else 0)
     use_bf16 = device == "cuda" and not a.no_bf16
-    on_device = device in ("cuda", "mps") and not a.host_data
+    on_device = (device in ("cuda", "mps") or a.patch > 0) and not a.host_data   # patches: the device sampler
     if device == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
@@ -107,7 +113,8 @@ def main(argv=None, on_checkpoint=None) -> None:
     print(f"train {len(train)} samples, val {len(val)}, device {device}, bf16 {use_bf16}, data on device "
           f"{on_device}", flush=True)
 
-    model = model_lib.RayTransformer(a.width, a.heads, a.enc, a.dec, a.freqs).to(device)
+    model = model_lib.RayTransformer(a.width, a.heads, a.enc, a.dec, a.freqs, geometry_bias=a.geometry_bias,
+                                     refiner=a.refiner).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, fused=device == "cuda")
     # The training step's model: fused by torch.compile on CUDA (LayerNorm, GELU, residual adds and the bias adds are
     # memory passes over [B*R, W] activations otherwise). Validation uses the eager module (other shapes).
@@ -138,8 +145,10 @@ def main(argv=None, on_checkpoint=None) -> None:
         gen = torch.Generator(device=device).manual_seed(batch_seed)
 
         def next_batch() -> dict:
-            return data.sample_batch_device(on, gen, a.batch, a.rays, jitter=not a.no_jitter)
+            return data.sample_batch_device(on, gen, a.batch, a.rays, jitter=not a.no_jitter, patch=a.patch)
     else:
+        if a.patch:
+            raise SystemExit("--patch (and --refiner) need the data on the device")
         stream = data.BatchStream(train, a.batch, a.rays, seed=batch_seed, jitter=not a.no_jitter)
         loader = iter(torch.utils.data.DataLoader(stream, batch_size=None, num_workers=workers))
 
@@ -168,7 +177,7 @@ def main(argv=None, on_checkpoint=None) -> None:
         model.train()
         b = next_batch()
         with torch.autocast(device, dtype=torch.bfloat16, enabled=use_bf16):
-            out = forward(b["tokens"], b["mask"], b["rays"])
+            out = forward(b["tokens"], b["mask"], b["rays"], patch=a.patch)
         out = out.float()
         loss = torch.nn.functional.l1_loss(out, torch.log1p(b["target"]))
         if a.display_weight > 0:

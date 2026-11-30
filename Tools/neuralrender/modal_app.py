@@ -376,6 +376,43 @@ def train_remote(argv: list[str]) -> None:
     volume.commit()
 
 
+@app.function(image=image, gpu="A100-80GB", volumes={VOL: volume}, timeout=4 * 3600, memory=65536)
+def train_eval_remote(argv: list[str], eval_argv: list[str]) -> dict:
+    """Train, then evaluate the last checkpoint on the same GPU; returns each set's summary rows (plain floats).
+    A preempted container restarts with the same input and resumes from `last.pt`."""
+    _code()
+    import json
+    import evaluate
+    import train
+    volume.reload()
+    train.main(["--root", VOL, *argv], on_checkpoint=volume.commit)
+    volume.commit()
+    evaluate.main(["--root", VOL, *eval_argv])
+    volume.commit()
+    run = argv[argv.index("--run") + 1]
+    latest = max((Path(VOL) / "runs" / run).glob("eval-*/eval.json"), key=lambda q: int(q.parent.name[5:]))
+    sets = json.loads(latest.read_text())["sets"]
+    return {name: v["summary"] for name, v in sets.items()}
+
+
+# P6.6 (size) and P6.7 (sharpness): name -> (train.py flags, speed relative to the default model). Short runs of the
+# same steps and schedule; `s-base` is their control.
+SCREEN = {
+    "s-base": ("", 1.0),
+    "s-w384": ("--width 384", 0.5),
+    "s-dec2": ("--dec 2", 1.4),
+    "s-dec6": ("--dec 6", 0.75),
+    "s-f16": ("--freqs 16", 1.0),
+    "s-r2k": ("--rays 2048", 1.8),
+    "s-r8k": ("--rays 8192", 0.5),
+    "s-d2.5k": ("--max-shards 40", 1.0),
+    "s-d5k": ("--max-shards 80", 1.0),
+    "x-geom": ("--geometry-bias", 0.7),
+    "x-refine": ("--refiner 32", 0.9),
+}
+SCREEN_OVERHEAD_MIN = 7.0    # load, compile, validations, evaluation on the A100
+
+
 @app.function(image=image, gpu="L4", volumes={VOL: volume}, timeout=2 * 3600, memory=32768)
 def evaluate_remote(argv: list[str]) -> None:
     _code()
@@ -447,6 +484,28 @@ def train(args: str, gpu: str = "A100-80GB", steps: int = 100000, steps_per_s: f
     if not _confirmed(confirm):
         return
     train_remote.with_options(gpu=gpu).remote([*shlex.split(args), "--steps", str(steps)])
+
+
+@app.local_entrypoint()
+def screen(data: str = "full", runs: str = "", steps: int = 20000, steps_per_s: float = 59.0,
+           confirm: bool = False) -> None:
+    """The SCREEN runs (all, or the comma-separated `runs`), each on its own A100-80GB in parallel, each evaluated
+    on the test sets; prints a table of test PSNR/SSIM per set."""
+    names = [n for n in (runs.split(",") if runs else SCREEN) if n]
+    hours = sum(steps / (steps_per_s * SCREEN[n][1]) / 3600 + SCREEN_OVERHEAD_MIN / 60 for n in names)
+    _estimate(f"screen {len(names)} runs of {steps} steps", hours, "A100-80GB", len(names))
+    if not _confirmed(confirm):
+        return
+    calls = [([*shlex.split(SCREEN[n][0]), "--data", data, "--run", n, "--steps", str(steps), "--warmup", "1000"],
+              ["--data", data, "--run", n, "--grids", "8", "--floor-count", "256"]) for n in names]
+    t0 = time.time()
+    print("| run | usual | crowded | lights |\n|---|---|---|---|")
+    for n, summary in zip(names, train_eval_remote.starmap(calls, order_outputs=True)):
+        cells = []
+        for set in ("usual", "crowded", "lights"):
+            row = next((r for r in summary.get(set, []) if r["bin"] == "all"), None)
+            cells.append(f"{row['net_psnr']:.2f} / {row['net_ssim']:.3f}" if row else "-")
+        print(f"| {n} | {' | '.join(cells)} |  ({time.time() - t0:.0f} s)", flush=True)
 
 
 @app.local_entrypoint()

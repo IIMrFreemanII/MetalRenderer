@@ -41,3 +41,18 @@ def test_train_resume_evaluate(tmp_path):
     assert "all" in (out / "report.md").read_text()
     ev = json.loads((out / "eval.json").read_text())
     assert np.isfinite(ev["sets"]["usual"]["summary"][-1]["net_psnr"])
+
+
+def test_train_geometry_bias_and_refiner(tmp_path):
+    make_shards(tmp_path)
+    run = tmp_path / "runs" / "g"
+    train.main(["--root", str(tmp_path), "--data", "t", "--run", "g", "--width", "32", "--heads", "4", "--enc", "1",
+                "--dec", "1", "--freqs", "4", "--steps", "40", "--batch", "4", "--rays", "64", "--val-every", "20",
+                "--val-count", "2", "--checkpoint-every", "20", "--warmup", "5", "--log-every", "10", "--device",
+                "cpu", "--workers", "0", "--overfit", "4", "--geometry-bias", "--refiner", "4", "--patch", "4"])
+    log = read_log(run / "log.jsonl")
+    losses = [e["loss"] for e in log if "loss" in e]
+    assert losses[-1] < losses[0]
+    m, step, config = evaluate.load_model(tmp_path, "g", "last", "cpu")
+    assert step == 40 and m.config["geometry_bias"] and m.config["refiner"] == 4
+    assert config["args"]["patch"] == 4

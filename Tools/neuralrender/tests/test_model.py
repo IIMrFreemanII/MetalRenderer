@@ -85,3 +85,53 @@ def test_matmul_attention_matches_sdpa():
     finally:
         model_lib.ATTENTION = "sdpa"
     assert (a - b).abs().max() < 1e-5
+
+
+def test_ray_token_features_box_ahead():
+    import model as model_lib
+    tok = torch.zeros(1, 2, 32)
+    tok[0, :, 2] = 1                                   # boxes
+    tok[0, :, 9:15] = torch.tensor([1., 0, 0, 0, 1, 0])
+    tok[0, 0, 6:9] = torch.tensor([0., 0, -3])         # 1 m half extents, 3 m ahead: entry at 2 m
+    tok[0, 1, 6:9] = torch.tensor([5., 0, -3])         # off to the right
+    tok[0, :, 15:18] = 1.0
+    rays = torch.tensor([[[0., 0, -1]]])
+    f = model_lib.ray_token_features(rays, *model_lib.token_geometry(tok))
+    assert f.shape == (1, 1, 2, model_lib.GEOMETRY_FEATURES)
+    hit, entry, overlap = f[0, 0, :, 0], f[0, 0, :, 1], f[0, 0, :, 2]
+    assert hit.tolist() == [1.0, 0.0]
+    assert abs(entry[0] - torch.log1p(torch.tensor(2.0))) < 1e-5
+    assert overlap[0] > 0 > overlap[1]
+
+
+def test_geometry_bias_invariances():
+    torch.manual_seed(0)
+    m = RayTransformer(width=32, heads=4, enc_layers=1, dec_layers=2, freqs=4, geometry_bias=True).eval()
+    for g in m.geometry:                              # non-zero, so the bias matters
+        torch.nn.init.normal_(g.fc2.weight)
+    tokens, mask, rays = make(real=6)
+    perm = torch.randperm(10, generator=torch.Generator().manual_seed(3))
+    t2 = tokens.clone()
+    t2[:, 6:] = torch.randn_like(t2[:, 6:]) * 50
+    with torch.no_grad():
+        a = m(tokens, mask, rays)
+        assert (a - m(tokens[:, perm], mask[:, perm], rays)).abs().max() < 1e-4
+        assert (a - m(t2, mask, rays)).abs().max() < 1e-4
+    assert RayTransformer.from_config(m.config).config == m.config
+
+
+def test_refiner_patch_matches_whole_image_predict():
+    import evaluate
+    import rays as rays_lib
+    torch.manual_seed(0)
+    m = RayTransformer(width=32, heads=4, enc_layers=1, dec_layers=1, freqs=4, refiner=8).eval()
+    torch.nn.init.normal_(m.refiner.conv3.weight, std=0.1)
+    tokens, mask, _ = make(B=2, real=6)
+    h = w = 8
+    d = torch.from_numpy(rays_lib.directions(w, h).reshape(1, -1, 3)).expand(2, -1, -1)
+    with torch.no_grad():
+        whole = RayTransformer.to_radiance(m(tokens, mask, d, patch=8)).reshape(2, h, w, 3).numpy()
+        plain = RayTransformer.to_radiance(m(tokens, mask, d)).reshape(2, h, w, 3).numpy()
+    pred = evaluate.predict(m, tokens.numpy(), mask.numpy(), h, w, "cpu", rays_per_call=20)
+    assert abs(pred - whole).max() < 1e-5
+    assert abs(whole - plain).max() > 1e-4
