@@ -105,6 +105,10 @@ package final class PhysicsWorld {
     private(set) var samples: [SIMD4<Float>] = [] { didSet { shapeTable = nil; shapeView = nil } }
     private(set) var sdfShapes: [SDFShape] = [] { didSet { shapeTable = nil; shapeView = nil } }
     private(set) var sdfVolumes: [SDFVolume] = [] { didSet { shapeTable = nil; shapeView = nil } }
+    /// The shapes' surface samples (shape s's: `shapes[s].info.y` on, `.z` of them; xyz in its body's space, w the
+    /// sample sphere's radius) and the distance grids its volume shapes name: for tools that export them.
+    package var shapeSamples: [SIMD4<Float>] { samples }
+    package var volumes: [SDFVolume] { sdfVolumes }
     /// The shapes above as the steps read them (PhysicsCollide.swift: shapeData), made when they are first asked for.
     package var shapeTable: PhysicsShapeTable?
     package var shapeView: PhysicsShapes?

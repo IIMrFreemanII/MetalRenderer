@@ -110,6 +110,9 @@ package final class Benchmark {
         /// The same for the sky.
         package func sky(_ change: (inout SkySettings) -> Void) -> Config { var c = self; change(&c.settings.sky); c.ownSky = true; return c }
         package func frames(_ count: Int?) -> Config { var c = self; c.frames = count; return c }
+        /// `count` measured frames moving from `seconds` of the clock: the warm-up simulates to there first (as a `still`
+        /// does), then the frames are timed.
+        package func frames(_ count: Int, from seconds: Double) -> Config { var c = frames(count); c.startTime = Float(seconds); return c }
         /// The clock steps `seconds` a frame (the animation, tracks, flights) instead of 1/60.
         package func step(_ seconds: Float) -> Config { var c = self; c.dt = seconds; return c }
         package func direct(_ mode: DirectLightMode) -> Config { var c = self; c.directLight = mode; return c }

@@ -35,6 +35,8 @@ case "bench-curve":
     exit(benchCurve(Array(arguments.dropFirst())))
 case "explosions":
     exit(explosionCheck(Array(arguments.dropFirst())))
+case "export-fixtures":
+    exit(exportFixtures(Array(arguments.dropFirst())))
 case "bench-network":
     exit(benchNetwork(Array(arguments.dropFirst())))
 case "bench-loader":
@@ -63,6 +65,9 @@ default:
                  the rest test: settled piles woken in place, stepped 3 s; nothing should move
       explosions <run> [--nudges K] [--module] [--precision P] [--set usual|far] [--batch G] [--step S]
                  each test and far pile rolled out from row 0 K times (nudged 0.1 mm): how many explode
+      export-fixtures [--to DIR]
+                 what the cloud's Python reads, into ~/MetalRendererNeuralPhysics/fixtures: specs as JSON, the shapes'
+                 samples, the meshes' grids and meshes, recorded contacts, graphs with the app's network's outputs
       bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]
                  the stepper's and the solver's ms per step by body count (tiled piles); writes ~/MetalRendererNeuralPhysics/bench-curve.md
       bench-network [--counts 256,1024,...] [--runs N] [--at STEP] [--weights PATH]

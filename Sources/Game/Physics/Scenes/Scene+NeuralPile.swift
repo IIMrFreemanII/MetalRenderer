@@ -17,7 +17,8 @@ extension Scene {
     static let neuralPileShotPool = 16
 
     func buildNeuralPile(_ physics: PhysicsSettings) {
-        var spec = PileScene.spec(seed: UInt64(max(physics.pileSeed, 0)), far: physics.pileFar)
+        let mix: PileMix = [.classic, .all, .heldOut][physics.pileShapes.rawValue]
+        var spec = PileScene.spec(seed: UInt64(max(physics.pileSeed, 0)), far: physics.pileFar, mix: mix)
         if physics.pileBodies > 0 { spec = PileScene.tiled(spec, count: physics.pileBodies) }
         spec.grab = nil
         self.physics = PhysicsWorld(substeps: 16)   // (the training world's, whatever the panel's Substeps say)
@@ -56,20 +57,43 @@ extension Scene {
         }
         endObject()
 
+        // The meshes' grids (PileScene.volumes), when a body is one: the scene's volumes from `volumeBase` on, and the
+        // world's (its shapes are built from them).
+        let volumeBase = sdfVolumes.count
+        if spec.bodies.contains(where: { if case .volume = $0.shape { return true } else { return false } }) {
+            for g in PileScene.volumes.grids { _ = addSDFVolume(g) }
+            physicsWorld().setVolumes(sdfVolumes)
+        }
+
         // The bodies, each its own shape (their sizes are drawn per body), coloured by kind.
         let palette: [[SIMD3<Float>]] = [[[0.95, 0.6, 0.1], [0.85, 0.45, 0.12], [0.98, 0.75, 0.3]],   // boxes
                                          [[0.8, 0.12, 0.08], [0.9, 0.3, 0.25], [0.65, 0.1, 0.15]],    // spheres
-                                         [[0.12, 0.3, 0.75], [0.15, 0.5, 0.65], [0.3, 0.4, 0.85]]]    // cylinders
+                                         [[0.12, 0.3, 0.75], [0.15, 0.5, 0.65], [0.3, 0.4, 0.85]],    // cylinders
+                                         [[0.2, 0.65, 0.3], [0.3, 0.75, 0.4], [0.15, 0.5, 0.25]],     // capsules
+                                         [[0.75, 0.2, 0.6], [0.85, 0.35, 0.7], [0.6, 0.15, 0.5]],     // cones
+                                         [[0.9, 0.85, 0.2], [0.95, 0.9, 0.4], [0.8, 0.7, 0.15]],      // tori
+                                         [[0.5, 0.55, 0.6], [0.62, 0.66, 0.7], [0.42, 0.45, 0.5]],    // cells
+                                         [[0.45, 0.33, 0.22], [0.55, 0.42, 0.3], [0.38, 0.28, 0.2]]]  // volumes (rocks)
         let materials = palette.map { $0.map { addPBRMaterial(baseColor: $0, metallic: 0, roughness: 0.35) } }
         beginObject("Pile")
         for (i, b) in spec.bodies.enumerated() {
-            let kind: Int
+            let kind: Int, sdf: SDFShape
             switch b.shape {
             case .box: kind = 0
             case .sphere: kind = 1
             case .cylinder: kind = 2
+            case .capsule: kind = 3
+            case .cone: kind = 4
+            case .torus: kind = 5
+            case .cell: kind = 6
+            case .volume: kind = 7
             }
-            addBody(sdf: addSDFShape(b.shape.sdf), materials[kind][i % 3], b.transform, density: b.density, friction: b.friction,
+            if case .volume(let v, let scale) = b.shape {
+                sdf = SDFShape([SDFShape.Node(.volume(volumeBase + v), scale: scale)])
+            } else {
+                sdf = b.shape.sdf
+            }
+            addBody(sdf: addSDFShape(sdf), materials[kind][i % 3], b.transform, density: b.density, friction: b.friction,
                     restitution: b.restitution, velocity: b.velocity, spin: b.spin)
         }
         endObject()
