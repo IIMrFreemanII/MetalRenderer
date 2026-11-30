@@ -81,29 +81,37 @@ code puts each operation in its own statement, so clang on the CPU never does) a
 
 CUDA compile traps, each a run that stopped at its time limit: NVRTC took over 10 minutes on the narrow phase when the
 SDF evaluator was inlined into every call (collide's fixed loops, unrolled by Warp, made about 140 distances; Warp's
-LLVM path took 4.5 s on the same source). `geometry.sdf_distance` is out of line now (`@wp.func(inline=False)`), the
-gradient's four taps and the refine's steps are `while` loops (Warp unrolls fixed `range` loops up to 16), and the five
-modules compile in about 30 s on an L4. The compiled kernels are kept on the Volume (`/vol/warp-cache`), so a second
-run loads them in seconds.
+LLVM path took 4.5 s on the same source). Each narrow kernel now has one `distance` and one `gradient` call site (A's
+and B's samples share a path; the refine is one loop of half-steps; the gradient's four taps are a `while` loop, which
+Warp doesn't unroll, unlike fixed `range` loops up to 16), and the modules compile in about 20 s on an L4. The compiled
+kernels are kept on the Volume (`/vol/warp-cache`), so a later run loads them in seconds. Before a GPU run, NVRTC's
+time on new code can be measured on a CPU-only container: it needs no GPU (`ptxas -v` from the `nvidia-cuda-nvcc` pip
+package gives each kernel's registers and spills).
 
 **Throughput** (`check.py --bench ... --profile`, 20 steps from each world's traced start, worlds repeated to fill the
 batch; about 183 bodies a world):
 
 | GPU | worlds | bodies | ms a step | M body-steps/s | 600-step episodes a GPU-hour | $ an episode |
 |---|---:|---:|---:|---:|---:|---:|
-| L4 | 64 | 13,449 | 169 | 0.08 | | |
-| L4 | 1,024 | 187,752 | 1,921 | 0.10 | 3,200 | 0.00025 |
-| H100 | 64 | 13,449 | 65 | 0.21 | | |
-| H100 | 1,024 | 187,752 | 664 | 0.28 | | |
-| H100 | 4,096 | 741,333 | 2,568 | 0.29 | 9,600 | 0.00041 |
+| L4 | 64 | 13,449 | 29 | 0.47 | | |
+| L4 | 1,024 | 187,752 | 110 | 1.71 | 56,000 | 0.000014 |
+| H100 | 64 | 13,449 | 14 | 0.96 | | |
+| H100 | 1,024 | 187,752 | 47 | 4.04 | | |
+| H100 | 4,096 | 741,333 | 179 | 4.15 | 138,000 | 0.000029 |
 
-The L4 is about 1.7x cheaper a body-step. Warp's CPU device, one core, does about 0.035 M. The narrow phase is 94% of
-a step: per step on the H100 at 4096 worlds, the refine 1186 ms, the manifold walk 958 ms, the samples 857 ms; the
-substeps' pushes and kicks (512 launches of one colour each) 38 ms, the broad phase and colours under 30 ms. It runs in
-five stages (`narrow.py`): a thread per sample for the distances, then a thread per pair adding them up in the
-samples' order, so the contacts stay bit-exact. One thread per pair walking every sample, as the CPU does, took
-576 ms a step for 64 worlds on the L4 (now 104 ms). What is left is serial per thread: the refine's chain of about 64
-SDF distances per side, the manifold kept in local memory.
+The L4 is about 2x cheaper a body-step; piles-1's 1020 episodes are about a minute of it. Warp's CPU device, one core,
+does about 0.035 M. Per step on the H100 at 4096 worlds: the narrow phase's samples 46 ms, refine 32 ms, manifold 25 ms;
+the substeps' pushes and kicks (512 launches of one colour each) 35 ms; the broad phase's pairs 17 ms. Small batches
+are bound by the host (716 launches and two read-backs a step: at 64 worlds the GPU is busy 16 of 29 ms on the L4).
+
+How the narrow phase got there, each step measured on an L4 at 1024 worlds (ms a step, from 1,921): a thread per sample
+for the distances, then a thread per pair adding them up in the samples' order, so the contacts stay bit-exact (one
+thread per pair walking every sample, as the CPU does, kept warps waiting on the slowest pair); the manifold in
+registers (every row loop fixed and unrolled, no index by a variable: it was in local memory, copied at every add);
+each slot's entry written once instead of a binary search; the later stages over a list of the collided entries (16
+entries a body, a few collide); the SDF evaluator inline (out of line, every call copied the 1.3 KB `Geometry` struct
+through local memory: the refine fell from 187 to 11 ms at 256 worlds) -> 417 ms; `fmaf` instead of fma emulated in
+float64, which the L4 runs at 1/64 of float32's rate and every cross product and rotation used -> 110 ms.
 
 Whole episodes: `physics.commands` applies each episode's commands (shots, blasts, the grab: `commands.*` in the
 worlds files, computed by Swift) and `commands.rollout` records rows as `PileScene.record` does. `physics/check.py`
@@ -115,8 +123,17 @@ python -m physics.check --worlds DIR --floor ~/MetalRendererNeuralPhysics/datase
 python -m physics.check --worlds DIR --bench 64,256,1024                                 # body-steps a second
 ```
 
-Over 20 piles-1 test episodes the port is bit-exact to row 10, then drifts about 10x less than the chaos floor (the
-port against itself nudged 0.1 mm): median 0.46 vs 358 mm at row 60, 56 vs 625 mm at row 600.
+The long-run gate, on CUDA (L4), over all 103 piles-1 test episodes: the port against the engine's recordings beside
+the port against itself nudged 0.1 mm (the chaos floor), median (p99) over bodies:
+
+| row | port vs CPU | nudged port vs port |
+|---:|---:|---:|
+| 10 | 0 mm (0 mm; 99.7% bit-equal) | 0.17 mm (234 mm) |
+| 60 | 0 mm (693 mm) | 327 mm (1,885 mm) |
+| 300 | 26 mm (3,848 mm) | 540 mm (8,857 mm) |
+| 600 | 29 mm (6,138 mm; 45.5% bit-equal) | 551 mm (16,858 mm) |
+
+About 20x inside the floor at rows 300 and 600: the drift grows, chaotically, from the rare few-ulp differences.
 
 ## Runs
 
