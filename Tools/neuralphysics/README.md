@@ -18,6 +18,7 @@ part runs" and "The cloud project").
 | `data.py` | episodes memory-mapped, an LRU of episodes, the Sampler, the normaliser |
 | `train.py` | one-step training, the recipe of the engine's trainer; resumes from its latest checkpoint |
 | `score.py` | weights files scored on `train.py`'s validation batches, each with its own normaliser |
+| `physics/` | the engine's rigid-body step for piles in Warp, many worlds a batch (P1): `layout.py` (worlds files as one structure of arrays), `wmath.py`, `broad.py`, `geometry.py` + `narrow.py`, `colour.py`, `solve.py`, `step.py` |
 | `tests/` | pytest |
 
 ## Locally
@@ -45,6 +46,29 @@ Tools/neuralphysics/sync.sh get first
 
 `train` copies its dataset from the Volume to the container's disk first (about 25 s for piles-1's 17 GB): the batch
 workers' random reads from the Volume left the H100 waiting 30-40 ms a step.
+
+## The physics port (P1)
+
+`NeuralPhysicsTrainer export-worlds` writes what the engine's CPU solver steps for each pile, as raw words, plus
+staged traces of its first steps (`--trace 8`; `--substeps` adds every substep and mid-step refresh):
+
+```bash
+.build-dev/debug/NeuralPhysicsTrainer export-worlds --fixtures --trace 8                       # 10 worlds
+.build-dev/debug/NeuralPhysicsTrainer export-worlds --dataset piles-1 --split test --trace 8   # 102 worlds
+```
+
+into `~/MetalRendererNeuralPhysics/worlds/`. `physics.layout.Batch.build([World.load(f), ...])` puts any number of
+them into one batch, and `physics.step.Stepper(batch, physics.narrow.narrow_phase).step()` steps them all: the broad
+phase over one grid keyed by (world, cell), the narrow phase a thread a pair, Jones-Plassmann colours per world (one
+launch a colour over every world), 16 substeps, the settle.
+
+On Warp's CPU device the port is **bit-exact with the engine's CPU solver**: every body after every traced step of
+the 10 fixtures and 5 piles-1 worlds (all eight shape kinds, volume grids and cells included), every substep and
+every refreshed contact, and a batch of worlds steps as each does alone (`tests/test_step.py`, `tests/test_narrow.py`).
+That takes rounding as the engine's release build does it: simd's cross fused per component, a vec4's length summed
+as (x²+z²)+(y²+w²), dot products left to right (`wmath.cross3`, `len4`, `fma`). Using plain `wp.cross` instead left
+bodies a few mm apart after a colliding step, which is how far a one-ulp nudge of the input moves them too. On CUDA
+the compiler may fuse multiply-adds of its own, so there it can only agree within rounding: not run on a GPU yet.
 
 ## Runs
 

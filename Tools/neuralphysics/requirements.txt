@@ -1,7 +1,8 @@
 # The neural rigid-body surrogate's cloud project (.claude/plans/neural-shapes-scale.md): the same pins go into the
-# local venv (~/.venvs/neuralrender for now, Python 3.11) and the Modal image. warp-lang, mitsuba and coacd come in
+# local venv (~/.venvs/neuralrender for now, Python 3.11) and the Modal image. mitsuba and coacd come in
 # later milestones.
 numpy==2.4.6
 torch==2.15.0
 safetensors==0.8.0
 pytest==9.2.0
+warp-lang==1.19.0

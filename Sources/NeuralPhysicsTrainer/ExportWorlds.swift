@@ -1,0 +1,238 @@
+import Foundation
+import simd
+import EngineCore
+import Physics
+import NeuralPhysics
+
+/// `export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--trace STEPS [--substeps]] [--to DIR]`:
+/// for each pile spec, the exact tables the engine's CPU solver steps (so the Warp port loads the same inputs bit for
+/// bit) and the CPU's first STEPS steps stage by stage, into DIR (default ~/MetalRendererNeuralPhysics/worlds), one
+/// `<name>.safetensors` each. Structs are written as raw words (u32; Python views them as float32 where they are).
+///
+/// Tensors (B bodies, S statics): `params` u32 [40] (GPUPhysicsParams); `bodies` u32 [B,32], `statics` u32 [S,32]
+/// (GPUPhysicsBody); `staticBounds` f32 [S,8] (lo xyz, 0, hi xyz, 0); `shapes` u32 [K,16] (GPUPhysicsShape);
+/// `samples` f32 [N,4]; `sdf.ids` i32 [R] (the engine's SDF shape id of each row, see below); `sdf.ranges` i32 [R,2]; `sdf.nodes.f` f32 [M,13] (params 4, position 3, inverse rotation
+/// x y z w, scale, smooth); `sdf.nodes.i` i32 [M,5] (kind, op, first, count, plain); `sdf.planes` f32 [P,4];
+/// `volumes.lo` f32 [V,4] (lo xyz, cell); `volumes.dims` i32 [V,4] (dims xyz, first sample in `volumes.cells`);
+/// `volumes.border` f32 [V]; `volumes.cells` f32 [total] (the Float16 samples, volume after volume).
+/// With `--trace T`, per step t: `trace.before` u32 [T,B,32], `trace.grab` u32 [T,12] (as the step starts, after the
+/// pile's commands), `trace.pairs` u32 [T,B*maxPairs,4], `trace.pairCounts` u32 [T,B], `trace.contacts`
+/// u32 [T,B*maxPairs*maxContacts,16] (after `beginStep`), `trace.after` u32 [T,B,32], `trace.pairsAfter`
+/// (the pairs after the step: `pad` holds the colours).
+/// Only the SDF shapes some shape names are written (the world pads its table to the largest id, a million rows for a
+/// pile's statics): a shape's `info.w` is then its row in `sdf.ranges` (the engine's id is `sdf.ids[row]`).
+/// Empty tables are written as [0,n] tensors.
+func exportWorlds(_ arguments: [String]) -> Int32 {
+    let options = Options(arguments, flags: ["fixtures", "substeps"])
+    let directory = options.values["to"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+        ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("MetalRendererNeuralPhysics/worlds")
+    let steps = options.values["trace"].flatMap { Int($0) } ?? 0
+    let limit = options.values["limit"].flatMap { Int($0) }
+    let split = options.values["split"] ?? "test"
+    var specs: [(name: String, spec: PileSpec)] = []
+    do {
+        if options.flags.contains("fixtures") {
+            for pile in WorldExporter.fixturePiles {
+                specs.append((pile.name, PileScene.spec(seed: pile.seed, far: pile.far, mix: pile.mix)))
+            }
+        }
+        if let name = options.values["dataset"] {
+            let dataset = try Dataset.open(root: options.root(name: name))
+            var entries = dataset.index.episodes.filter { split == "all" || $0.split.rawValue == split }
+            if let limit { entries = Array(entries.prefix(limit)) }
+            for e in entries { specs.append(("\(name)-\(e.seed)", PileScene.spec(seed: e.seed, far: e.far, mix: .classic))) }
+        }
+        guard !specs.isEmpty else {
+            print("usage: export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--trace STEPS] [--to DIR]")
+            return 2
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var total = 0
+        for (name, spec) in specs {
+            let url = directory.appendingPathComponent("\(name).safetensors")
+            let (tensors, metadata) = try WorldExporter.tensors(spec, name: name, trace: steps, substeps: options.flags.contains("substeps"))
+            try SafeTensors.write(tensors, metadata: metadata, to: url)
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+            total += size
+            print(String(format: "  %@: %d bodies, %.1f MB", name, spec.bodies.count, Double(size) / 1_048_576))
+        }
+        print(String(format: "%d files, %.1f MB, in %@", specs.count, Double(total) / 1_048_576, directory.path))
+        return 0
+    } catch {
+        print("export-worlds: \(error)")
+        return 1
+    }
+}
+
+private struct WorldFailure: Error, CustomStringConvertible { var description: String }
+
+enum WorldExporter {
+    struct Pile {
+        var mix: PileMix
+        var seed: UInt64
+        var far: Bool
+        var name: String { "\(mix.rawValue)-\(seed)\(far ? "-far" : "")" }
+    }
+
+    /// The piles `export-fixtures` writes.
+    static let fixturePiles: [Pile] = {
+        var out: [Pile] = []
+        for s: UInt64 in [269, 300100, 300101] { out.append(Pile(mix: .classic, seed: s, far: false)) }
+        out.append(Pile(mix: .classic, seed: 300102, far: true))
+        for s: UInt64 in [300000, 300001, 300002] { out.append(Pile(mix: .all, seed: s, far: false)) }
+        out.append(Pile(mix: .all, seed: 300003, far: true))
+        for s: UInt64 in [300000, 300001] { out.append(Pile(mix: .heldOut, seed: s, far: false)) }
+        return out
+    }()
+
+    /// An array of structs as the words of their bytes.
+    static func words<T>(_ a: [T]) -> [UInt32] {
+        precondition(MemoryLayout<T>.stride % 4 == 0)
+        return a.withUnsafeBytes { Array($0.bindMemory(to: UInt32.self)) }
+    }
+
+    static func tensors(_ spec: PileSpec, name: String, trace steps: Int, substeps: Bool = false) throws -> ([SafeTensors.Tensor], [String: String]) {
+        let world = PileScene.world(spec)
+        _ = world.shapeData
+        guard let table = world.shapeTable else { throw WorldFailure(description: "no shape table") }
+        let B = world.bodies.count, S = world.statics.count
+        var t: [SafeTensors.Tensor] = []
+        t.append(.init("params", words([world.params]), shape: [40]))
+        t.append(.init("bodies", words(world.bodies), shape: [B, 32]))
+        t.append(.init("statics", words(world.statics), shape: [S, 32]))
+        t.append(.init("staticBounds", world.staticBounds.flatMap { [$0.lo.x, $0.lo.y, $0.lo.z, 0, $0.hi.x, $0.hi.y, $0.hi.z, 0] },
+                       shape: [world.staticBounds.count, 8]))
+        // (The world numbers SDF shapes by id and pads the table up to the largest: a pile's statics are ids from
+        // 1_000_000, so the engine's table has a million copies. Only the SDF shapes some shape names are written,
+        // in id order; their shapes' `info.w` is the row in `sdf.ranges`, and `sdf.ids` the id it had.)
+        var shapes = Array(table.shapes)
+        var used: [Int] = []
+        for s in shapes where s.info.x == 0 { used.append(Int(s.info.w)) }
+        used = Array(Set(used)).sorted()
+        var row: [Int: UInt32] = [:]
+        for (r, id) in used.enumerated() { row[id] = UInt32(r) }
+        for i in shapes.indices where shapes[i].info.x == 0 { shapes[i].info.w = row[Int(shapes[i].info.w)]! }
+        t.append(.init("shapes", words(shapes), shape: [shapes.count, 16]))
+        let samples = Array(table.samples)
+        t.append(.init("samples", samples.flatMap { [$0.x, $0.y, $0.z, $0.w] }, shape: [samples.count, 4]))
+        var ranges: [SIMD2<Int32>] = [], nodes: [PhysicsSDFNode] = []
+        for id in used {
+            let r = table.sdfRanges[id]
+            ranges.append(SIMD2(Int32(nodes.count), r.y))
+            nodes += table.nodes[Int(r.x)..<Int(r.x + r.y)]
+        }
+        t.append(.init("sdf.ids", used.map { Int32($0) }, shape: [used.count]))
+        t.append(.init("sdf.ranges", ranges.flatMap { [$0.x, $0.y] }, shape: [ranges.count, 2]))
+        t.append(.init("sdf.nodes.f", nodes.flatMap { n -> [Float] in
+            let q = n.inverse.vector
+            return [n.params.x, n.params.y, n.params.z, n.params.w, n.position.x, n.position.y, n.position.z,
+                    q.x, q.y, q.z, q.w, n.scale, n.smooth]
+        }, shape: [nodes.count, 13]))
+        t.append(.init("sdf.nodes.i", nodes.flatMap { n -> [Int32] in
+            [Int32(n.kind.rawValue), Int32(n.op), Int32(n.first), Int32(n.count), n.plain ? 1 : 0]
+        }, shape: [nodes.count, 5]))
+        t.append(.init("sdf.planes", table.planes.flatMap { [$0.x, $0.y, $0.z, $0.w] }, shape: [table.planes.count, 4]))
+        let volumes = Array(table.volumes)
+        var cells: [Float] = [], dims: [Int32] = []
+        for v in volumes {
+            dims += [Int32(v.dims.x), Int32(v.dims.y), Int32(v.dims.z), Int32(cells.count)]
+            cells += v.samples.map { Float($0) }
+        }
+        t.append(.init("volumes.lo", volumes.flatMap { [$0.lo.x, $0.lo.y, $0.lo.z, $0.cell] }, shape: [volumes.count, 4]))
+        t.append(.init("volumes.dims", dims, shape: [volumes.count, 4]))
+        t.append(.init("volumes.border", volumes.map(\.border), shape: [volumes.count]))
+        t.append(.init("volumes.cells", cells, shape: [cells.count]))
+
+        if steps > 0 { t += try trace(spec, steps: steps, bodies: B, substeps: substeps) }
+
+        func num(_ f: Float) -> Double { Double("\(f)") ?? Double(f) }
+        let constants: [String: Any] = [
+            "maxPairs": PhysicsWorld.maxPairs, "maxContacts": PhysicsWorld.maxContacts, "maxColours": PhysicsWorld.maxColours,
+            "maxRounds": PhysicsWorld.maxRounds, "contactRefresh": PhysicsWorld.contactRefresh,
+            "staticBit": PhysicsWorld.staticBit, "none": PhysicsWorld.none, "leftover": PhysicsWorld.leftover,
+            "oneSided": PhysicsWorld.oneSided, "idlePair": PhysicsWorld.idlePair,
+            "asleep": PhysicsWorld.asleep, "kinematicBit": PhysicsWorld.kinematicBit, "disabledBit": PhysicsWorld.disabledBit,
+            "pieceBit": PhysicsWorld.pieceBit, "anchoredBit": PhysicsWorld.anchoredBit,
+            "stepLength": num(PhysicsWorld.stepLength), "topSpeed": num(PhysicsWorld.topSpeed), "pushSpeed": num(PhysicsWorld.pushSpeed),
+            "holdPull": num(PhysicsWorld.holdPull), "holdDamping": num(PhysicsWorld.holdDamping),
+            "margin": num(PhysicsWorld.margin), "cellSpeed": num(PhysicsWorld.cellSpeed),
+            "sleepTurn": num(PhysicsWorld.sleepTurn), "wakeTurn": num(PhysicsWorld.wakeTurn),
+            "rollingResistance": num(PhysicsWorld.rollingResistance), "spinningResistance": num(PhysicsWorld.spinningResistance),
+            "gyration": num(PhysicsWorld.gyration),
+            "gravity": [num(world.gravity.x), num(world.gravity.y), num(world.gravity.z)],
+            "episodeSteps": PileScene.episodeSteps
+        ]
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: constants, options: [.sortedKeys]), as: UTF8.self)
+        let metadata = ["format": "1", "name": name, "seed": String(spec.seed), "mix": spec.mix.rawValue, "far": spec.far ? "1" : "0",
+                        "substeps": String(world.substeps), "bodies": String(B), "statics": String(S), "trace": String(steps),
+                        "constants": json]
+        return (t, metadata)
+    }
+
+    /// The first `steps` steps, stage by stage (PhysicsWorld.step is `beginStep`, `solveSubsteps`, `endStep`).
+    /// With `substeps` (`--substeps`), every body after each substep (`trace.substeps` u32 [T,substeps,B,32]) and the
+    /// contacts after each mid-step refresh (`trace.refreshed` u32 [T,groups-1,C,16], `trace.refreshedPairs`): the
+    /// substeps' loop is run here stage by stage, as `solveSubsteps` runs it for a pile (no liquids, particles, cloth,
+    /// soft bodies, flesh or cars), checked bit for bit against a twin world stepped by `step()`.
+    static func trace(_ spec: PileSpec, steps T: Int, bodies B: Int, substeps: Bool = false) throws -> [SafeTensors.Tensor] {
+        let world = PileScene.world(spec)
+        let twin = substeps ? PileScene.world(spec) : nil
+        var before: [UInt32] = [], grab: [UInt32] = [], pairs: [UInt32] = [], counts: [UInt32] = []
+        var contacts: [UInt32] = [], after: [UInt32] = [], pairsAfter: [UInt32] = []
+        var subs: [UInt32] = [], refreshed: [UInt32] = [], refreshedPairs: [UInt32] = []
+        for step in 0..<T {
+            PileScene.apply(spec, step: step, to: world)
+            before += words(world.bodies)
+            grab += words([world.grab])
+            PhysicsPool.shared.run {
+                let (p, start) = world.beginStep()
+                pairs += words(world.pairs)
+                counts += world.pairCounts
+                contacts += words(world.contacts)
+                if substeps {
+                    world.colourPairs()
+                    for sub in 0..<world.substeps {
+                        if sub > 0 && sub % PhysicsWorld.contactRefresh == 0 {
+                            world.listMoving()
+                            world.narrowPhase(p, refresh: true)
+                            refreshed += words(world.contacts)
+                            refreshedPairs += words(world.pairs)
+                        }
+                        world.integrate(p, sub: sub)
+                        world.solvePositions(p)
+                        world.solveVelocities(p)
+                        subs += words(world.bodies)
+                    }
+                } else {
+                    world.solveSubsteps(p)
+                }
+                world.endStep(p, start)
+            }
+            after += words(world.bodies)
+            pairsAfter += words(world.pairs)
+            if let twin {
+                PileScene.apply(spec, step: step, to: twin)
+                twin.step()
+                guard words(twin.bodies) == words(world.bodies) else {
+                    throw WorldFailure(description: "step \(step): the staged substeps aren't step()'s")
+                }
+            }
+        }
+        let P = world.pairs.count, C = world.contacts.count
+        guard P == B * PhysicsWorld.maxPairs, C == P * PhysicsWorld.maxContacts, world.pairCounts.count == B else {
+            throw WorldFailure(description: "pairs \(P), contacts \(C), counts \(world.pairCounts.count) for \(B) bodies")
+        }
+        var out: [SafeTensors.Tensor] = [
+            .init("trace.before", before, shape: [T, B, 32]), .init("trace.grab", grab, shape: [T, 12]),
+            .init("trace.pairs", pairs, shape: [T, P, 4]), .init("trace.pairCounts", counts, shape: [T, B]),
+            .init("trace.contacts", contacts, shape: [T, C, 16]), .init("trace.after", after, shape: [T, B, 32]),
+            .init("trace.pairsAfter", pairsAfter, shape: [T, P, 4])
+        ]
+        if substeps {
+            let S = world.substeps, G = S / PhysicsWorld.contactRefresh - 1
+            out += [.init("trace.substeps", subs, shape: [T, S, B, 32]), .init("trace.refreshed", refreshed, shape: [T, G, C, 16]),
+                    .init("trace.refreshedPairs", refreshedPairs, shape: [T, G, P, 4])]
+        }
+        return out
+    }
+}

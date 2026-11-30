@@ -118,7 +118,7 @@ package final class PhysicsWorld {
     /// The state (dynamic bodies, then the static colliders and their world boxes), as the GPU has it.
     package var bodies: [GPUPhysicsBody] = []
     package private(set) var statics: [GPUPhysicsBody] = []
-    private(set) var staticBounds: [AABB] = [] { didSet { staticsVersion &+= 1 } }
+    package private(set) var staticBounds: [AABB] = [] { didSet { staticsVersion &+= 1 } }
     /// One more each time a static collider is added or a heightfield's box changes (the broad phase's memo).
     private(set) var staticsVersion = 0
     /// The statics that are heightfields (a terrain's sectors), in the order they were added.

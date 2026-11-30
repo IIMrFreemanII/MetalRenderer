@@ -176,23 +176,23 @@ package struct PhysicsManifold {
 
 /// An SDF shape's node as the physics reads it (SDFShape.Node, flat: no arrays, nothing counted): its primitive's
 /// kind and numbers, its op, where it is. A cell's planes are a run of PhysicsShapeTable.planes.
-struct PhysicsSDFNode {
-    enum Kind: UInt32 { case sphere, box, torus, capsule, cylinder, cone, volume, cell }
-    var kind: Kind
-    var op: UInt32            // SDFShape.Op's raw value (sdfJoin's): a plain number, read per sample
+package struct PhysicsSDFNode {
+    package enum Kind: UInt32 { case sphere, box, torus, capsule, cylinder, cone, volume, cell }
+    package var kind: Kind
+    package var op: UInt32            // SDFShape.Op's raw value (sdfJoin's): a plain number, read per sample
     /// sphere: (r); box: (half extents, rounding); torus: (major, minor); capsule: (half length, r); cylinder:
     /// (half height, r, rounding); cone: (half height, bottom, top); volume: (its index); cell: (first plane, planes).
-    var params: SIMD4<Float>
-    var first: Int, count: Int
-    var position: SIMD3<Float>
-    var inverse: simd_quatf   // (the node's rotation's: Node.local's)
-    var scale: Float
-    var smooth: Float
+    package var params: SIMD4<Float>
+    package var first: Int, count: Int
+    package var position: SIMD3<Float>
+    package var inverse: simd_quatf   // (the node's rotation's: Node.local's)
+    package var scale: Float
+    package var smooth: Float
     /// Where it is is the shape's origin, unturned and unscaled: its space is the shape's (a fractured piece's object
     /// and its cell, most often). `sdf` skips the turn, which gives the same point back (but for a zero's sign, which
     /// no primitive's distance tells apart away from its origin): three buildings' narrow phases' distances, 32 →
     /// 23 ns each.
-    var plain: Bool
+    package var plain: Bool
 
     package init(_ node: SDFShape.Node, planes: inout [SIMD4<Float>]) {
         op = node.op.rawValue
@@ -223,13 +223,13 @@ struct PhysicsSDFNode {
 /// shapes, their samples, the SDF shapes' nodes (PhysicsSDFNode) and planes, the baked grids. Made again when the
 /// world's shapes change (PhysicsWorld.shapeData).
 package final class PhysicsShapeTable {
-    let shapes: UnsafeMutableBufferPointer<GPUPhysicsShape>
-    let samples: UnsafeMutableBufferPointer<SIMD4<Float>>
-    let nodes: UnsafeMutableBufferPointer<PhysicsSDFNode>
+    package let shapes: UnsafeMutableBufferPointer<GPUPhysicsShape>
+    package let samples: UnsafeMutableBufferPointer<SIMD4<Float>>
+    package let nodes: UnsafeMutableBufferPointer<PhysicsSDFNode>
     /// Per SDF shape, its nodes: first, count.
-    let sdfRanges: UnsafeMutableBufferPointer<SIMD2<Int32>>
-    let planes: UnsafeMutableBufferPointer<SIMD4<Float>>
-    let volumes: UnsafeMutableBufferPointer<SDFVolume>
+    package let sdfRanges: UnsafeMutableBufferPointer<SIMD2<Int32>>
+    package let planes: UnsafeMutableBufferPointer<SIMD4<Float>>
+    package let volumes: UnsafeMutableBufferPointer<SDFVolume>
 
     package init(shapes: [GPUPhysicsShape], samples: [SIMD4<Float>], sdfShapes: [SDFShape], volumes: [SDFVolume]) {
         func copy<T>(_ a: [T]) -> UnsafeMutableBufferPointer<T> {
