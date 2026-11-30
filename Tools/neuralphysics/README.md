@@ -202,6 +202,23 @@ On the Mac's CPU (Warp CPU device, 9 s), the port's validation of the Mac's weig
 | rest-a (step 6000), engine | 0.4824 | 0.0453 | 0.1329 | 99.3% | 1.82 | 31.0% | 2.13 |
 | rest-a, port | 0.4833 | 0.0456 | 0.1351 | 99.2% | 1.90 | 32.1% | 2.3 |
 
+**rest-a reproduced in the cloud (run A, 2026-11-30).** gnn-2 fine-tuned with rest-a's recipe on an L4 each, seeds 7
+and 8 (`/vol/runs/cloud-rest-a-s7`, `-s8`), validated on the port at step 6000; one-step rmse from `score.py`:
+
+| | drop 10 | settled 60 | settled 120 | rest asleep 2 s | speed mm/s | turning | drift mm | rmse dv | rmse dw·r |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rest-a (the Mac's), port | 0.4833 | 0.0456 | 0.1351 | 99.2% | 1.9 | 32.1% | 2.3 | 0.1249 | 0.2534 |
+| cloud seed 7 | 0.4928 | 0.0460 | 0.1324 | 99.0% | 1.9 | 34.0% | 2.4 | 0.1256 | 0.2550 |
+| cloud seed 8 | 0.4765 | 0.0451 | 0.1328 | 99.2% | 1.8 | 25.1% | 2.1 | 0.1253 | 0.2548 |
+| gnn-2 (the start), port | 0.4834 | 0.0494 | 0.1380 | 79.0% | 7.2 | 28.6% | 9.2 | 0.1251 | 0.2551 |
+
+Both seeds are within the gate (drop 10 within 5%, settled within 15%, asleep at least 97%, speed and drift at most
+1.5x, rmse within 5%); rest-a lies between them on drop 10 and settled 60. The run's validations track rest-a's own on
+the Mac at every 1000 steps. A step took 148 and 169 ms on average (mean unroll 5.0): graph assembly on the host 43 ms,
+physics 22, the unroll's network 29, the training step 32, group rebuilds (~3.5 s each, every 64 steps) the rest; 6000
+steps in 15-17 min, $0.50 for both seeds. Next for speed: graph assembly on the device, and groups built off the
+training thread.
+
 On Modal: `modal_app.py::finetune` (L4 by default; `--minutes` is what the estimate assumes, the container stops at
 twice that), the dataset's episodes, constants and index staged to the container's disk, worlds from
 `/vol/worlds/piles-1`, the Volume committed at every checkpoint.
