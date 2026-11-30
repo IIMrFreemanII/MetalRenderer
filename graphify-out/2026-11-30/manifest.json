@@ -6870,9 +6870,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/data.py": {
-    "mtime": 1795989344.8673708,
-    "seen": 1795991063.158232,
-    "ast_hash": "c1565d5956b00c44b2796eae5ab22ea6",
+    "mtime": 1796004681.4566424,
+    "seen": 1796004768.9206772,
+    "ast_hash": "6793831c203318b0f66f3fde58b3367f",
     "semantic_hash": ""
   },
   "Tools/neuralrender/display.py": {
@@ -6882,15 +6882,15 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/evaluate.py": {
-    "mtime": 1795989840.4731467,
-    "seen": 1795991063.1582341,
-    "ast_hash": "29e395e975c46949a6ffa92b4930e8bc",
+    "mtime": 1796004573.4580808,
+    "seen": 1796004768.920697,
+    "ast_hash": "51cacb77a8d58d34813b9ce7b6de8d81",
     "semantic_hash": ""
   },
   "Tools/neuralrender/model.py": {
-    "mtime": 1795989840.4733012,
-    "seen": 1795991063.1582358,
-    "ast_hash": "2a70cfc3f9f27b1ad02074673415b39e",
+    "mtime": 1796063508.7695549,
+    "seen": 1796063639.345717,
+    "ast_hash": "9c2a067edfaf980dba9004c04381a3a5",
     "semantic_hash": ""
   },
   "Tools/neuralrender/rays.py": {
@@ -6912,9 +6912,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/shards.py": {
-    "mtime": 1795980190.73097,
-    "seen": 1795980567.005358,
-    "ast_hash": "346cb10e55c579b0910f7584dbd30040",
+    "mtime": 1796004681.456536,
+    "seen": 1796004768.920752,
+    "ast_hash": "608738467e8785ad2971aca882314d00",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/conftest.py": {
@@ -6924,9 +6924,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_data.py": {
-    "mtime": 1795989360.0938342,
-    "seen": 1795991063.158324,
-    "ast_hash": "708964d876de50b509d3714b3ae2a365",
+    "mtime": 1796004597.6624882,
+    "seen": 1796004768.920776,
+    "ast_hash": "afd5aef962ea41c4a0cad9b047aa24b6",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_display.py": {
@@ -6936,9 +6936,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_model.py": {
-    "mtime": 1795989840.477704,
-    "seen": 1795991063.158344,
-    "ast_hash": "e90e2c469f5438ae1e65a4a569c59fb8",
+    "mtime": 1796063539.7642014,
+    "seen": 1796063639.3458638,
+    "ast_hash": "0523d632141b8c1042eea36487b16bc7",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_rays.py": {
@@ -6960,9 +6960,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_shards.py": {
-    "mtime": 1795980234.7909126,
-    "seen": 1795980567.005362,
-    "ast_hash": "7a9028042c649a3842c4dbecfe9a0de4",
+    "mtime": 1796004681.4671392,
+    "seen": 1796004768.9208739,
+    "ast_hash": "67695ee80fbd81988400fa4e573f5aa0",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_tokens.py": {
@@ -6972,9 +6972,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_train.py": {
-    "mtime": 1795980454.6488066,
-    "seen": 1795980567.005363,
-    "ast_hash": "040b2b2ce2ed9bf027bf268b967cd5fd",
+    "mtime": 1796063539.7704968,
+    "seen": 1796063639.3459918,
+    "ast_hash": "42fe575a818016750df35193ca7c43db",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tokens.py": {
@@ -6984,9 +6984,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/train.py": {
-    "mtime": 1795990526.2557254,
-    "seen": 1795991063.1584609,
-    "ast_hash": "9e6add3c39ac1967a781aa6bf432e435",
+    "mtime": 1796063539.7643502,
+    "seen": 1796063639.3460128,
+    "ast_hash": "66ba88610aa054146b6a76816dc77ddc",
     "semantic_hash": ""
   },
   "Tools/neuralrender/view.py": {
@@ -7002,15 +7002,15 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/modal_app.py": {
-    "mtime": 1795991009.579401,
-    "seen": 1795991063.1582348,
-    "ast_hash": "ba50f49497a0827aed83d884336b8bf3",
+    "mtime": 1796063561.2472818,
+    "seen": 1796063639.345716,
+    "ast_hash": "3dbc36704861e764e9249e92a389ab38",
     "semantic_hash": ""
   },
   "Tools/neuralrender/README.md": {
-    "mtime": 1795991043.047214,
-    "seen": 1795991063.1600509,
-    "ast_hash": "41c91cdb77c21a6a23dd6e6f09d6996c",
+    "mtime": 1796004743.0730965,
+    "seen": 1796004768.922356,
+    "ast_hash": "64a2e59cdb3752d3d3b087c387cb731f",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_predict.py": {
