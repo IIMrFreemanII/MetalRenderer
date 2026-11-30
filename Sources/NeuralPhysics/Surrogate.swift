@@ -14,12 +14,15 @@ package struct Surrogate {
     package let configJSON: Data
     package let normaliser: Normaliser
     package let normaliserJSON: Data
+    /// Where the edges it was trained on come from: what a rollout of it must feed it (`Rollout`).
+    package let contacts: ContactSource
 
     /// A network as it is (a test's).
-    package init<M: Module & SurrogateNetwork>(_ network: M, kind: SurrogateKind, normaliser: Normaliser) {
+    package init<M: Module & SurrogateNetwork>(_ network: M, kind: SurrogateKind, normaliser: Normaliser, contacts: ContactSource = .narrow) {
         module = network
         self.network = (network as? ContactGNN).map { GNNInference($0) } ?? network
         self.kind = kind
+        self.contacts = contacts
         configJSON = Data("{}".utf8)
         self.normaliser = normaliser
         normaliserJSON = (try? JSONEncoder().encode(normaliser)) ?? Data()
@@ -29,6 +32,13 @@ package struct Surrogate {
     package func steppingTheModule() -> Surrogate {
         var s = self
         if let m = module as? SurrogateNetwork { s.network = m }
+        return s
+    }
+
+    /// This surrogate stepping in `precision` (`GNNInference`'s; a GNN only, others as they are).
+    package func stepping(in precision: GNNInference.Precision) -> Surrogate {
+        var s = self
+        if let m = module as? ContactGNN { s.network = GNNInference(m, precision: precision) }
         return s
     }
 
@@ -49,6 +59,7 @@ package struct Surrogate {
         eval(module)
         if let m = module as? ContactGNN { network = GNNInference(m) }
         kind = file.kind
+        contacts = file.contacts
         configJSON = file.configJSON
         normaliserJSON = file.normaliserJSON
         normaliser = try JSONDecoder().decode(Normaliser.self, from: file.normaliserJSON)

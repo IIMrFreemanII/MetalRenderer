@@ -6,7 +6,7 @@ import Physics
 
 /// `bench-network [--counts 256,1024,...] [--runs N] [--at STEP] [--weights PATH]`: the GNN's forward alone, on tiles of
 /// seed 39's pile STEP solver steps in (default 60), ms a call (medians of N):
-/// * the module's forward (training's), `GNNInference`'s (the stepper's) and its float16 variant, again and again on
+/// * the module's forward (training's), `GNNInference`'s (the stepper's) in each precision, again and again on
 ///   that step's graph, with each one's largest difference from the module's output;
 /// * the stepper's call (`Rollout.predict`: tensors, network, targets read back) on each step's own graph with a solver
 ///   step between calls, as in a run (the GPU idles while the CPU steps, and the graphs' sizes change).
@@ -23,11 +23,14 @@ func benchNetwork(_ arguments: [String]) -> Int32 {
         let surrogate = try Surrogate(url: url)
         guard let gnn = surrogate.module as? ContactGNN else { print("bench-network: not a GNN"); return 1 }
         let variants: [(String, SurrogateNetwork)] = [
-            ("module", gnn), ("inference", GNNInference(gnn)), ("inference f16", GNNInference(gnn, dtype: .float16)),
-        ]
+            ("module", gnn),
+        ] + GNNInference.Precision.allCases.map { p in
+            let n = GNNInference(gnn, precision: p)
+            return (String(format: "%@ %.2f MB", p.rawValue, Double(n.weightBytes) / 1e6), n)
+        }
         let base = PileScene.spec(seed: 39, far: false)
         for count in counts {
-            let spec = tiledPile(base, count: count)
+            let spec = PileScene.tiled(base, count: count)
             func graph(_ track: Rollout.Track) -> GraphBatch {
                 GraphWriter.batch([track.window], [GraphWriter.Item(episode: 0, step: 2, noiseSeed: 0)], noise: nil,
                                   scale: GraphWriter.Scale(surrogate.normaliser))
@@ -52,7 +55,7 @@ func benchNetwork(_ arguments: [String]) -> Int32 {
                 }
                 let diff: Float
                 if let reference { diff = abs(out - reference).max().item(Float.self) } else { diff = 0; reference = out }
-                print(String(format: "  %-14@ %7.2f ms (min %.2f)  max |diff| %.2e", name, median(times), times.min() ?? 0, diff))
+                print(String(format: "  %-20@ %7.2f ms (min %.2f)  max |diff| %.2e", name, median(times), times.min() ?? 0, diff))
             }
             for (name, net) in variants.prefix(2) {
                 var times: [Double] = []

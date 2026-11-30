@@ -148,7 +148,34 @@ struct GPUWaterScene {
     static let fft: UInt32 = 1, nearPatch: UInt32 = 2, causticsOn: UInt32 = 4, mapped: UInt32 = 8
 }
 
+/// MSL NeuralParams (Shaders/Types.metal): the neural GPU step's counts and flags.
+struct GPUNeuralParams {
+    var counts = SIMD4<UInt32>()   // bodies, 0, 0, the world's substeps
+    var step = SIMD4<Float>()      // the step's length, 1 / PhysicsWorld.maxContacts
+}
+
+/// MSL NeuralOp: one pass of the neural GPU step's network (a GEMM, a norm, a gather).
+struct GPUNeuralOp {
+    var dims = SIMD4<UInt32>()   // rows (or the index of the count in the rows buffer), in, out, flags
+    var at = SIMD4<UInt32>()     // x's row stride, y's row stride, weight or gain offset, bias offset (floats)
+    var more = SIMD4<Float>()    // the LayerNorm's epsilon
+    var at2 = SIMD4<UInt32>()    // the fused blocks' b2, norm gain, norm bias, W_sr offsets (floats)
+    static let relu: UInt32 = 1, bias: UInt32 = 2, rowsFrom: UInt32 = 4, residual: UInt32 = 8
+    static let gather: UInt32 = 16, project: UInt32 = 32, encoder: UInt32 = 64
+}
+
+/// MSL NeuralBody: a body's BodyConstants as the neural GPU step's features read them.
+struct GPUNeuralBody {
+    var kind = SIMD4<Float>()      // one-hot kind, bounding radius
+    var extents = SIMD4<Float>()   // half extents, log mass
+    var moments = SIMD4<Float>()   // log principal moments, friction
+    var more = SIMD4<Float>()      // restitution, spin radius
+}
+
 func validateGPULayouts() {
+    precondition(MemoryLayout<GPUNeuralParams>.stride == 32, "GPUNeuralParams layout mismatch")
+    precondition(MemoryLayout<GPUNeuralBody>.stride == 64, "GPUNeuralBody layout mismatch")
+    precondition(MemoryLayout<GPUNeuralOp>.stride == 64, "GPUNeuralOp layout mismatch")
     precondition(MemoryLayout<GPUWaterLook>.stride == 64, "GPUWaterLook layout mismatch")
     precondition(MemoryLayout<GPUWaterScene>.stride == 256, "GPUWaterScene layout mismatch")
     precondition(MemoryLayout<Uniforms>.stride == 336, "Uniforms layout mismatch")

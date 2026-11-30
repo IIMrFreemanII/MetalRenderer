@@ -122,7 +122,7 @@ extension RestResult {
 func rest(_ arguments: [String]) -> Int32 {
     let options = Options(arguments)
     guard let runName = options.positional.first else {
-        print("usage: rest <run>|solver [--step S] [--data <dataset>] [--split test|val|train] [--episodes N] [--steps N] [--root DIR] [--runs-root DIR]")
+        print("usage: rest <run>|solver [--step S] [--data <dataset>] [--split test|val|train] [--episodes N] [--steps N] [--precision P] [--root DIR] [--runs-root DIR]")
         return 2
     }
     do {
@@ -133,7 +133,9 @@ func rest(_ arguments: [String]) -> Int32 {
             let config = try run.readConfig()
             data = options.values["data"] ?? config.data
             root = root ?? config.root
-            surrogate = try LoadedSurrogate(run: run, step: options.values["step"].flatMap { Int($0) }).surrogate
+            var loaded = try LoadedSurrogate(run: run, step: options.values["step"].flatMap { Int($0) })
+            try loaded.use(options)
+            surrogate = loaded.surrogate
         }
         let dataset = try Dataset.open(root: URL(fileURLWithPath: ((root ?? Dataset.defaultRoot(name: data).path) as NSString).expandingTildeInPath))
         let split: DatasetSplit = switch options.values["split"] { case "val": .val; case "train": .train; default: .test }

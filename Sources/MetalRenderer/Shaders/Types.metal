@@ -386,6 +386,29 @@ inline uint rayMask(uint mask, uint cls) { return mask | (cls << RAY_CLASS_SHIFT
 inline uint rayClass(uint mask) { return (mask >> RAY_CLASS_SHIFT) & 0xFu; }
 // A ray cone's spread, radians per unit distance (no curvature), for GI rays: a coarse fixed one, since their hits get
 // integrated anyway. Texture filtering (traceSurface) uses it.
+// The neural pile's step on the GPU (NeuralStep.metal, NeuralGPUStepper): GPUNeuralParams, GPUNeuralBody.
+struct NeuralParams {
+    uint4  counts;   // x bodies, w the world's substeps (the grab's pulls)
+    float4 step;     // x the step's length (s), y 1 / PhysicsWorld.maxContacts
+};
+static_assert(sizeof(NeuralParams) == 32, "NeuralParams: GPUNeuralParams");
+
+struct NeuralOp {      // one pass of the network (GPUNeuralOp)
+    uint4  dims;      // rows (with NEURAL_ROWS_FROM: the index of the count in the rows buffer), in, out, flags
+    uint4  at;        // x's row stride, y's row stride, the weight's (or gain's) offset, the bias's (floats)
+    float4 more;      // x the LayerNorm's epsilon
+    uint4  at2;       // the fused blocks' further offsets: b2, the norm's gain and bias, W_sr (floats)
+};
+static_assert(sizeof(NeuralOp) == 64, "NeuralOp: GPUNeuralOp");
+
+struct NeuralBody {   // a body's BodyConstants, as the features read them
+    float4 kind;      // xyz box, sphere, cylinder (one-hot); w its bounding radius
+    float4 extents;   // xyz its half extents; w log mass
+    float4 moments;   // xyz log principal moments; w friction
+    float4 more;      // x restitution, y spin radius (FeatureBuilder.spinRadius)
+};
+static_assert(sizeof(NeuralBody) == 64, "NeuralBody: GPUNeuralBody");
+
 constant float GI_RAY_SPREAD = 0.05f;
 
 constant float RAY_EPSILON  = 1e-3f;

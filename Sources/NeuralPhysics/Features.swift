@@ -42,6 +42,10 @@ package struct BodyConstants {
             case .box(let h): c.kind = [1, 0, 0]; local = h
             case .sphere(let r): c.kind = [0, 1, 0]; local = SIMD3(repeating: r)
             case .cylinder(let h, let r): c.kind = [0, 0, 1]; local = SIMD3(r, h, r)
+            // (The kinds the networks so far never saw, as the nearest one they know, with their box's extents: a
+            // stand-in that lets today's networks be measured on them, until the shape descriptor replaces the one-hot.)
+            case .capsule, .cone, .torus: c.kind = [0, 0, 1]; local = shape.halfExtents
+            case .cell, .volume: c.kind = [1, 0, 0]; local = shape.halfExtents
             }
             // Body axis k, in shape space, reaches sum_j |R_jk| e_j (R: body -> shape space).
             let q = world.shapes[Int(b.info.x)].comRotation

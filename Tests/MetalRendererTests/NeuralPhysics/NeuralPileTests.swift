@@ -1,5 +1,6 @@
 import XCTest
 import simd
+import Metal
 @testable import EngineCore
 @testable import Game
 @testable import MetalRenderer
@@ -44,6 +45,18 @@ final class NeuralPileTests: XCTestCase {
         }
     }
 
+    /// `pileBodies` tiles the pile: that many bodies and the shot pool, over the plane alone.
+    func testPileBodiesTilesThePile() {
+        var settings = SceneSettings(kind: .neuralPile)
+        settings.physics.stepper = .solver
+        settings.physics.pileBodies = 1000
+        let w = Scene(settings).physics!
+        XCTAssertEqual(w.bodies.count, 1000 + Scene.neuralPileShotPool)
+        // The tiled spec's statics are the plane alone ([.plane]); the scene's floor is only drawn, not a collider.
+        XCTAssertEqual(w.statics.count, PileScene.tiled(PileScene.spec(seed: 269, far: false), count: 1000).statics.count)
+        XCTAssertEqual(w.statics.count, 1)
+    }
+
     /// The seed's shots fly with the network stepping (the world runs its commands).
     func testTheSeedsShotsFly() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: NeuralModels.pileURL.path), "no network: Assets/NeuralPhysics/pile.safetensors (git lfs pull)")
@@ -72,6 +85,23 @@ final class NeuralPileTests: XCTestCase {
         XCTAssertEqual(stepper.failures, 0)
         // Every body still in the room, nothing flung off.
         for b in w.bodies where b.info.y & PhysicsWorld.disabledBit == 0 { XCTAssertLessThan(length(PhysicsMath.xyz(b.position)), 20) }
+    }
+
+    /// The network on the GPU (the default): a factory the renderer makes NeuralGPUStepper with (the module's float32
+    /// weights, every body's constants), and until the renderer takes the world, the network on the CPU; the network on
+    /// the CPU or the solver: no factory.
+    func testTheGPUOptionLeavesTheRendererAStepper() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: NeuralModels.pileURL.path), "no network: Assets/NeuralPhysics/pile.safetensors (git lfs pull)")
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        XCTAssertEqual(SceneSettings(kind: .neuralPile).physics.stepper, .neuralGPU)
+        let scene = pile(.neuralGPU)
+        XCTAssertNotNil(scene.neuralStepper, "the CPU's network until the renderer gives the world to the GPU")
+        let make = try XCTUnwrap(scene.gpuBodyStepper)
+        let stepper = try XCTUnwrap(try make(device) as? NeuralGPUStepper)
+        XCTAssertEqual(stepper.count, scene.physics!.bodies.count)
+        XCTAssertNotNil(stepper.network)
+        XCTAssertNil(pile(.neural).gpuBodyStepper)
+        XCTAssertNil(pile(.solver).gpuBodyStepper)
     }
 
     func testOtherScenesKeepTheSolver() {

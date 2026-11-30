@@ -26,6 +26,10 @@ struct TrainConfig: Codable {
     var root: String? = nil
     var runsRoot: String? = nil
     var from: String? = nil
+    /// Where the network's edges come from (`narrow` when the key is absent: every run before the probe). Optional so
+    /// that an older config.json still decodes; `source` is what to read.
+    var contacts: ContactSource? = nil
+    var source: ContactSource { contacts ?? .narrow }
 }
 
 /// A run's folder:
@@ -95,8 +99,9 @@ struct RunFolder {
     }
 
     /// The network and the optimiser at `step`, then `latest.txt`.
-    func saveCheckpoint<M: Module>(step: Int, model: M, kind: SurrogateKind, networkConfig: Data, normaliser: Data, optimizer state: ModuleParameters) throws {
-        try SurrogateFile.save(model, kind: kind, config: networkConfig, normaliser: normaliser, to: weights(step))
+    func saveCheckpoint<M: Module>(step: Int, model: M, kind: SurrogateKind, networkConfig: Data, normaliser: Data, contacts: ContactSource,
+                                     optimizer state: ModuleParameters) throws {
+        try SurrogateFile.save(model, kind: kind, config: networkConfig, normaliser: normaliser, contacts: contacts, to: weights(step))
         var arrays: [String: MLXArray] = [:]
         for (key, value) in state.flattened() { arrays[key] = value }
         try MLX.save(arrays: arrays, url: optimizer(step))

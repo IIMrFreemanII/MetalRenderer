@@ -220,20 +220,34 @@ package struct PhysicsSettings: Equatable, Codable {
     package var honeySolver = Solver.mpm
     package var fluidParticles = 32768
     /// What steps the bodies of a scene that may be stepped by the learned surrogate (`SceneDefinition.learnedBodies`:
-    /// the neural pile): the network (NeuralPhysics' NeuralStepper, on the CPU's steps) or the solver.
+    /// the neural pile): the network (NeuralPhysics' NeuralStepper, on the CPU's steps), the solver, or the network on
+    /// the GPU (the engine's NeuralGPUStepper: the whole step in the frame's command buffer).
     package enum Stepper: Int, CaseIterable, Codable {
-        case neural, solver
-        package var title: String { ["Network (learned)", "Solver (XPBD)"][rawValue] }
+        case neural, solver, neuralGPU
+        package var title: String { ["Network (learned)", "Solver (XPBD)", "Network on the GPU"][rawValue] }
+        /// A short name (benchmark settings, the scene's detail line).
+        package var name: String { ["network", "solver", "network gpu"][rawValue] }
+        package var learned: Bool { self != .solver }
     }
-    package var stepper = Stepper.neural
+    package var stepper = Stepper.neuralGPU
     /// The neural pile's seed (NeuralPhysics' PileScene.spec; 269 is one of the test split's, which no training saw:
     /// 182 bodies dropped over a bowl, a box and a ramp) and whether it is a far one (more bodies than trained on, and a
     /// static never seen).
     package var pileSeed = 269
     package var pileFar = false
+    /// The neural pile's body count: 0, the seed's pile as it is; more, tiles of it side by side on a plane to that many bodies (no other statics, no shots, blasts or grab: `PileScene.tiled`), for timing big piles (up to `pileBodiesRange`'s 131072).
+    package var pileBodies = 0
+    /// The neural pile's shapes (NeuralPhysics' PileMix, by its order): boxes, spheres and cylinders (what the networks
+    /// so far know), every collider kind, or the shapes no training sees.
+    package enum PileShapes: Int, CaseIterable, Codable {
+        case classic, all, heldOut
+        package var title: String { ["Box, sphere, cylinder", "Every kind", "Held out"][rawValue] }
+    }
+    package var pileShapes = PileShapes.classic
 
     package static let substepRange = 1...32
     package static let pileSeedRange = 0...999
+    package static let pileBodiesRange = 0...131072
     package static let bodyRange = 0...4096
     package static let particleRange = 0...16384
     package static let clothRange = 0...96
@@ -264,7 +278,7 @@ package struct PhysicsSettings: Equatable, Codable {
     }
 
     /// (As the memberwise initializer, for the modules above this one.)
-    package init(backend: Backend = Backend.auto, asynchronous: Bool = true, everyCore: Bool = true, substeps: Int = 16, bodies: Int = 96, particles: Int = 2048, cloth: Int = 36, ragdolls: Int = 24, hair: Int = 12, furBodies: Int = 6, softBodies: Int = 16, softCells: Int = 6, muscleCharacter: Bool = true, muscleRagdolls: Int = 3, fleshCell: Float = 3.5, skin: Skin = Skin.embedded, muscleGain: Float = 1, body: Body = Body.skin, liquids: Liquids = Liquids.all, solver: Solvers = Solvers.auto, waterSolver: Solver = Solver.pbf, bloodSolver: Solver = Solver.pbf, honeySolver: Solver = Solver.mpm, fluidParticles: Int = 32768, stepper: Stepper = Stepper.neural, pileSeed: Int = 269, pileFar: Bool = false) {
+    package init(backend: Backend = Backend.auto, asynchronous: Bool = true, everyCore: Bool = true, substeps: Int = 16, bodies: Int = 96, particles: Int = 2048, cloth: Int = 36, ragdolls: Int = 24, hair: Int = 12, furBodies: Int = 6, softBodies: Int = 16, softCells: Int = 6, muscleCharacter: Bool = true, muscleRagdolls: Int = 3, fleshCell: Float = 3.5, skin: Skin = Skin.embedded, muscleGain: Float = 1, body: Body = Body.skin, liquids: Liquids = Liquids.all, solver: Solvers = Solvers.auto, waterSolver: Solver = Solver.pbf, bloodSolver: Solver = Solver.pbf, honeySolver: Solver = Solver.mpm, fluidParticles: Int = 32768, stepper: Stepper = Stepper.neuralGPU, pileSeed: Int = 269, pileFar: Bool = false, pileBodies: Int = 0, pileShapes: PileShapes = PileShapes.classic) {
         self.backend = backend
         self.asynchronous = asynchronous
         self.everyCore = everyCore
@@ -292,5 +306,7 @@ package struct PhysicsSettings: Equatable, Codable {
         self.stepper = stepper
         self.pileSeed = pileSeed
         self.pileFar = pileFar
+        self.pileBodies = pileBodies
+        self.pileShapes = pileShapes
     }
 }

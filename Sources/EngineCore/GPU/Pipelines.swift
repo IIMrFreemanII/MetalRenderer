@@ -32,6 +32,16 @@ package enum Kernel: Int, CaseIterable {
     case crowdPose, crowdSkin, crowdHair   // the crowd's pose slots: skinning matrices, vertices, hair (CrowdSkinner)
     // Rigid bodies (PhysicsGPU): a step's stages, then the frame's poses.
     case physicsReset, physicsClear, physicsInsert, physicsPairs, physicsLink, physicsNarrow
+    case physicsWake, physicsCommand   // a stepper world's waking and commands (GPURigidBodyStepper)
+    // The neural pile's step on the GPU (NeuralGPUStepper, Shaders/NeuralStep.metal): its graph.
+    case neuralBeforeCommands, neuralAdvance, neuralCountEdges, neuralScan, neuralWriteEdges, neuralWriteNodes
+    case neuralIncomingCount, neuralIncomingWrite
+    case neuralEdgeArgs   // its network: the edge passes' arguments
+    // Its fused blocks, 8 or 16 rows a group, in float and in half (NeuralGPUStepper.Precision).
+    case neuralEdgeBlock8, neuralEdgeBlock16, neuralNodeBlock8, neuralNodeBlock16, neuralDecoder8, neuralDecoder16
+    case neuralEdgeBlockHalf8, neuralEdgeBlockHalf16, neuralNodeBlockHalf8, neuralNodeBlockHalf16, neuralDecoderHalf8, neuralDecoderHalf16
+    case neuralMove, neuralHold   // its moves
+    case neuralSetFlags
     case physicsParticleInsert, physicsParticleNeighbours
     case physicsSubsteps, physicsPose, physicsParticlePose, physicsClothMesh, physicsSoftMesh, physicsSoftNormals
     case physicsKeep, physicsDrawn   // a car world's frames between its steps (PhysicsGPU.encodeDrawn)

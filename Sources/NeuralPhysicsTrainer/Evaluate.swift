@@ -17,12 +17,12 @@ struct Prep {
     let moments: [SIMD3<Float>]
     let world: PhysicsWorld
 
-    init(dataset: Dataset, seed: UInt64, far: Bool) throws {
+    init(dataset: Dataset, seed: UInt64, far: Bool, contacts source: ContactSource = .narrow) throws {
         spec = PileScene.spec(seed: seed, far: far)
         episode = try dataset.read(seed: seed)
         motion = EpisodeMotion(episode)
         constants = try dataset.constants(seed: seed, far: far)
-        contacts = dataset.hasContacts(seed: seed) ? try dataset.readContacts(seed: seed) : nil
+        contacts = dataset.hasContacts(seed: seed, source: source) ? try dataset.readContacts(seed: seed, source: source) : nil
         radius = constants.map(\.radius)
         mass = constants.map { exp($0.logMass) }
         moments = constants.map { SIMD3(exp($0.logMoments.x), exp($0.logMoments.y), exp($0.logMoments.z)) }
@@ -366,7 +366,10 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
         print("eval: no run \(runName) in \(folder.url.deletingLastPathComponent().path)")
         return 1
     }
-    let surrogate = try LoadedSurrogate(run: folder, step: options.values["step"].flatMap { Int($0) })
+    var surrogate = try LoadedSurrogate(run: folder, step: options.values["step"].flatMap { Int($0) })
+    try surrogate.use(options)
+    // (Another precision than float32: its own report files, eval-<precision>.json and report-<precision>.md.)
+    let suffix = try precision(options).flatMap { $0 == .float32 ? nil : "-" + $0.rawValue } ?? ""
     let dataName = options.values["data"] ?? config.data
     let rootPath = options.values["root"] ?? config.root
     let root = rootPath.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? Dataset.defaultRoot(name: dataName)
@@ -388,7 +391,7 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
     var report = EvalReport()
     report.run = runName
     report.step = surrogate.step
-    report.kind = surrogate.kind.rawValue
+    report.kind = surrogate.kind.rawValue + (surrogate.contacts == .narrow ? "" : ", \(surrogate.contacts.rawValue) contacts")
     report.data = dataName
     report.batch = G
     report.date = ISO8601DateFormatter().string(from: Date())
@@ -410,7 +413,7 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
             let seeds = set.seeds[batchStart..<min(batchStart + G, set.seeds.count)]
             batchStart += G
             let t0 = Date()
-            let preps = try seeds.map { try Prep(dataset: dataset, seed: $0, far: set.far) }
+            let preps = try seeds.map { try Prep(dataset: dataset, seed: $0, far: set.far, contacts: surrogate.contacts) }
             guard preps.allSatisfy({ $0.episode.steps >= 600 }) else { throw TrainerFailure("an episode is shorter than 600 steps") }
             hasContacts = hasContacts && preps.allSatisfy { $0.contacts != nil }
             bodies += preps.reduce(0) { $0 + $1.episode.bodyCount }
@@ -418,7 +421,7 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
             hasGrab += preps.map { $0.spec.grab != nil }
             hasEvents += preps.map { $0.spec.shotCount + $0.spec.blastCount > 0 }
             print(String(format: "%@ batch of %d built in %.1f s", set.name, preps.count, Date().timeIntervalSince(t0)))
-            let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser)
+            let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser, contacts: surrogate.contacts)
             for (index, kind) in kinds.enumerated() {
                 let t1 = Date()
                 accs[index] += runRollout(preps, rollout, row0: kind.row0, steps: kind.steps, horizons: kind.horizons,
@@ -472,8 +475,8 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
     let usual = sets.first { !$0.far } ?? sets[0]
     let costSteps = 120
     do {
-        let p = try Prep(dataset: dataset, seed: usual.seeds[0], far: usual.far)
-        let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser)
+        let p = try Prep(dataset: dataset, seed: usual.seeds[0], far: usual.far, contacts: surrogate.contacts)
+        let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser, contacts: surrogate.contacts)
         rollout.add(spec: p.spec, world: p.world, constants: p.constants, episode: p.episode, motion: p.motion, row: 0)
         for _ in 0..<costSteps { rollout.step([0]) }
         var one = TimingSum()
@@ -505,8 +508,8 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
     do {
         let seeds = Array(usual.seeds.prefix(4))
         func fresh(row: Int) throws -> (Rollout, [Prep]) {
-            let preps = try seeds.map { try Prep(dataset: dataset, seed: $0, far: usual.far) }
-            let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser)
+            let preps = try seeds.map { try Prep(dataset: dataset, seed: $0, far: usual.far, contacts: surrogate.contacts) }
+            let rollout = Rollout(network: surrogate.network, normaliser: surrogate.normaliser, contacts: surrogate.contacts)
             for p in preps { rollout.add(spec: p.spec, world: p.world, constants: p.constants, episode: p.episode, motion: p.motion, row: row) }
             return (rollout, preps)
         }
@@ -586,8 +589,8 @@ private func runEvaluation(_ runName: String, _ options: Options) throws -> Int3
         print("solver  " + report.restSolver!.line)
     }
 
-    try report.json().write(to: folder.url.appendingPathComponent("eval.json"), options: .atomic)
-    try report.markdown().write(to: folder.url.appendingPathComponent("report.md"), atomically: true, encoding: .utf8)
+    try report.json().write(to: folder.url.appendingPathComponent("eval\(suffix).json"), options: .atomic)
+    try report.markdown().write(to: folder.url.appendingPathComponent("report\(suffix).md"), atomically: true, encoding: .utf8)
 
     print(String(format: "\nevaluated in %.0f s: %@", Date().timeIntervalSince(started), folder.url.path))
     for set in sets {

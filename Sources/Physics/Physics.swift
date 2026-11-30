@@ -105,6 +105,10 @@ package final class PhysicsWorld {
     private(set) var samples: [SIMD4<Float>] = [] { didSet { shapeTable = nil; shapeView = nil } }
     private(set) var sdfShapes: [SDFShape] = [] { didSet { shapeTable = nil; shapeView = nil } }
     private(set) var sdfVolumes: [SDFVolume] = [] { didSet { shapeTable = nil; shapeView = nil } }
+    /// The shapes' surface samples (shape s's: `shapes[s].info.y` on, `.z` of them; xyz in its body's space, w the
+    /// sample sphere's radius) and the distance grids its volume shapes name: for tools that export them.
+    package var shapeSamples: [SIMD4<Float>] { samples }
+    package var volumes: [SDFVolume] { sdfVolumes }
     /// The shapes above as the steps read them (PhysicsCollide.swift: shapeData), made when they are first asked for.
     package var shapeTable: PhysicsShapeTable?
     package var shapeView: PhysicsShapes?
@@ -114,7 +118,7 @@ package final class PhysicsWorld {
     /// The state (dynamic bodies, then the static colliders and their world boxes), as the GPU has it.
     package var bodies: [GPUPhysicsBody] = []
     package private(set) var statics: [GPUPhysicsBody] = []
-    private(set) var staticBounds: [AABB] = [] { didSet { staticsVersion &+= 1 } }
+    package private(set) var staticBounds: [AABB] = [] { didSet { staticsVersion &+= 1 } }
     /// One more each time a static collider is added or a heightfield's box changes (the broad phase's memo).
     private(set) var staticsVersion = 0
     /// The statics that are heightfields (a terrain's sectors), in the order they were added.
@@ -146,6 +150,8 @@ package final class PhysicsWorld {
     package var grab = GPUPhysicsGrab()
     /// What steps the bodies in place of the substeps (PhysicsStepper.swift; set with `use`): nil, the solver.
     package internal(set) var stepper: RigidBodyStepper?
+    /// What steps the bodies in place of the substeps when the GPU steps them (PhysicsStepper.swift; set with `useOnGPU`).
+    package internal(set) var gpuStepper: GPURigidBodyStepper?
     /// The poses the bodies were last drawn with when the GPU steps them (its snapshot, a position and a rotation per
     /// body): what picking sees. Empty when the CPU steps them (then `bodies` are).
     package var drawnPoses: [SIMD4<Float>] = []

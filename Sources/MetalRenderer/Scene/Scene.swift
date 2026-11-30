@@ -4,6 +4,7 @@ import Effects
 import EngineCore
 import Foundation
 import ImageIO
+import Metal
 import Landscape
 import Materials
 import Physics
@@ -566,6 +567,10 @@ package final class Scene {
     /// `Renderer.stepsPerFrame` in the app; a benchmark's config replays its still in one frame.
     package var physicsStepLimit = Int.max
     package var physicsStepper: PhysicsStepper?
+    /// What steps the bodies when the GPU steps the world (Scene+NeuralPhysics' `installBodyStepper`: the network on the
+    /// GPU), made by the renderer with its device before the world's PhysicsGPU, which then steps it whatever the body
+    /// count (Renderer+Setup). Nil: the solver's substeps, or a CPU stepper.
+    package var gpuBodyStepper: ((MTLDevice) throws -> GPURigidBodyStepper)?
     /// The time the CPU's steps were last asked for (a frame at the same time: paused, a still, waits for them).
     package var physicsTime: Float?
     /// With cars: what this frame draws, between the stepper's last two steps (`Scene.drawnBetween`), and how far

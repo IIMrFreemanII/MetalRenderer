@@ -8,18 +8,17 @@ import Physics
 func printSpec(_ arguments: [String]) -> Int32 {
     let options = Options(arguments, flags: ["far"])
     guard let seed = options.positional.first.flatMap({ UInt64($0) }) else {
-        print("usage: spec <seed> [--far]")
+        print("usage: spec <seed> [--far] [--mix classic|all|heldOut]")
         return 2
     }
-    let s = PileScene.spec(seed: seed, far: options.flags.contains("far"))
-    let kinds = s.bodies.reduce(into: [0, 0, 0]) { n, b in
-        switch b.shape {
-        case .box: n[0] += 1
-        case .sphere: n[1] += 1
-        case .cylinder: n[2] += 1
-        }
+    guard let mix = PileMix(rawValue: options.values["mix"] ?? "classic") else {
+        print("--mix: one of \(PileMix.allCases.map(\.rawValue).joined(separator: ", "))")
+        return 2
     }
-    print("seed \(seed)\(s.far ? " far" : ""): \(s.kind.rawValue), \(s.bodies.count) bodies (\(kinds[0]) boxes, \(kinds[1]) spheres, \(kinds[2]) cylinders)")
+    let s = PileScene.spec(seed: seed, far: options.flags.contains("far"), mix: mix)
+    let kinds = s.bodies.reduce(into: [String: Int]()) { n, b in n[b.shape.kindName, default: 0] += 1 }
+    let counts = kinds.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", ")
+    print("seed \(seed)\(s.far ? " far" : ""): \(s.kind.rawValue), \(s.bodies.count) bodies (\(counts))")
     for st in s.statics {
         switch st {
         case .plane: print("  plane")
@@ -37,7 +36,7 @@ func printSpec(_ arguments: [String]) -> Int32 {
     return 0
 }
 
-/// `bench-stepper [--seed S] [--far] [--steps N] [--weights PATH] [--cpu] [--module]`: the app's stepper (NeuralStepper)
+/// `bench-stepper [--seed S] [--far] [--steps N] [--weights PATH] [--cpu] [--module] [--precision P]`: the app's stepper (NeuralStepper)
 /// alone, outside the app, on a pile (without its grab and events) for N steps: its ms per step by part, and the
 /// solver's. `--module` steps with training's forward instead of `GNNInference`'s (the cost before it).
 func benchStepper(_ arguments: [String]) -> Int32 {
@@ -49,7 +48,8 @@ func benchStepper(_ arguments: [String]) -> Int32 {
     do {
         Memory.cacheLimit = 1 << 30
         let loaded = try Surrogate(url: url)
-        let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        var surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        if let p = try precision(options) { surrogate = surrogate.stepping(in: p) }
         var spec = PileScene.spec(seed: seed, far: options.flags.contains("far"))
         spec.grab = nil
         spec.events = []
@@ -79,37 +79,7 @@ func benchStepper(_ arguments: [String]) -> Int32 {
     }
 }
 
-/// A pile of `count` bodies: copies of `base`'s bodies (its grab and events dropped, only its plane kept as static) in
-/// tiles on a square grid in x and z, each tile one footprint plus a margin from the next; the last tile is cut short.
-func tiledPile(_ base: PileSpec, count: Int, margin: Float = 5) -> PileSpec {
-    var spec = base
-    spec.grab = nil
-    spec.events = []
-    spec.statics = [.plane]
-    var reach: Float = 0
-    for b in base.bodies {
-        let c = b.transform.columns.3
-        reach = max(reach, abs(c.x) + b.shape.boundingRadius, abs(c.z) + b.shape.boundingRadius)
-    }
-    let pitch = 2 * reach + margin
-    let tiles = (Double(count) / Double(max(base.bodies.count, 1))).rounded(.up)
-    let side = max(Int(tiles.squareRoot().rounded(.up)), 1)
-    var bodies: [PileBody] = []
-    bodies.reserveCapacity(count)
-    var tile = 0
-    while bodies.count < count {
-        let dx = Float(tile % side) * pitch, dz = Float(tile / side) * pitch
-        for var b in base.bodies where bodies.count < count {
-            b.transform.columns.3 += SIMD4(dx, 0, dz, 0)
-            bodies.append(b)
-        }
-        tile += 1
-    }
-    spec.bodies = bodies
-    return spec
-}
-
-/// `bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]`: the stepper's and the solver's
+/// `bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]`: the stepper's and the solver's
 /// ms per step on piles of growing body count (tiles of seed 39's pile), after S untimed steps; the table is printed
 /// and written to `~/MetalRendererNeuralPhysics/bench-curve.md`.
 func benchCurve(_ arguments: [String]) -> Int32 {
@@ -120,13 +90,14 @@ func benchCurve(_ arguments: [String]) -> Int32 {
     let url = options.values["weights"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
         ?? Assets.directory.appendingPathComponent("NeuralPhysics/pile.safetensors")
     guard !counts.isEmpty, steps > 0 else {
-        print("usage: bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module]")
+        print("usage: bench-curve [--counts 256,512,...] [--steps N] [--from S] [--weights PATH] [--cpu] [--module] [--precision P]")
         return 2
     }
     do {
         Memory.cacheLimit = 1 << 30
         let loaded = try Surrogate(url: url)
-        let surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        var surrogate = options.flags.contains("module") ? loaded.steppingTheModule() : loaded
+        if let p = try precision(options) { surrogate = surrogate.stepping(in: p) }
         let base = PileScene.spec(seed: 39, far: false)
         let device = options.flags.contains("cpu") ? "CPU" : "GPU"
         var lines = ["| bodies | stepper ms | features | network | integrate | rest | solver ms | stepper / solver |",
@@ -134,7 +105,7 @@ func benchCurve(_ arguments: [String]) -> Int32 {
         print(lines[0])
         print(lines[1])
         for count in counts {
-            let spec = tiledPile(base, count: count)
+            let spec = PileScene.tiled(base, count: count)
             var stepper = (total: 0.0, features: 0.0, network: 0.0, integrate: 0.0)
             func runStepper() {
                 let world = PileScene.world(spec)
