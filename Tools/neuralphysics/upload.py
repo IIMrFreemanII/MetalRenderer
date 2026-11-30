@@ -1,4 +1,5 @@
-"""Uploads a file or a folder to the Volume `neural-physics` in chunks, skipping files already there at the same size.
+"""Uploads a file or a folder to the Volume `neural-physics` in chunks, skipping files already there (the same size,
+and not changed here since they were sent).
 
 `modal volume put` of a whole 10 GB folder can stall with nothing committed; here each chunk commits on its own, so a
 stopped or stalled upload resumes where it was by running it again. Run with modal's own Python (sync.sh does):
@@ -14,12 +15,18 @@ from pathlib import Path
 import modal
 
 
-def remote_sizes(volume: modal.Volume, remote: str) -> dict[str, int]:
+def remote_files(volume: modal.Volume, remote: str) -> dict[str, tuple[int, float]]:
+    """Each file there: (size, modified time)."""
     try:
-        return {e.path.lstrip("/"): e.size for e in volume.listdir(remote, recursive=True)
+        return {e.path.lstrip("/"): (e.size, e.mtime) for e in volume.listdir(remote, recursive=True)
                 if e.type == modal.volume.FileEntryType.FILE}
     except Exception:   # (the folder isn't there yet)
         return {}
+
+
+def up_to_date(f: Path, there) -> bool:
+    """Already there: the same size, and not changed here since it was sent."""
+    return there is not None and there[0] == f.stat().st_size and there[1] >= f.stat().st_mtime
 
 
 def main() -> None:
@@ -35,8 +42,8 @@ def main() -> None:
     remote = "/" + a.remote.strip("/")
     files = [(local, remote)] if local.is_file() else \
         [(f, f"{remote}/{f.relative_to(local).as_posix()}") for f in sorted(local.rglob("*")) if f.is_file()]
-    have = remote_sizes(volume, remote)
-    todo = [(f, r) for f, r in files if have.get(r.lstrip("/")) != f.stat().st_size]
+    have = remote_files(volume, remote)
+    todo = [(f, r) for f, r in files if not up_to_date(f, have.get(r.lstrip("/")))]
     total = sum(f.stat().st_size for f, _ in todo)
     print(f"{local} -> {a.volume}:{remote}: {len(files)} files, {len(files) - len(todo)} already there, "
           f"{len(todo)} to send ({total / 1e9:.2f} GB)", flush=True)

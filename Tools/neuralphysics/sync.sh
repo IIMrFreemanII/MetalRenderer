@@ -2,13 +2,14 @@
 # Moves N0's fixtures, datasets and runs between ~/MetalRendererNeuralPhysics and the Volume `neural-physics`.
 #   sync.sh fixtures          upload fixtures/ to /fixtures
 #   sync.sh data <dataset>    upload episodes/, contacts/, constants/ and index.json to /data/<dataset>
+#   sync.sh worlds            upload worlds/ (NeuralPhysicsTrainer export-worlds) to /worlds
 #   sync.sh get <run>         download /runs/<run> to runs/<run>-cloud (the same as modal_app.py::fetch)
 set -euo pipefail
 
 VOLUME=neural-physics
 ROOT=~/MetalRendererNeuralPhysics
 
-usage() { print -u2 "usage: sync.sh fixtures | data <dataset> | get <run>"; exit 2 }
+usage() { print -u2 "usage: sync.sh fixtures | worlds | data <dataset> | get <run>"; exit 2 }
 
 MODAL_PYTHON=${MODAL_PYTHON:-~/.local/share/uv/tools/modal/bin/python}   # (the modal CLI's own Python, which has the SDK)
 
@@ -21,6 +22,8 @@ put() {  # put <local path> <remote path>: in chunks, each committed; files alre
 case $1 in
   fixtures)
     put $ROOT/fixtures /fixtures ;;
+  worlds)
+    put $ROOT/worlds /worlds ;;
   data)
     (( $# == 2 )) || usage
     d=$ROOT/datasets/$2
