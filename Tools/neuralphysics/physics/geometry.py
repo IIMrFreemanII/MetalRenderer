@@ -243,7 +243,10 @@ def join(a: float, b: float, op: int, k: float) -> float:
     return -smooth_min(-a, -b, k)
 
 
-@wp.func
+# Out of line: the node loop, primitives and baked grids, compiled once. Inlined at every distance (gradient's taps,
+# the refine's steps), NVRTC took over 10 minutes on the narrow phase. A call copies the Geometry struct (its 18 array
+# handles), which the node loop's cost dwarfs; the cheap shapes stay inline.
+@wp.func(inline=False)
 def sdf_distance(g: Geometry, index: int, p: wp.vec3) -> float:
     """SDF shape `index`'s distance at `p` (its row of sdf_ranges)."""
     rng = g.sdf_ranges[index]
@@ -336,16 +339,22 @@ def gradient(g: Geometry, s: int, p: wp.vec3) -> wp.vec3:
         return direction(wp.vec3(p[0], p[1] - wp.min(wp.max(p[1], -k[0]), k[0]), p[2]))
     if kind == K_BOX:
         return box_gradient(p, xyz(k), k[3])
-    t0 = wp.vec3(1.0, -1.0, -1.0)
-    t1 = wp.vec3(-1.0, -1.0, 1.0)
-    t2 = wp.vec3(-1.0, 1.0, -1.0)
-    t3 = wp.vec3(1.0, 1.0, 1.0)
     h = 1.0e-3
     gr = wp.vec3(0.0, 0.0, 0.0)
-    gr += t0 * distance(g, s, p + t0 * h)
-    gr += t1 * distance(g, s, p + t1 * h)
-    gr += t2 * distance(g, s, p + t2 * h)
-    gr += t3 * distance(g, s, p + t3 * h)
+    tap = int(0)
+    while tap < 4:   # the taps (1,-1,-1), (-1,-1,1), (-1,1,-1), (1,1,1) in order; a while loop, so one distance in the code
+        tx = float(1.0)
+        ty = float(1.0)
+        tz = float(1.0)
+        if tap == 1 or tap == 2:
+            tx = -1.0
+        if tap < 2:
+            ty = -1.0
+        if tap == 0 or tap == 2:
+            tz = -1.0
+        t = wp.vec3(tx, ty, tz)
+        gr += t * distance(g, s, p + t * h)
+        tap += 1
     l = wp.length(gr)
     if l > 0.0:
         return gr / l

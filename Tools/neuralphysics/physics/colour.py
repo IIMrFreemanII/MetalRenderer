@@ -9,7 +9,9 @@ different worlds never share a body, so one colouring over the batch is each wor
 import numpy as np
 import warp as wp
 
-from .wmath import COLOURS, LEFTOVER, NONE, ONE_SIDED, PAIRS, STATIC, ctz32, priority
+from .wmath import COLOURS, LEFTOVER, MODULE_OPTIONS, NONE, ONE_SIDED, PAIRS, STATIC, ctz32, priority
+
+wp.set_module_options(MODULE_OPTIONS)
 
 ROUNDS = 64   # PhysicsWorld.maxRounds
 

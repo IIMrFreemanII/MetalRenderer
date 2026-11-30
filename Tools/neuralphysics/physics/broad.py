@@ -6,8 +6,10 @@ statics it meets, then its nearest 16 bodies of its world. Codes and links are w
 """
 import warp as wp
 
-from .wmath import (ANCHORED, ASLEEP, cross3, DISABLED, GYRATION, KINEMATIC, NONE, PAIRS, STATIC, distance2, inv_inertia,
-                    kinematic, moves, xyz)
+from .wmath import (ANCHORED, ASLEEP, cross3, DISABLED, GYRATION, KINEMATIC, MODULE_OPTIONS, NONE, PAIRS, STATIC,
+                    distance2, inv_inertia, kinematic, moves, xyz)
+
+wp.set_module_options(MODULE_OPTIONS)
 
 PLANE_KIND = wp.constant(wp.uint32(4))
 vec16f = wp.types.vector(length=16, dtype=wp.float32)

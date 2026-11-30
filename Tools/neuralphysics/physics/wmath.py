@@ -3,6 +3,14 @@ Physics.metal's physConj, physTurn, physInvInertia write them, operation for ope
 the engine's does, but for the compiler's fused multiply-adds)."""
 import warp as wp
 
+# Every kernel module's Warp options (`wp.set_module_options(MODULE_OPTIONS)` after its imports):
+#   enable_backward  off: the port is never differentiated, and adjoints add to what NVRTC compiles (24 s -> 9 s for
+#                    broad.py on an L4).
+#   fuse_fp          off: no multiply-adds the source doesn't write (wmath.fma). Warp writes each operation as a
+#                    statement of its own, so clang on the CPU never fuses them, and the engine's release build rounds
+#                    them one by one; NVRTC's default (--fmad=true) would fuse across statements.
+MODULE_OPTIONS = {"enable_backward": False, "fuse_fp": False}
+
 # Flags (Physics.swift): GPUPhysicsBody.info.y
 ASLEEP = wp.constant(wp.uint32(1))
 KINEMATIC = wp.constant(wp.uint32(2))
