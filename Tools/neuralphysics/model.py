@@ -64,9 +64,28 @@ def segment_sum(e: torch.Tensor, receivers: torch.Tensor, starts: torch.Tensor, 
     return padded[table].sum(dim=1)
 
 
-def segment_sum_table(e: torch.Tensor, table: torch.Tensor):
+class _TableSum(torch.autograd.Function):
+    """padded[table].sum(1) forward; backward, each edge's gradient is its receiver's (every edge is in the table once):
+    a gather. Autograd's own backward of the gather adds every padding cell into one row, which the GPU does one after
+    another (about 30k cells a batch, 8 rounds: most of a 100 ms step on an H100)."""
+
+    @staticmethod
+    def forward(ctx, e, table, receivers):
+        ctx.save_for_backward(receivers)
+        padded = torch.cat([e, e.new_zeros(1, e.shape[1])], dim=0)
+        return padded[table].sum(dim=1)
+
+    @staticmethod
+    def backward(ctx, grad):
+        (receivers,) = ctx.saved_tensors
+        return grad[receivers], None, None
+
+
+def segment_sum_table(e: torch.Tensor, table: torch.Tensor, receivers: torch.Tensor | None = None):
     """[N, W]: segment_sum with the padded table made beforehand (features.Graph.incoming_table): one gather and a sum,
-    nothing read back from the GPU. The same order, so the same bits."""
+    nothing read back from the GPU. The same order, so the same bits. With `receivers`, the backward is a gather."""
+    if receivers is not None:
+        return _TableSum.apply(e, table, receivers)
     padded = torch.cat([e, e.new_zeros(1, e.shape[1])], dim=0)
     return padded[table].sum(dim=1)
 
@@ -98,7 +117,7 @@ class ContactGNN(nn.Module):
             e = self.edgeEncoder(edges)
             for r in self.processors:
                 e = e + r.edgeUpdate(torch.cat([e, h[senders], h[receivers]], dim=-1))
-                summed = (segment_sum_table(e, incoming_table) if incoming_table is not None
+                summed = (segment_sum_table(e, incoming_table, receivers) if incoming_table is not None
                           else segment_sum(e, receivers, incoming_starts, incoming, n))
                 h = h + r.nodeUpdate(torch.cat([h, summed], dim=-1))
         return self.decoderOut(torch.relu(self.decoderHidden(h)))

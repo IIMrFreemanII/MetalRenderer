@@ -30,6 +30,8 @@ CODE = "/root/np"
 PRICE = {"L4": 0.80, "A10": 1.10, "L40S": 1.95, "A100-40GB": 2.10, "A100-80GB": 2.50, "H100": 3.95, "H200": 4.54,
          "B200": 6.25, "cpu-core": 0.0472, "mem-gib": 0.0080}
 
+TRAIN_CORES, TRAIN_GIB = 16, 64   # train_remote's container: 14 batch workers, the dataset staged on its disk
+
 app = modal.App("neural-physics")
 volume = modal.Volume.from_name("neural-physics", create_if_missing=True)
 image = (
@@ -67,20 +69,45 @@ def smoke_remote() -> dict:
     return out
 
 
-@app.function(image=image, gpu="H100", cpu=8, memory=32768, volumes={VOL: volume}, timeout=6 * 3600)
+def _stage(argv: list[str], to: str = "/tmp/data") -> list[str]:
+    """Copies --data from the Volume to the container's own disk (the workers' random reads of a network filesystem
+    left an H100 waiting 30-40 ms a step), in parallel, and points --data at the copy."""
+    import os
+    import shutil
+    from concurrent.futures import ThreadPoolExecutor
+    if "--data" not in argv:
+        return argv
+    i = argv.index("--data") + 1
+    src = argv[i].rstrip("/")
+    dst = f"{to}/{os.path.basename(src)}"
+    files = [os.path.join(d, f) for d, _, fs in os.walk(src) for f in fs]
+    for d in {os.path.dirname(f) for f in files}:
+        os.makedirs(d.replace(src, dst, 1), exist_ok=True)
+    t0 = time.time()
+    with ThreadPoolExecutor(32) as pool:
+        list(pool.map(lambda f: shutil.copyfile(f, f.replace(src, dst, 1)), files))
+    size = sum(os.path.getsize(f) for f in files)
+    print(f"staged {len(files)} files, {size / 1e9:.1f} GB in {time.time() - t0:.0f} s "
+          f"({size / 1e9 / max(time.time() - t0, 1e-3):.2f} GB/s) to {dst}", flush=True)
+    return argv[:i] + [dst] + argv[i + 1:]
+
+
+@app.function(image=image, gpu="H100", cpu=TRAIN_CORES, memory=TRAIN_GIB * 1024, volumes={VOL: volume},
+              timeout=6 * 3600)
 def train_remote(argv: list[str]) -> None:
-    """train.py on the GPU; the Volume committed at every checkpoint (so a stopped run resumes from its last)."""
+    """train.py on the GPU, its dataset copied to local disk first; the Volume committed at every checkpoint (so a
+    stopped run resumes from its last)."""
     import sys
     sys.path.insert(0, CODE)
     import train as train_lib
-    train_lib.main(argv, on_checkpoint=volume.commit)
+    train_lib.main(_stage(argv), on_checkpoint=volume.commit)
     volume.commit()
 
 
 # ---------------------------------------------------------------- local entrypoints
 
-def _estimate(what: str, hours: float, gpu: str, containers: int = 1) -> float:
-    cost = hours * PRICE[gpu]
+def _estimate(what: str, hours: float, gpu: str, containers: int = 1, cores: int = 0, gib: int = 0) -> float:
+    cost = hours * containers * (PRICE[gpu] + cores * PRICE["cpu-core"] + gib * PRICE["mem-gib"])
     extra = f", {containers} containers" if containers != 1 else ""
     print(f"{what}: about ${cost:.2f} ({hours:.2f} GPU-hours on {gpu}{extra})")
     return cost
@@ -102,9 +129,9 @@ def smoke(confirm: bool = False) -> None:
         print(f"{k}: {v}")
 
 
-# The step time the estimate assumes on each GPU (ms, 16 graphs a batch of piles-1, ContactGNN 128 x 8), until a run
-# measures it (its log's msPerStep): the M4 Max's MLX trainer took 24 ms.
-STEP_MS = {"H100": 15.0, "A100-80GB": 20.0, "L40S": 25.0, "L4": 45.0}
+# The step time the estimate assumes on each GPU (ms, 16 graphs a batch of piles-1, ContactGNN 128 x 8). H100: 11 ms
+# measured (speed-test-1, the GPU's part); the others guessed from it. The M4 Max's MLX trainer took 24 ms.
+STEP_MS = {"H100": 11.0, "A100-80GB": 16.0, "L40S": 20.0, "L4": 40.0}
 
 
 @app.local_entrypoint()
@@ -114,8 +141,8 @@ def train(args: str = "", gpu: str = "H100", confirm: bool = False) -> None:
     import shlex
     argv = shlex.split(args)
     steps = int(argv[argv.index("--steps") + 1]) if "--steps" in argv else 50_000
-    hours = steps * STEP_MS[gpu] / 1000 / 3600 + 0.1   # (+ start, the normaliser's fit, validation, checkpoints)
-    _estimate(f"train {steps} steps (assuming {STEP_MS[gpu]:.0f} ms a step)", hours, gpu)
+    hours = steps * STEP_MS[gpu] / 1000 / 3600 + 0.1   # (+ start, staging, the normaliser's fit, validation, checkpoints)
+    _estimate(f"train {steps} steps (assuming {STEP_MS[gpu]:.0f} ms a step)", hours, gpu, cores=TRAIN_CORES, gib=TRAIN_GIB)
     if not _confirmed(confirm):
         return
     train_remote.with_options(gpu=gpu).remote(argv)

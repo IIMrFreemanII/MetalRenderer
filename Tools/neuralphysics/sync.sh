@@ -10,10 +10,11 @@ ROOT=~/MetalRendererNeuralPhysics
 
 usage() { print -u2 "usage: sync.sh fixtures | data <dataset> | get <run>"; exit 2 }
 
-put() {  # put <local path> <remote path>: prints the size, then uploads
+MODAL_PYTHON=${MODAL_PYTHON:-~/.local/share/uv/tools/modal/bin/python}   # (the modal CLI's own Python, which has the SDK)
+
+put() {  # put <local path> <remote path>: in chunks, each committed; files already there at the same size are skipped
   [[ -e $1 ]] || { print -u2 "missing: $1"; exit 1 }
-  print "upload $1 ($(du -sh $1 | cut -f1)) -> $VOLUME:$2"
-  modal volume put --force $VOLUME $1 $2
+  $MODAL_PYTHON ${0:A:h}/upload.py --volume $VOLUME $1 $2
 }
 
 (( $# >= 1 )) || usage

@@ -105,7 +105,7 @@ def main(argv=None, on_checkpoint=None):
     p.add_argument("--val-every", type=int, default=2500)
     p.add_argument("--checkpoint-every", type=int, default=5000)
     p.add_argument("--log-every", type=int, default=50)
-    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--workers", type=int, default=14)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--normaliser-from", default=None, help="a weights file whose normaliser to use instead of fitting one")
     a = p.parse_args(argv)
