@@ -329,6 +329,33 @@ def leftovers(kick_them: int, bodies: Bodies, statics: Bodies, pairs: Pairs, wor
             push_pair(e, bodies, statics, pairs, worlds)
 
 
+@wp.func
+def hold_once(b_in: Body, target: wp.vec4, anchor: wp.vec4) -> Body:
+    """physHold (PhysicsWorld.hold): the held anchor a fraction (HOLD_PULL) of the way to the target, shared between
+    moving and turning the body. The solver runs it once a substep; a network's step 16 times after its move."""
+    b = b_in
+    r = qrot(b.rot, xyz(anchor))
+    gap = xyz(target) - (xyz(b.pos) + r)
+    l = wp.length(gap)
+    if l > 1e-7:
+        n = gap / l
+        wt = weight(b, r, n)
+        if wt > 0.0:
+            b = shove(b, n * (l * HOLD_PULL / wt), r)
+    return b
+
+
+@wp.kernel
+def apply_wake(bodies: Bodies, wake: wp.array(dtype=wp.uint32)):
+    """The step's waking (the CPU's `wake`, in beginStep): who the broad phase woke is awake, its sleep timer 0."""
+    i = wp.tid()
+    if wake[i] != wp.uint32(0):
+        f = bodies.info[i]
+        bodies.info[i] = wp.vec4ui(f[0], f[1] & ~ASLEEP, f[2], f[3])
+        bodies.ppos[i] = with_w(xyz(bodies.ppos[i]), 0.0)
+        wake[i] = wp.uint32(0)
+
+
 @wp.kernel
 def integrate(bodies: Bodies, worlds: Worlds, wake: wp.array(dtype=wp.uint32)):
     """physIntegrate (not kinematic: piles have none), then physHold for the held body."""
@@ -362,15 +389,7 @@ def integrate(bodies: Bodies, worlds: Worlds, wake: wp.array(dtype=wp.uint32)):
         b.pos = with_w(xyz(b.pos) + v * h, b.pos[3])
         b.rot = qturn(b.rot, xyz(b.ang) * h)
         if held:
-            # physHold: the anchor a fraction of the way to the target, shared between moving and turning it.
-            r = qrot(b.rot, xyz(worlds.grab_anchor[w]))
-            gap = xyz(tg) - (xyz(b.pos) + r)
-            l = wp.length(gap)
-            if l > 1e-7:
-                n = gap / l
-                wt = weight(b, r, n)
-                if wt > 0.0:
-                    b = shove(b, n * (l * HOLD_PULL / wt), r)
+            b = hold_once(b, tg, worlds.grab_anchor[w])
     bodies.pos[i] = b.pos
     bodies.rot[i] = b.rot
     bodies.vel[i] = b.vel
