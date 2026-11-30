@@ -243,10 +243,11 @@ def join(a: float, b: float, op: int, k: float) -> float:
     return -smooth_min(-a, -b, k)
 
 
-# Out of line: the node loop, primitives and baked grids, compiled once. Inlined at every distance (gradient's taps,
-# the refine's steps), NVRTC took over 10 minutes on the narrow phase. A call copies the Geometry struct (its 18 array
-# handles), which the node loop's cost dwarfs; the cheap shapes stay inline.
-@wp.func(inline=False)
+# Inline, like everything: a call out of line copied the Geometry struct (its 18 array handles, 1.3 KB) through local
+# memory at every distance, which made the narrow phase memory-bound. Keep the call sites few instead: each of the
+# narrow phase's kernels has one distance and one gradient (whose four taps are one `while` loop), so the evaluator is
+# in its code twice. With it inlined at every call (about 140), NVRTC took over 10 minutes.
+@wp.func
 def sdf_distance(g: Geometry, index: int, p: wp.vec3) -> float:
     """SDF shape `index`'s distance at `p` (its row of sdf_ranges)."""
     rng = g.sdf_ranges[index]

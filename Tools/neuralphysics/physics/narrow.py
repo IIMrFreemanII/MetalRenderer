@@ -59,6 +59,12 @@ def set_row(m_in: Manifold, i: int, pa: wp.vec3, pb: wp.vec3, n: wp.vec3, sep: f
     return m
 
 
+# Every loop over the manifold's rows is a fixed range(4) with a guard, never range(count), and a row is chosen by
+# comparing a fixed index with it (i == count, i == best), never by indexing with a variable: Warp unrolls the fixed
+# loops, so every index is a constant and the matrix can stay in registers. Indexed by a variable, it went to local
+# memory, copied at every add. The operations are PhysicsManifold's, in its order.
+
+
 @wp.func
 def add(m_in: Manifold, count: int, nsum: wp.vec3, pa: wp.vec3, pb: wp.vec3, n: wp.vec3, sep: float, ra: float,
         rb: float, merge: float, margin: float):
@@ -66,14 +72,17 @@ def add(m_in: Manifold, count: int, nsum: wp.vec3, pa: wp.vec3, pb: wp.vec3, n: 
     m = Manifold(m_in)
     ns = nsum + n * (margin - sep)
     cm = middle(pa, pb, n, ra, rb)
-    for i in range(count):
-        d = row_middle(m, i) - cm
-        if wp.length_sq(d) < merge * merge:
-            if sep < m[i, 9]:
-                m = set_row(m, i, pa, pb, n, sep, ra, rb)
-            return m, count, ns
+    for i in range(4):   # the first point within merge of the new one: the deeper of the two stays
+        if i < count:
+            d = row_middle(m, i) - cm
+            if wp.length_sq(d) < merge * merge:
+                if sep < m[i, 9]:
+                    m = set_row(m, i, pa, pb, n, sep, ra, rb)
+                return m, count, ns
     if count < 4:
-        m = set_row(m, count, pa, pb, n, sep, ra, rb)
+        for i in range(4):
+            if i == count:
+                m = set_row(m, i, pa, pb, n, sep, ra, rb)
         return m, count + 1, ns
     # Full: the deepest of the five stays; of the others, replace the one whose place the new point covers more.
     deepest = int(-1)
@@ -104,19 +113,23 @@ def add(m_in: Manifold, count: int, nsum: wp.vec3, pa: wp.vec3, pb: wp.vec3, n: 
             if a > best_area:
                 best_area = a
                 best = i
-    if best >= 0:
-        m = set_row(m, best, pa, pb, n, sep, ra, rb)
+    for i in range(4):
+        if i == best:
+            m = set_row(m, i, pa, pb, n, sep, ra, rb)
     return m, count, ns
 
 
 @wp.func
 def deepest_middle(m: Manifold, count: int) -> wp.vec3:
     """The middle of the deepest point (the first of equals); count > 0."""
-    d = int(0)
-    for i in range(1, count):
-        if m[i, 9] < m[d, 9]:
-            d = i
-    return row_middle(m, d)
+    depth = m[0, 9]
+    r = row_middle(m, 0)
+    for i in range(1, 4):
+        if i < count:
+            if m[i, 9] < depth:
+                depth = m[i, 9]
+                r = row_middle(m, i)
+    return r
 
 
 @wp.func
@@ -125,12 +138,13 @@ def agree(m_in: Manifold, count: int, nsum: wp.vec3) -> Manifold:
     l = wp.length(nsum)
     if l > 0.0:
         n = nsum / l
-        for i in range(count):
-            if wp.dot(row3(m, i, 6), n) > 0.5:
-                pa = row3(m, i, 0)
-                pb = row3(m, i, 3)
-                sep = wp.dot(pa - pb, n) - m[i, 10] - m[i, 11]
-                m = set_row(m, i, pa, pb, n, sep, m[i, 10], m[i, 11])
+        for i in range(4):
+            if i < count:
+                if wp.dot(row3(m, i, 6), n) > 0.5:
+                    pa = row3(m, i, 0)
+                    pb = row3(m, i, 3)
+                    sep = wp.dot(pa - pb, n) - m[i, 10] - m[i, 11]
+                    m = set_row(m, i, pa, pb, n, sep, m[i, 10], m[i, 11])
     return m
 
 
@@ -149,18 +163,25 @@ def to_world(pos: wp.vec3, rot: wp.vec4, p: wp.vec3) -> wp.vec3:
 
 # ---------------------------------------------------------------- the stages
 #
-# PhysicsShapes.collide for every pair in five launches, so that the costly part (a distance and a gradient per sample,
-# each an SDF walk for model shapes) runs a thread per sample instead of a thread per pair, where one pair of models
-# kept a launch waiting on tens of thousands of distances in a row:
+# PhysicsShapes.collide for every pair in stages, so that the costly part (a distance and a gradient per sample, an SDF
+# walk for model shapes) runs a thread per sample instead of a thread per pair, where one pair of models kept a launch
+# waiting on tens of thousands of distances in a row:
 #
 #   narrow_pairs     a thread per entry: is it collided, its margin, its partner, its sample slots (A's then B's)
-#   (a scan of the slots: each entry's range; one read-back for the total)
-#   narrow_samples   a thread per slot: the sample's distance and, if it is within the margin, the normal
-#   narrow_manifold  a thread per entry: the hits added to the manifold in the samples' order (as collide adds them);
-#                    for two flat-sided shapes, where the refine starts
-#   narrow_refine    a thread per (entry, side): the deepest point of one side's surface inside the other
-#   narrow_finish    a thread per entry: the refine's points added (side 0, then 1), agree, the contacts written
+#   (scans of the slots and of the collided entries; narrow_totals; one read-back for both totals)
+#   narrow_owners    a thread per entry: its index into each of its slots; the collided entries listed. The stages
+#                    after the samples run over that list: a thread per entry left most lanes idle (16 entries a
+#                    body, of which a few collide)
+#   narrow_samples   a thread per slot: the sample's distance and, if within the margin, the normal
+#   (a scan of the hits) narrow_hits: the hits' slots in order, so the manifold walks only those (1 slot in 20)
+#   narrow_manifold  a thread per collided entry: the hits added to the manifold in the samples' order (as collide
+#                    adds them); for two flat-sided shapes, where the refine starts
+#   narrow_refine    a thread per (collided entry, side): the deepest point of one side's surface inside the other
+#   narrow_finish    a thread per collided entry: the refine's points added (side 0, then 1), agree, the contacts
 #
+# What made it slow, each measured on an L4: the SDF evaluator out of line (each call copied the 1.3 KB Geometry struct
+# through local memory: now inline, with one distance and one gradient site a kernel); the manifold indexed by a
+# variable (local memory: now fixed loops, registers, 0 spills); fma emulated in float64 (1/64 rate on an L4: now fmaf).
 # The operations are collide's, in its order, so the contacts are bit for bit what one thread per pair made.
 
 
@@ -169,10 +190,16 @@ class Scratch:
     slots: wp.array(dtype=wp.int32)      # an entry's sample slots (0 if not collided)
     slot_end: wp.array(dtype=wp.int32)   # their inclusive scan
     active: wp.array(dtype=wp.int32)     # 1: collided this time
+    active_end: wp.array(dtype=wp.int32) # its inclusive scan
+    listed: wp.array(dtype=wp.int32)     # the collided entries, in order (the later stages run over these only)
+    totals: wp.array(dtype=wp.int32)     # [slots, collided entries]
     other: wp.array(dtype=wp.int32)      # B: a body's index, or -1 - a static's
     margin: wp.array(dtype=float)
+    owner: wp.array(dtype=wp.int32)      # a slot's entry
     hit: wp.array(dtype=wp.int32)        # a slot's sample within the margin
     val: wp.array(dtype=wp.vec4)         # a slot's normal and separation
+    hit_end: wp.array(dtype=wp.int32)    # the hits' inclusive scan
+    hit_slot: wp.array(dtype=wp.int32)   # the hits' slots, in order (an entry's are together)
     m: wp.array(dtype=Manifold)          # an entry's manifold after its samples
     count: wp.array(dtype=wp.int32)
     nsum: wp.array(dtype=wp.vec3)
@@ -279,67 +306,85 @@ def narrow_pairs(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, pairs
 
 
 @wp.kernel
-def narrow_samples(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc: Scratch, entries: int):
+def narrow_totals(sc: Scratch, n: int):
+    sc.totals[0] = sc.slot_end[n - 1]
+    sc.totals[1] = sc.active_end[n - 1]
+
+
+@wp.kernel
+def narrow_owners(sc: Scratch):
+    e = wp.tid()
+    if sc.active[e] == 0:
+        return
+    sc.listed[sc.active_end[e] - 1] = e
+    c = sc.slots[e]
+    first = sc.slot_end[e] - c
+    for k in range(c):
+        sc.owner[first + k] = e
+
+
+@wp.kernel
+def narrow_samples(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc: Scratch):
+    """A slot's sample (of the sample's shape X) against the other shape Y's distance: A's samples against B, then
+    B's against A. One path for both, so the SDF evaluator is in the code once (and gradient's taps once)."""
     s = wp.tid()
-    lo = int(0)
-    hi = int(entries - 1)
-    while lo < hi:   # the entry whose range holds slot s: the first with slot_end > s
-        mid = (lo + hi) // 2
-        if sc.slot_end[mid] > s:
-            hi = mid
-        else:
-            lo = mid + 1
-    e = lo
+    e = sc.owner[s]
     k = s - (sc.slot_end[e] - sc.slots[e])
     sc.hit[s] = 0
     ig = e // PAIRS
     o = sc.other[e]
     margin = sc.margin[e]
-    apos = xyz(bodies.pos[ig])
-    arot = bodies.rot[ig]
-    ra = bodies.inv[ig][3]
     sa = int(bodies.info[ig][0])
-    bpos = xyz(b_pos(bodies, statics, o))
-    brot = b_rot(bodies, statics, o)
-    rb = b_radius(bodies, statics, o)
     sb = int(b_info(bodies, statics, o)[0])
     ia = g.info[sa]
     na = int(ia[2])
-    if k < na:   # A's sample against B's distance
-        smp = g.samples[int(ia[1]) + k]
-        w = to_world(apos, arot, xyz(smp))
-        sw = smp[3]
-        kb = int(g.info[sb][0])
-        if kb != geo.K_PLANE and kb != geo.K_HEIGHTFIELD:
-            if wp.length_sq(w - bpos) > (rb + sw + margin) * (rb + sw + margin):
-                return
-        q = to_body(bpos, brot, w)
-        d = geo.distance(g, sb, q) - sw
-        if d >= margin:
+    xpos = xyz(bodies.pos[ig])
+    xrot = bodies.rot[ig]
+    ypos = xyz(b_pos(bodies, statics, o))
+    yrot = b_rot(bodies, statics, o)
+    ry = b_radius(bodies, statics, o)
+    ys = sb
+    index = int(ia[1]) + k
+    cull = True
+    kb = int(g.info[sb][0])
+    if kb == geo.K_PLANE or kb == geo.K_HEIGHTFIELD:   # (A against a plane: every sample)
+        cull = False
+    if k >= na:   # B's sample against A
+        tpos = xpos
+        xpos = ypos
+        ypos = tpos
+        trot = xrot
+        xrot = yrot
+        yrot = trot
+        ry =bodies.inv[ig][3]
+        ys = sa
+        index = int(g.info[sb][1]) + k - na
+        cull = True
+    smp = g.samples[index]
+    w = to_world(xpos, xrot, xyz(smp))
+    sw = smp[3]
+    if cull:
+        if wp.length_sq(w - ypos) > (ry + sw + margin) * (ry + sw + margin):
             return
-        n = qrot(brot, geo.gradient(g, sb, q))
-        sc.val[s] = wp.vec4(n[0], n[1], n[2], d)
-        sc.hit[s] = 1
-    else:        # B's sample against A's distance
-        smp = g.samples[int(g.info[sb][1]) + k - na]
-        w = to_world(bpos, brot, xyz(smp))
-        sw = smp[3]
-        if wp.length_sq(w - apos) > (ra + sw + margin) * (ra + sw + margin):
-            return
-        q = to_body(apos, arot, w)
-        d = geo.distance(g, sa, q) - sw
-        if d >= margin:
-            return
-        gr = qrot(arot, geo.gradient(g, sa, q))
-        sc.val[s] = wp.vec4(gr[0], gr[1], gr[2], d)
-        sc.hit[s] = 1
+    q = to_body(ypos, yrot, w)
+    d = geo.distance(g, ys, q) - sw
+    if d >= margin:
+        return
+    n = qrot(yrot, geo.gradient(g, ys, q))
+    sc.val[s] = wp.vec4(n[0], n[1], n[2], d)
+    sc.hit[s] = 1
+
+
+@wp.kernel
+def narrow_hits(sc: Scratch):
+    s = wp.tid()
+    if sc.hit[s] != 0:
+        sc.hit_slot[sc.hit_end[s] - 1] = s
 
 
 @wp.kernel
 def narrow_manifold(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc: Scratch):
-    e = wp.tid()
-    if sc.active[e] == 0:
-        return
+    e = sc.listed[wp.tid()]
     ig = e // PAIRS
     o = sc.other[e]
     margin = sc.margin[e]
@@ -359,22 +404,44 @@ def narrow_manifold(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc
     count = int(0)
     nsum = wp.vec3(0.0, 0.0, 0.0)
     first = sc.slot_end[e] - sc.slots[e]
-    for k in range(sc.slots[e]):
-        if sc.hit[first + k] == 0:
-            continue
-        v = sc.val[first + k]
+    lo = int(0)
+    hi = int(0)
+    if sc.slots[e] > 0:
+        hi = sc.hit_end[sc.slot_end[e] - 1]
+        if first > 0:
+            lo = sc.hit_end[first - 1]
+    for j in range(lo, hi):
+        hs = sc.hit_slot[j]
+        k = hs - first
+        v = sc.val[hs]
         n = xyz(v)
         d = v[3]
-        if k < na:
-            smp = g.samples[int(ia[1]) + k]
-            w = to_world(apos, arot, xyz(smp))
-            sw = smp[3]
-            m, count, nsum = add(m, count, nsum, w, w - n * (d + sw), n, d, sw, 0.0, merge, margin)
-        else:
-            smp = g.samples[int(ib[1]) + k - na]
-            w = to_world(bpos, brot, xyz(smp))
-            sw = smp[3]
-            m, count, nsum = add(m, count, nsum, w - n * (d + sw), w, -n, d, 0.0, sw, merge, margin)
+        # A's sample: (w, w - n (d + sw), n, ra = sw); B's: (w - n (d + sw), w, -n, rb = sw). One add for both, so
+        # the manifold's code is here once.
+        on_a = k < na
+        index = int(ib[1]) + k - na
+        spos = bpos
+        srot = brot
+        if on_a:
+            index = int(ia[1]) + k
+            spos = apos
+            srot = arot
+        smp = g.samples[index]
+        w = to_world(spos, srot, xyz(smp))
+        sw = smp[3]
+        inner = w - n * (d + sw)
+        pa = inner
+        pb = w
+        nn = -n
+        cra = float(0.0)
+        crb = sw
+        if on_a:
+            pa = w
+            pb = inner
+            nn = n
+            cra = sw
+            crb = 0.0
+        m, count, nsum = add(m, count, nsum, pa, pb, nn, d, cra, crb, merge, margin)
     # Two flat-sided shapes: refined next, from the deepest point found so far (or between the centres).
     ka = int(ia[0])
     kb = int(ib[0])
@@ -395,12 +462,13 @@ def narrow_manifold(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc
 @wp.kernel
 def narrow_refine(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc: Scratch):
     """The deepest point of side X's surface inside Y (side 0: X = A; side 1: X = B), found by stepping down Y's field
-    and back onto X's surface."""
+    and back onto X's surface: REFINE_STEPS times onto X then deeper into Y, then onto X once more and Y's distance
+    there. Written as one loop of half-steps (even: onto X; odd: into Y; the last: Y's distance, and its normal if
+    within the margin), each with one distance and one gradient, so the SDF evaluator is in the code twice; the
+    operations and their order are the chain's."""
     t = wp.tid()
-    e = t // 2
-    side = t - e * 2
-    if sc.active[e] == 0:
-        return
+    side = t % 2
+    e = sc.listed[t // 2]
     st = sc.start[e]
     if st[3] == 0.0:
         return
@@ -430,32 +498,45 @@ def narrow_refine(g: Geometry, bodies: solve.Bodies, statics: solve.Bodies, sc: 
         ys = sa
     p = wp.vec3(st[0], st[1], st[2])
     step_length = float(0.25 * wp.min(ra, rb))
-    i = int(0)
-    while i < REFINE_STEPS:   # (a while loop: not unrolled, so the field is in the code once)
-        qx = to_body(xpos, xrot, p)
-        p = p - qrot(xrot, geo.gradient(g, xs, qx)) * geo.distance(g, xs, qx)      # onto X's surface
-        qy = to_body(ypos, yrot, p)
-        p = p - qrot(yrot, geo.gradient(g, ys, qy)) * step_length                    # deeper into Y
-        step_length = step_length * 0.6
-        i += 1
-    qx = to_body(xpos, xrot, p)
-    p = p - qrot(xrot, geo.gradient(g, xs, qx)) * geo.distance(g, xs, qx)
-    qy = to_body(ypos, yrot, p)
-    d = geo.distance(g, ys, qy)
+    d = float(0.0)
     gg = wp.vec3(0.0, 0.0, 0.0)
     within = float(0.0)
-    if d < margin:
-        gg = qrot(yrot, geo.gradient(g, ys, qy))
-        within = 1.0
-    sc.rp[t] = wp.vec4(p[0], p[1], p[2], d)
-    sc.rg[t] = wp.vec4(gg[0], gg[1], gg[2], within)
+    last = 2 * REFINE_STEPS + 1
+    h = int(0)
+    while h <= last:
+        on_x = (h % 2) == 0
+        cpos = ypos
+        crot = yrot
+        cs = ys
+        if on_x:
+            cpos = xpos
+            crot = xrot
+            cs = xs
+        q = to_body(cpos, crot, p)
+        dist = float(0.0)
+        if on_x or h == last:
+            dist = geo.distance(g, cs, q)
+        grad = wp.vec3(0.0, 0.0, 0.0)
+        if h != last or dist < margin:
+            grad = qrot(crot, geo.gradient(g, cs, q))
+        if on_x:
+            p = p - grad * dist                      # onto X's surface
+        elif h < last:
+            p = p - grad * step_length               # deeper into Y
+            step_length = step_length * 0.6
+        else:
+            d = dist
+            if dist < margin:
+                gg = grad
+                within = 1.0
+        h += 1
+    sc.rp[e * 2 + side] = wp.vec4(p[0], p[1], p[2], d)
+    sc.rg[e * 2 + side] = wp.vec4(gg[0], gg[1], gg[2], within)
 
 
 @wp.kernel
 def narrow_finish(bodies: solve.Bodies, statics: solve.Bodies, pairs: solve.Pairs, sc: Scratch):
-    e = wp.tid()
-    if sc.active[e] == 0:
-        return
+    e = sc.listed[wp.tid()]
     ig = e // PAIRS
     o = sc.other[e]
     margin = sc.margin[e]
@@ -484,17 +565,18 @@ def narrow_finish(bodies: solve.Bodies, statics: solve.Bodies, pairs: solve.Pair
             m, count, nsum = add(m, count, nsum, p - gg * r[3], p, -gg, r[3], 0.0, 0.0, merge, margin)
     m = agree(m, count, nsum)
     pairs.contacts[e] = wp.uint32(count)
-    for c in range(count):
-        pa = row3(m, c, 0)
-        pb = row3(m, c, 3)
-        n = row3(m, c, 6)
-        k = e * 4 + c
-        pairs.normal[k] = wp.vec4(n[0], n[1], n[2], m[c, 9])
-        ba = to_body(apos, arot, pa)
-        bb = to_body(bpos, brot, pb)
-        pairs.anchor_a[k] = wp.vec4(ba[0], ba[1], ba[2], m[c, 10])
-        pairs.anchor_b[k] = wp.vec4(bb[0], bb[1], bb[2], m[c, 11])
-        pairs.lam[k] = wp.vec4(0.0, 0.0, 0.0, 0.0)
+    for c in range(4):   # (fixed, so the manifold stays in registers)
+        if c < count:
+            pa = row3(m, c, 0)
+            pb = row3(m, c, 3)
+            n = row3(m, c, 6)
+            k = e * 4 + c
+            pairs.normal[k] = wp.vec4(n[0], n[1], n[2], m[c, 9])
+            ba = to_body(apos, arot, pa)
+            bb = to_body(bpos, brot, pb)
+            pairs.anchor_a[k] = wp.vec4(ba[0], ba[1], ba[2], m[c, 10])
+            pairs.anchor_b[k] = wp.vec4(bb[0], bb[1], bb[2], m[c, 11])
+            pairs.lam[k] = wp.vec4(0.0, 0.0, 0.0, 0.0)
 
 
 def _scratch(batch, n: int, slots: int) -> Scratch:
@@ -507,6 +589,9 @@ def _scratch(batch, n: int, slots: int) -> Scratch:
         sc.slots = wp.zeros(n, dtype=wp.int32, device=dev)
         sc.slot_end = wp.zeros(n, dtype=wp.int32, device=dev)
         sc.active = wp.zeros(n, dtype=wp.int32, device=dev)
+        sc.active_end = wp.zeros(n, dtype=wp.int32, device=dev)
+        sc.listed = wp.zeros(n, dtype=wp.int32, device=dev)
+        sc.totals = wp.zeros(2, dtype=wp.int32, device=dev)
         sc.other = wp.zeros(n, dtype=wp.int32, device=dev)
         sc.margin = wp.zeros(n, dtype=float, device=dev)
         sc.m = wp.zeros(n, dtype=Manifold, device=dev)
@@ -515,19 +600,25 @@ def _scratch(batch, n: int, slots: int) -> Scratch:
         sc.start = wp.zeros(n, dtype=wp.vec4, device=dev)
         sc.rp = wp.zeros(2 * n, dtype=wp.vec4, device=dev)
         sc.rg = wp.zeros(2 * n, dtype=wp.vec4, device=dev)
+        sc.owner = wp.zeros(1, dtype=wp.int32, device=dev)
         sc.hit = wp.zeros(1, dtype=wp.int32, device=dev)
         sc.val = wp.zeros(1, dtype=wp.vec4, device=dev)
+        sc.hit_end = wp.zeros(1, dtype=wp.int32, device=dev)
+        sc.hit_slot = wp.zeros(1, dtype=wp.int32, device=dev)
         batch._narrow_scratch = sc
     if slots > sc.hit.shape[0]:
         size = 1 << (slots - 1).bit_length()
+        sc.owner = wp.zeros(size, dtype=wp.int32, device=dev)
         sc.hit = wp.zeros(size, dtype=wp.int32, device=dev)
         sc.val = wp.zeros(size, dtype=wp.vec4, device=dev)
+        sc.hit_end = wp.zeros(size, dtype=wp.int32, device=dev)
+        sc.hit_slot = wp.zeros(size, dtype=wp.int32, device=dev)
     return sc
 
 
 def narrow_phase(batch, refresh: bool) -> None:
     """Every owned entry's contacts (refresh: again, mid-step, those of coloured or left-over pairs of which a body
-    moves), in the stages above. One read-back: the number of sample slots."""
+    moves), in the stages above. One read-back: the numbers of sample slots and of collided entries."""
     n = batch.counts["entries"]
     if n == 0:
         return
@@ -540,10 +631,17 @@ def narrow_phase(batch, refresh: bool) -> None:
     sc = _scratch(batch, n, 0)
     wp.launch(narrow_pairs, dim=n, device=dev, inputs=[g, bodies, statics, pairs, worlds, 1 if refresh else 0, sc])
     wp.utils.array_scan(sc.slots, sc.slot_end, inclusive=True)
-    total = int(sc.slot_end[n - 1:n].numpy()[0])
+    wp.utils.array_scan(sc.active, sc.active_end, inclusive=True)
+    wp.launch(narrow_totals, dim=1, device=dev, inputs=[sc, n])
+    total, listed = (int(x) for x in sc.totals.numpy())
+    if listed == 0:
+        return
+    sc = _scratch(batch, n, total)
+    wp.launch(narrow_owners, dim=n, device=dev, inputs=[sc])
     if total:
-        sc = _scratch(batch, n, total)
-        wp.launch(narrow_samples, dim=total, device=dev, inputs=[g, bodies, statics, sc, n])
-    wp.launch(narrow_manifold, dim=n, device=dev, inputs=[g, bodies, statics, sc])
-    wp.launch(narrow_refine, dim=2 * n, device=dev, inputs=[g, bodies, statics, sc])
-    wp.launch(narrow_finish, dim=n, device=dev, inputs=[bodies, statics, pairs, sc])
+        wp.launch(narrow_samples, dim=total, device=dev, inputs=[g, bodies, statics, sc])
+        wp.utils.array_scan(sc.hit[:total], sc.hit_end[:total], inclusive=True)
+        wp.launch(narrow_hits, dim=total, device=dev, inputs=[sc])
+    wp.launch(narrow_manifold, dim=listed, device=dev, inputs=[g, bodies, statics, sc])
+    wp.launch(narrow_refine, dim=2 * listed, device=dev, inputs=[g, bodies, statics, sc])
+    wp.launch(narrow_finish, dim=listed, device=dev, inputs=[bodies, statics, pairs, sc])

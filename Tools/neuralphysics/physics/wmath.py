@@ -35,12 +35,16 @@ def xyz(v: wp.vec4) -> wp.vec3:
     return wp.vec3(v[0], v[1], v[2])
 
 
+@wp.func_native("return fmaf(a, b, c);")
+def fmaf_native(a: float, b: float, c: float) -> float:
+    ...
+
+
 @wp.func
 def fma(a: float, b: float, c: float) -> float:
-    """a * b + c rounded once, as float32's fma: the product of two floats is exact in a double (and the sum rounds
-    twice, double then float, which can differ from one rounding only at a halfway point: rare, and the same on every
-    device). Warp has no fma of its own."""
-    return float(wp.float64(a) * wp.float64(b) + wp.float64(c))
+    """a * b + c rounded once, as float32's fma (the engine's simd cross): fmaf, an instruction on both the CPU and
+    the GPU (Warp has no fma builtin). Emulated in float64 before, which the L4 runs at 1/64 of float32's rate."""
+    return fmaf_native(a, b, c)
 
 
 @wp.func
