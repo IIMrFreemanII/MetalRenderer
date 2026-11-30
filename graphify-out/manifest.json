@@ -6906,9 +6906,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/rooms.py": {
-    "mtime": 1795980292.315529,
-    "seen": 1795980567.005358,
-    "ast_hash": "79f07c2d7c8847636ae62e2149972157",
+    "mtime": 1795996956.566702,
+    "seen": 1795996994.3942158,
+    "ast_hash": "73392a2ff41868cc112e293e1a58ebb7",
     "semantic_hash": ""
   },
   "Tools/neuralrender/shards.py": {
@@ -6954,9 +6954,9 @@
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_rooms.py": {
-    "mtime": 1795980292.31568,
-    "seen": 1795980567.0053608,
-    "ast_hash": "5c67bc5cc60ab24a39e4382a042ebe9b",
+    "mtime": 1795996956.5752504,
+    "seen": 1795996994.394374,
+    "ast_hash": "4a6e3e644e63223d602c4171e9c049e0",
     "semantic_hash": ""
   },
   "Tools/neuralrender/tests/test_shards.py": {

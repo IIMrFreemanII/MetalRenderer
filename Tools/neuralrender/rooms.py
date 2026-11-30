@@ -18,7 +18,7 @@ Vec3 = tuple[float, float, float]
 SETS = ("usual", "crowded", "lights")
 VIEWS_PER_ROOM = 4
 LUMA = (0.2126, 0.7152, 0.0722)
-POWER_RANGE = (15.0, 150.0)  # total emitted power of a room, watts
+POWER_RANGE = (8.0, 80.0)  # total emitted power of a room, watts
 
 
 @dataclass(frozen=True)
@@ -306,7 +306,7 @@ def _views(rng, X: float, H: float, Z: float, objs: tuple[Object, ...], spheres:
 def generate(seed: int, set: str = "usual") -> RoomSpec:
     """Deterministic room: numpy PCG64 seeded with SeedSequence([seed, SETS.index(set)]); no global random state.
 
-    Light radiance = colour * P_light / (pi * A), where the room's total power is log-uniform in 15-150 W, split
+    Light radiance = colour * P_light / (pi * A), where the room's total power is log-uniform in 8-80 W, split
     equally between the lights, colour is a 2700-6500 K blackbody of luminance 1, A = w*h (rect, one-sided) or
     4 pi r^2 (sphere).
     """

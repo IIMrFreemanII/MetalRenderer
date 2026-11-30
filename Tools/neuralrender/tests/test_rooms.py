@@ -79,7 +79,7 @@ def _check(spec, set):
                 assert math.dist(c, l.position) >= br + r + 0.2 - 1e-9
     lspheres = [(l.position, l.size[0]) for l in spec.lights if l.kind == "sphere"]
     power = sum(rooms.light_power(l) for l in spec.lights)
-    assert 15 - 1e-6 <= power <= 150 + 1e-6
+    assert 8 - 1e-6 <= power <= 80 + 1e-6
     for v in spec.views:
         p, t = np.array(v.position), np.array(v.target)
         assert 0.3 - 1e-9 <= p[0] + X / 2 and p[0] <= X / 2 - 0.3 + 1e-9
