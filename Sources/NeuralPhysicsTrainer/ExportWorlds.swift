@@ -19,6 +19,11 @@ import NeuralPhysics
 /// pile's commands), `trace.pairs` u32 [T,B*maxPairs,4], `trace.pairCounts` u32 [T,B], `trace.contacts`
 /// u32 [T,B*maxPairs*maxContacts,16] (after `beginStep`), `trace.after` u32 [T,B,32], `trace.pairsAfter`
 /// (the pairs after the step: `pad` holds the colours).
+/// Always, the pile's commands for every step 0..<episodeSteps, as `PileScene.apply` takes them: `commands.grab` f32
+/// [T,8] (kind: 0 nothing, 1 start, 2 move, 3 end; the body (world-local); the anchor xyz (body space); the move xyz
+/// of kind 2: `displacement(step) - displacement(step - 1)`, else 0) and `commands.events` f32 [E,10], in the spec's
+/// order (the order `apply` runs a step's events in): step, kind (0 shot, 1 blast), body (a shot's; -1 for a blast),
+/// origin xyz, then a shot's direction xyz and speed, or a blast's radius, push, 0, 0.
 /// Only the SDF shapes some shape names are written (the world pads its table to the largest id, a million rows for a
 /// pile's statics): a shape's `info.w` is then its row in `sdf.ranges` (the engine's id is `sdf.ids[row]`).
 /// Empty tables are written as [0,n] tensors.
@@ -143,6 +148,7 @@ enum WorldExporter {
         t.append(.init("volumes.border", volumes.map(\.border), shape: [volumes.count]))
         t.append(.init("volumes.cells", cells, shape: [cells.count]))
 
+        t += commands(spec)
         if steps > 0 { t += try trace(spec, steps: steps, bodies: B, substeps: substeps) }
 
         func num(_ f: Float) -> Double { Double("\(f)") ?? Double(f) }
@@ -167,6 +173,39 @@ enum WorldExporter {
                         "substeps": String(world.substeps), "bodies": String(B), "statics": String(S), "trace": String(steps),
                         "constants": json]
         return (t, metadata)
+    }
+
+    /// The spec's commands (the file header): the branches of `PileScene.apply`'s grab code, and the events.
+    static func commands(_ spec: PileSpec) -> [SafeTensors.Tensor] {
+        let T = PileScene.episodeSteps
+        var grab = [Float](repeating: 0, count: T * 8)
+        if let g = spec.grab {
+            for step in 0..<T {
+                var row = [Float](repeating: 0, count: 8)
+                if step == g.start {
+                    row[0] = 1
+                    row[1] = Float(g.body)
+                    row[2] = g.anchor.x; row[3] = g.anchor.y; row[4] = g.anchor.z
+                } else if step > g.start && step < g.end {
+                    let move = g.displacement(step: step) - g.displacement(step: step - 1)
+                    row[0] = 2
+                    row[5] = move.x; row[6] = move.y; row[7] = move.z
+                } else if step == g.end {
+                    row[0] = 3
+                }
+                for k in 0..<8 { grab[step * 8 + k] = row[k] }
+            }
+        }
+        var events: [Float] = []
+        for e in spec.events {
+            switch e {
+            case .shot(let step, let body, let o, let d, let speed):
+                events += [Float(step), 0, Float(body), o.x, o.y, o.z, d.x, d.y, d.z, speed]
+            case .blast(let step, let o, let radius, let push):
+                events += [Float(step), 1, -1, o.x, o.y, o.z, radius, push, 0, 0]
+            }
+        }
+        return [.init("commands.grab", grab, shape: [T, 8]), .init("commands.events", events, shape: [spec.events.count, 10])]
     }
 
     /// The first `steps` steps, stage by stage (PhysicsWorld.step is `beginStep`, `solveSubsteps`, `endStep`).

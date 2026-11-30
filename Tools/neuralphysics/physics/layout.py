@@ -216,6 +216,26 @@ class Batch:
         self.grab_target = wp.zeros(max(W, 1), dtype=wp.vec4, device=dev)
         self.grab_anchor = wp.zeros(max(W, 1), dtype=wp.vec4, device=dev)
         self.grab_body = wp.zeros(max(W, 1), dtype=wp.uint32, device=dev)
+
+        # The pile's commands (physics/commands.py): per world T rows of the grab's (kind, body, anchor xyz, move xyz),
+        # and every world's events in file order (step, kind, body, origin xyz, 4 more), each with its world.
+        T = max([int(w.t["commands.grab"].shape[0]) for w in worlds if "commands.grab" in w.t] or [0])
+        grabs = np.zeros((W, T, 8), np.float32)
+        ev, ev_world = [], []
+        for i, w in enumerate(worlds):
+            if "commands.grab" in w.t:
+                g = w.t["commands.grab"].reshape(-1, 8)
+                grabs[i, :len(g)] = g
+            e = w.t.get("commands.events", np.zeros((0, 10), np.float32)).reshape(-1, 10)
+            ev.append(e.astype(np.float32))
+            ev_world += [i] * len(e)
+        events = np.concatenate(ev) if ev else np.zeros((0, 10), np.float32)
+        self.cmd_steps = T
+        self.cmd_grab = wp.array(np.ascontiguousarray(grabs.reshape(-1)), dtype=float, device=dev)
+        self.cmd_events = wp.array(np.ascontiguousarray(events.reshape(-1)), dtype=float, device=dev)
+        self.cmd_event_world = wp.array(np.array(ev_world, np.int32), dtype=wp.int32, device=dev)
+        self.host["events"] = events
+        self.host["event_world"] = np.array(ev_world, np.int32)
         return self
 
     # ------------------------------------------------------------ state in and out (traces' words)
