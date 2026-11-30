@@ -7,7 +7,7 @@ import MetalRenderer
 /// (`neuralpilereal`), the same seed in both, so the two modes' PNGs compare frame for frame: paused at 1, 3 and 10 s;
 /// the far pile at 3 s, and a pile over a heightfield and a ramp (seed 129) at 3 s; a pile with shots and a blast
 /// (seed 669, a test seed: two shots at 2.2 s, a blast at 7.1 s) just after each; then the first 10 s moving for timing
-/// (the frame's `cpu` column is the steps' time). Each setting prints how many bodies sleep when it ends, and with the
+/// (the frame's `cpu` column is the steps' time). Each setting prints how many bodies sleep and are awake when it ends, and with the
 /// network its steps' time per part.
 extension Benchmark {
     static let neuralPileModes: [String: () -> [Config]] = [
@@ -91,7 +91,7 @@ extension Benchmark {
                 let bodies = gpu?.readBodies() ?? w.bodies, steps = gpu?.stepsEncoded ?? w.stepIndex
                 let enabled = bodies.filter { $0.info.y & PhysicsWorld.disabledBit == 0 }
                 let asleep = enabled.filter { $0.info.y & PhysicsWorld.asleep != 0 }.count
-                print("neural pile (\(name), \(stepper.title)): \(asleep) of \(enabled.count) bodies asleep at step \(steps)")
+                print("neural pile (\(name), \(stepper.title)): \(asleep) of \(enabled.count) bodies asleep (\(enabled.count - asleep) awake) at step \(steps)")
             }
             if let g = renderer.scene.neuralGPUStepper {
                 print("neural GPU stepper (\(name)): \(g.failures) failed")
@@ -103,27 +103,35 @@ extension Benchmark {
         }
     }
 
-    /// What four ways of stepping a neural pile cost at 182 bodies (seed 269's own pile), 1k, 4k and 16k (tiles of it on a
-    /// plane, no shots or blasts: `PhysicsSettings.pileBodies`): the network on the CPU, the network on the GPU, the
-    /// solver on the CPU and the solver on the GPU. Per size and way, 240 frames from the start for timing and a still at
-    /// 3 s for the sleepers line. The table's `physics` column is the GPU's physics pass per frame (one step a frame) and
-    /// `cpu` the frame's CPU (the CPU's steps run on the render thread in a benchmark). "solver gpu" runs no shots or
-    /// blasts (none in tiled piles anyway).
+    /// What ways of stepping a neural pile cost at 182 bodies (seed 269's own pile), 1k, 4k, 16k, 64k and 100k (tiles of
+    /// it on a plane, no shots or blasts: `PhysicsSettings.pileBodies`): the network on the CPU, the network on the GPU,
+    /// the solver on the CPU and the solver on the GPU (the CPU's two only to 16k: seconds a step beyond). Per size and
+    /// way, 240 frames from the start for timing (60 at 64k and 100k) and a still at 3 s for the sleepers line. At 16k
+    /// and 100k the GPU's two also time 60 frames from 3 s and from 10 s ("<bodies> <way> from 3 s"), once the pile has
+    /// partly settled, to show the cost by how many are awake. The table's `physics` column is the GPU's physics pass
+    /// per frame (one step a frame) and `cpu` the frame's CPU (the CPU's steps run on the render thread in a benchmark).
+    /// Each setting prints how many bodies are asleep and awake when it ends. "solver gpu" runs no shots or blasts (none
+    /// in tiled piles anyway).
     static func neuralPileCost() -> [Config] {
-        let ways: [(name: String, stepper: PhysicsSettings.Stepper, backend: PhysicsSettings.Backend?)] = [
-            ("network cpu", .neural, nil), ("network gpu", .neuralGPU, nil), ("solver cpu", .solver, nil),
-            ("solver gpu", .solver, PhysicsSettings.Backend.gpu),
+        let ways: [(name: String, stepper: PhysicsSettings.Stepper, backend: PhysicsSettings.Backend?, gpu: Bool)] = [
+            ("network cpu", .neural, nil, false), ("network gpu", .neuralGPU, nil, true), ("solver cpu", .solver, nil, false),
+            ("solver gpu", .solver, PhysicsSettings.Backend.gpu, true),
         ]
         var out: [Config] = []
-        for count in [0, 1024, 4096, 16384] {
+        for count in [0, 1024, 4096, 16384, 65536, 100000] {
             let bodies = count == 0 ? 182 : count
-            for way in ways {
+            for way in ways where way.gpu || count <= 16384 {
                 var scene = SceneSettings(kind: .neuralPile)
                 scene.physics.stepper = way.stepper
                 scene.physics.pileBodies = count
                 if let b = way.backend { scene.physics.backend = b }
                 let base = Config("", scale: RenderSettings.physicsScale, upscale: 3, gi: nil, scene: scene) { $0.usePhysicsLook() }
-                for var c in [base.named("\(bodies) \(way.name)").frames(240), base.named("\(bodies) \(way.name) 3 s").still(at: 3)] {
+                var configs = [base.named("\(bodies) \(way.name)").frames(count >= 65536 ? 60 : 240),
+                               base.named("\(bodies) \(way.name) 3 s").still(at: 3)]
+                if way.gpu && (count == 16384 || count == 100000) {
+                    for t in [3.0, 10.0] { configs.append(base.named("\(bodies) \(way.name) from \(Int(t)) s").frames(60, from: t)) }
+                }
+                for var c in configs {
                     c.captureHook = neuralPileReport(c.name, way.stepper)
                     out.append(c)
                 }

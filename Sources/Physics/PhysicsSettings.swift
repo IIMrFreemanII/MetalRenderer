@@ -235,12 +235,19 @@ package struct PhysicsSettings: Equatable, Codable {
     /// static never seen).
     package var pileSeed = 269
     package var pileFar = false
-    /// The neural pile's body count: 0, the seed's pile as it is; more, tiles of it side by side on a plane to that many bodies (no other statics, no shots, blasts or grab: `PileScene.tiled`), for timing big piles.
+    /// The neural pile's body count: 0, the seed's pile as it is; more, tiles of it side by side on a plane to that many bodies (no other statics, no shots, blasts or grab: `PileScene.tiled`), for timing big piles (up to `pileBodiesRange`'s 131072).
     package var pileBodies = 0
+    /// The neural pile's shapes (NeuralPhysics' PileMix, by its order): boxes, spheres and cylinders (what the networks
+    /// so far know), every collider kind, or the shapes no training sees.
+    package enum PileShapes: Int, CaseIterable, Codable {
+        case classic, all, heldOut
+        package var title: String { ["Box, sphere, cylinder", "Every kind", "Held out"][rawValue] }
+    }
+    package var pileShapes = PileShapes.classic
 
     package static let substepRange = 1...32
     package static let pileSeedRange = 0...999
-    package static let pileBodiesRange = 0...65536
+    package static let pileBodiesRange = 0...131072
     package static let bodyRange = 0...4096
     package static let particleRange = 0...16384
     package static let clothRange = 0...96
@@ -271,7 +278,7 @@ package struct PhysicsSettings: Equatable, Codable {
     }
 
     /// (As the memberwise initializer, for the modules above this one.)
-    package init(backend: Backend = Backend.auto, asynchronous: Bool = true, everyCore: Bool = true, substeps: Int = 16, bodies: Int = 96, particles: Int = 2048, cloth: Int = 36, ragdolls: Int = 24, hair: Int = 12, furBodies: Int = 6, softBodies: Int = 16, softCells: Int = 6, muscleCharacter: Bool = true, muscleRagdolls: Int = 3, fleshCell: Float = 3.5, skin: Skin = Skin.embedded, muscleGain: Float = 1, body: Body = Body.skin, liquids: Liquids = Liquids.all, solver: Solvers = Solvers.auto, waterSolver: Solver = Solver.pbf, bloodSolver: Solver = Solver.pbf, honeySolver: Solver = Solver.mpm, fluidParticles: Int = 32768, stepper: Stepper = Stepper.neuralGPU, pileSeed: Int = 269, pileFar: Bool = false, pileBodies: Int = 0) {
+    package init(backend: Backend = Backend.auto, asynchronous: Bool = true, everyCore: Bool = true, substeps: Int = 16, bodies: Int = 96, particles: Int = 2048, cloth: Int = 36, ragdolls: Int = 24, hair: Int = 12, furBodies: Int = 6, softBodies: Int = 16, softCells: Int = 6, muscleCharacter: Bool = true, muscleRagdolls: Int = 3, fleshCell: Float = 3.5, skin: Skin = Skin.embedded, muscleGain: Float = 1, body: Body = Body.skin, liquids: Liquids = Liquids.all, solver: Solvers = Solvers.auto, waterSolver: Solver = Solver.pbf, bloodSolver: Solver = Solver.pbf, honeySolver: Solver = Solver.mpm, fluidParticles: Int = 32768, stepper: Stepper = Stepper.neuralGPU, pileSeed: Int = 269, pileFar: Bool = false, pileBodies: Int = 0, pileShapes: PileShapes = PileShapes.classic) {
         self.backend = backend
         self.asynchronous = asynchronous
         self.everyCore = everyCore
@@ -300,5 +307,6 @@ package struct PhysicsSettings: Equatable, Codable {
         self.pileSeed = pileSeed
         self.pileFar = pileFar
         self.pileBodies = pileBodies
+        self.pileShapes = pileShapes
     }
 }

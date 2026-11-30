@@ -8,18 +8,17 @@ import Physics
 func printSpec(_ arguments: [String]) -> Int32 {
     let options = Options(arguments, flags: ["far"])
     guard let seed = options.positional.first.flatMap({ UInt64($0) }) else {
-        print("usage: spec <seed> [--far]")
+        print("usage: spec <seed> [--far] [--mix classic|all|heldOut]")
         return 2
     }
-    let s = PileScene.spec(seed: seed, far: options.flags.contains("far"))
-    let kinds = s.bodies.reduce(into: [0, 0, 0]) { n, b in
-        switch b.shape {
-        case .box: n[0] += 1
-        case .sphere: n[1] += 1
-        case .cylinder: n[2] += 1
-        }
+    guard let mix = PileMix(rawValue: options.values["mix"] ?? "classic") else {
+        print("--mix: one of \(PileMix.allCases.map(\.rawValue).joined(separator: ", "))")
+        return 2
     }
-    print("seed \(seed)\(s.far ? " far" : ""): \(s.kind.rawValue), \(s.bodies.count) bodies (\(kinds[0]) boxes, \(kinds[1]) spheres, \(kinds[2]) cylinders)")
+    let s = PileScene.spec(seed: seed, far: options.flags.contains("far"), mix: mix)
+    let kinds = s.bodies.reduce(into: [String: Int]()) { n, b in n[b.shape.kindName, default: 0] += 1 }
+    let counts = kinds.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", ")
+    print("seed \(seed)\(s.far ? " far" : ""): \(s.kind.rawValue), \(s.bodies.count) bodies (\(counts))")
     for st in s.statics {
         switch st {
         case .plane: print("  plane")

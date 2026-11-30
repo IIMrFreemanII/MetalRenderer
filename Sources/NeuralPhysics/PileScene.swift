@@ -9,25 +9,96 @@ package enum PileKind: String, Codable {
     case drop, spill, stack
 }
 
+/// Which shapes a spec's bodies are.
+package enum PileMix: String, Codable, CaseIterable {
+    /// Boxes, spheres and cylinders: what the networks so far were trained on (the specs of `PileScene.version` 2, bit
+    /// for bit).
+    case classic
+    /// Every kind the colliders have, in equal shares: box, sphere, cylinder, capsule, cone, torus, a convex cell (a
+    /// Voronoi cell, as a fracture's pieces are) and a mesh's distance grid (a rock: `PileScene.volumes`' training ones).
+    case all
+    /// Shapes no training sees, half each: shard cells (a box cut by planes near its middle: wedges and slivers) and
+    /// bent lumps (the held-out meshes of `PileScene.volumes`).
+    case heldOut
+}
+
 package enum PileShape {
     case box(halfExtents: SIMD3<Float>)
     case sphere(radius: Float)
     case cylinder(halfHeight: Float, radius: Float)
+    /// Along y, its caps' centres at +-halfLength.
+    case capsule(halfLength: Float, radius: Float)
+    /// Along y: radius `bottom` at -halfHeight, `top` at +halfHeight.
+    case cone(halfHeight: Float, bottom: Float, top: Float)
+    /// A ring in the xz plane.
+    case torus(major: Float, minor: Float)
+    /// A convex polytope (SDFShape's `cell`: inside where n . p <= d for every plane), `lo` and `hi` its corners' box.
+    case cell(planes: [SIMD4<Float>], lo: SIMD3<Float>, hi: SIMD3<Float>)
+    /// `PileScene.volumes`' grid `index` (a mesh scaled to a bounding radius of 1 about its origin) at `scale`.
+    case volume(index: Int, scale: Float)
 
-    /// The radius of a sphere about the body's centre that holds it.
+    /// The radius of a sphere about the shape's origin that holds it.
     package var boundingRadius: Float {
         switch self {
         case .box(let h): return length(h)
         case .sphere(let r): return r
         case .cylinder(let h, let r): return (h * h + r * r).squareRoot()
+        case .capsule(let h, let r): return h + r
+        case .cone(let h, let b, let t): return (h * h + max(b, t) * max(b, t)).squareRoot()
+        case .torus(let major, let minor): return major + minor
+        case .cell(_, let lo, let hi): return length(max(abs(lo), abs(hi)))
+        case .volume(_, let s): return s
         }
     }
 
+    /// Half the sides of its box along its own axes (about the box's centre).
+    package var halfExtents: SIMD3<Float> {
+        switch self {
+        case .box(let h): return h
+        case .sphere(let r): return SIMD3(repeating: r)
+        case .cylinder(let h, let r): return SIMD3(r, h, r)
+        case .capsule(let h, let r): return SIMD3(r, h + r, r)
+        case .cone(let h, let b, let t): return SIMD3(max(b, t), h, max(b, t))
+        case .torus(let major, let minor): return SIMD3(major + minor, minor, major + minor)
+        case .cell(_, let lo, let hi): return (hi - lo) / 2
+        case .volume(let i, let s): return s * (PileScene.volumes.bounds[i].hi - PileScene.volumes.bounds[i].lo) / 2
+        }
+    }
+
+    /// The kind's name (the spec tool's counts, reports).
+    package var kindName: String {
+        switch self {
+        case .box: return "box"
+        case .sphere: return "sphere"
+        case .cylinder: return "cylinder"
+        case .capsule: return "capsule"
+        case .cone: return "cone"
+        case .torus: return "torus"
+        case .cell: return "cell"
+        case .volume: return "volume"
+        }
+    }
+
+    /// The kinds the networks so far know (box, sphere, cylinder).
+    package var learned: Bool {
+        switch self {
+        case .box, .sphere, .cylinder: return true
+        default: return false
+        }
+    }
+
+    /// Its SDF shape. A volume's names `PileScene.volumes`' grid by its index: a world with one needs those grids
+    /// (`PileScene.world` gives them).
     package var sdf: SDFShape {
         switch self {
         case .box(let h): return SDFShape(.box(halfExtents: h))
         case .sphere(let r): return SDFShape(.sphere(radius: r))
         case .cylinder(let h, let r): return SDFShape(.cylinder(halfHeight: h, radius: r))
+        case .capsule(let h, let r): return SDFShape(.capsule(halfLength: h, radius: r))
+        case .cone(let h, let b, let t): return SDFShape(.cone(halfHeight: h, bottom: b, top: t))
+        case .torus(let major, let minor): return SDFShape(.torus(major: major, minor: minor))
+        case .cell(let planes, let lo, let hi): return SDFShape(.cell(planes: planes, lo: lo, hi: hi))
+        case .volume(let i, let s): return SDFShape([SDFShape.Node(.volume(i), scale: s)])
         }
     }
 
@@ -108,6 +179,7 @@ package struct PileSpec {
     package var grab: PileGrabTrack?
     package var events: [PileEvent]
     package var far: Bool
+    package var mix: PileMix = .classic
 
     package var shotCount: Int { events.filter { if case .shot = $0 { return true } else { return false } }.count }
     package var blastCount: Int { events.count - shotCount }
@@ -156,7 +228,9 @@ package enum PileScene {
         return spec
     }
 
-    package static func spec(seed: UInt64, far: Bool) -> PileSpec {
+    /// Seed `seed`'s pile. `mix` picks its bodies' shapes; the rest is drawn as for `classic` (whose specs are those of
+    /// version 2, bit for bit), though from where the shapes' draws leave the generator.
+    package static func spec(seed: UInt64, far: Bool, mix: PileMix = .classic) -> PileSpec {
         var rng = SplitMix64(seed: seed)
         let kindDraw = rng.next()
         let kind: PileKind = kindDraw < 0.5 ? .drop : (kindDraw < 0.75 ? .spill : .stack)
@@ -217,7 +291,10 @@ package enum PileScene {
         // Bodies.
         func logRange(_ lo: Float, _ hi: Float, _ rng: inout SplitMix64) -> Float { exp(rng.range(log(lo), log(hi))) }
         var shapes: [PileShape] = []
-        for _ in 0..<count {
+        for _ in 0..<count where mix != .classic {
+            shapes.append(mix == .all ? anyShape(&rng) : heldOutShape(&rng))
+        }
+        for _ in 0..<count where mix == .classic {
             switch rng.int(3) {
             case 0:
                 shapes.append(.box(halfExtents: SIMD3(logRange(0.05, 0.6, &rng), logRange(0.05, 0.6, &rng), logRange(0.05, 0.6, &rng)) / 2))
@@ -321,7 +398,7 @@ package enum PileScene {
                 return e
             }
         }
-        return PileSpec(seed: seed, kind: kind, bodies: bodies, statics: statics, grab: grab, events: events, far: far)
+        return PileSpec(seed: seed, kind: kind, bodies: bodies, statics: statics, grab: grab, events: events, far: far, mix: mix)
     }
 
     /// How high the statics reach (the bodies start above it).
@@ -345,6 +422,9 @@ package enum PileScene {
     /// The finished world (the shots' balls are in it disabled, after the pile's bodies).
     package static func world(_ spec: PileSpec) -> PhysicsWorld {
         let w = PhysicsWorld(substeps: 16)
+        if spec.bodies.contains(where: { if case .volume = $0.shape { return true } else { return false } }) {
+            w.setVolumes(volumes.grids)
+        }
         var id = 1_000_000   // (each shape its own id: the world keeps shapes by it)
         for s in spec.statics {
             switch s {
