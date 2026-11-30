@@ -21,12 +21,13 @@ GRAB_NONE, GRAB_START, GRAB_MOVE, GRAB_END = 0, 1, 2, 3
 
 
 @wp.kernel
-def grab_kernel(step: int, steps: int, cmd: wp.array(dtype=float), body_first: wp.array(dtype=wp.int32),
+def grab_kernel(rows: wp.array(dtype=wp.int32), steps: int, cmd: wp.array(dtype=float), body_first: wp.array(dtype=wp.int32),
                 pos: wp.array(dtype=wp.vec4), rot: wp.array(dtype=wp.vec4),
                 target: wp.array(dtype=wp.vec4), anchor: wp.array(dtype=wp.vec4), body: wp.array(dtype=wp.uint32)):
-    """One thread a world: the grab's command of `step` (PileScene.apply's grab branches)."""
+    """One thread a world: the grab's command of its own step `rows[w]` (PileScene.apply's grab branches)."""
     w = wp.tid()
-    if step >= steps:
+    step = rows[w]
+    if step >= steps or step < 0:
         return
     o = (w * steps + step) * 8
     kind = int(cmd[o])
@@ -134,17 +135,59 @@ def rounds(batch, step):
     return cache[step]
 
 
-def apply(batch, step: int):
-    """Step `step`'s commands for every world: the grab, then the step's events in order."""
+def rounds_at(batch, rows):
+    """The events at each world's own row (`rows` [W]) dealt into rounds as `rounds` does: the k-th event (in file
+    order) of each world is round k. Not cached (the rows change every call)."""
+    ev = batch.host["events"]
+    world = batch.host["event_world"]
+    if not len(ev):
+        return []
+    hit = np.nonzero(ev[:, 0] == rows[world])[0]
+    if not len(hit):
+        return []
+    order = np.argsort(world[hit], kind="stable")   # (file order kept within a world)
+    hit = hit[order]
+    hw = world[hit]
+    first = np.r_[True, hw[1:] != hw[:-1]]
+    start = np.maximum.accumulate(np.where(first, np.arange(len(hit)), 0))
+    k = np.arange(len(hit)) - start
+    return [wp.array(hit[k == r].astype(np.int32), dtype=wp.int32, device=batch.device) for r in range(int(k.max()) + 1)]
+
+
+def _row_array(batch, rows):
+    """The batch's device int32 [W] of each world's row (one array per batch, assigned in place)."""
+    W = batch.counts["worlds"]
+    host = batch.host
+    if "row_array" not in host:
+        host["row_array"] = wp.zeros(max(W, 1), dtype=wp.int32, device=batch.device)
+        host["row_last"] = None
+    last = host["row_last"]
+    if last is None or not np.array_equal(last, rows):
+        host["row_array"].assign(rows.astype(np.int32))
+        host["row_last"] = rows.copy()
+    return host["row_array"]
+
+
+def apply(batch, rows):
+    """Row `rows`' commands for every world: the grab, then the row's events in order. `rows` is an int (every world
+    at that row) or an int array [W] (each world at its own)."""
     W = batch.counts["worlds"]
     dev = batch.device
     b = batch.b
+    if np.ndim(rows) == 0:
+        step = int(rows)
+        arr = np.full(max(W, 1), step, np.int64)
+        rds = rounds(batch, step)
+    else:
+        arr = np.asarray(rows, np.int64).reshape(-1)
+        assert len(arr) == W, "one row per world"
+        rds = rounds_at(batch, arr)
     if W and batch.cmd_steps:
-        wp.launch(grab_kernel, dim=W, device=dev, inputs=[step, batch.cmd_steps, batch.cmd_grab, batch.body_first,
-                                                          b["pos"], b["rot"], batch.grab_target, batch.grab_anchor,
-                                                          batch.grab_body])
+        wp.launch(grab_kernel, dim=W, device=dev, inputs=[_row_array(batch, arr), batch.cmd_steps, batch.cmd_grab,
+                                                          batch.body_first, b["pos"], b["rot"], batch.grab_target,
+                                                          batch.grab_anchor, batch.grab_body])
     most = int(batch.host["body_count"].max()) if W else 0
-    for r in rounds(batch, step):
+    for r in rds:
         wp.launch(shot_kernel, dim=len(r), device=dev,
                   inputs=[r, batch.cmd_events, batch.cmd_event_world, batch.body_first, b["pos"], b["rot"], b["vel"],
                           b["ang"], b["ppos"], b["prot"], b["info"]])
