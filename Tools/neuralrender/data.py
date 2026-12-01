@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 import rays
 import rooms
@@ -113,15 +114,38 @@ class DeviceSamples:
     image f16 [N,H,W,3]), so that a training step samples its rays and gathers its targets on the device: no CPU
     workers, no host-to-device copy per step. The full dataset (40k samples, about 15 GB) fits an L4 or an A100."""
 
-    def __init__(self, samples: Samples, device: str):
+    def __init__(self, samples: Samples, device: str, detail: bool = False):
         self.device = torch.device(device)
         self.tokens = torch.from_numpy(np.ascontiguousarray(samples.tokens, np.float32)).to(self.device)
         self.mask = torch.from_numpy(np.ascontiguousarray(samples.mask, np.float32)).to(self.device)
         self.image = torch.from_numpy(np.ascontiguousarray(samples.image, np.float16)).to(self.device)
         self.n, self.height, self.width = len(samples), samples.height, samples.width
+        # with `detail`: each image's highlight-or-edge pixels (display.detail_masks), bool [N, H*W], and their count
+        self.detail = None
+        if detail:
+            self.detail = torch.cat([detail_masks_torch(self.image[a:a + 512].float()).reshape(-1, self.height *
+                                     self.width) for a in range(0, self.n, 512)])
+            self.detail_count = self.detail.sum(1)
 
     def __len__(self) -> int:
         return self.n
+
+
+def detail_masks_torch(linear: torch.Tensor, highlight: float = 0.1, edge: float = 0.04) -> torch.Tensor:
+    """`display.detail_masks` on the device for linear images [N,H,W,3] -> highlight | edge, bool [N,H,W]."""
+    x = linear.clamp(0.0, 1.0)
+    x = torch.where(x <= 0.0031308, 12.92 * x, 1.055 * torch.pow(x.clamp(min=1e-12), 1.0 / 2.4) - 0.055)
+    y = (x * torch.tensor([0.2126, 0.7152, 0.0722], device=x.device)).sum(-1)[:, None]      # [N,1,H,W]
+
+    def window(v, r, sign):     # max (sign 1) or min (sign -1) of each (2r+1)^2 window, edges clamped
+        return sign * F.max_pool2d(F.pad(sign * v, (r, r, r, r), mode="replicate"), 2 * r + 1, stride=1)
+
+    hl = (y - window(window(y, 7, -1), 7, 1)) > highlight
+    gy = torch.cat([y[:, :, 1:2] - y[:, :, 0:1], (y[:, :, 2:] - y[:, :, :-2]) / 2, y[:, :, -1:] - y[:, :, -2:-1]], 2)
+    gx = torch.cat([y[..., 1:2] - y[..., 0:1], (y[..., 2:] - y[..., :-2]) / 2, y[..., -1:] - y[..., -2:-1]], 3)
+    e = (torch.hypot(gx, gy) > edge).float()
+    e = F.max_pool2d(F.pad(e, (1, 1, 1, 1)), 3, stride=1) > 0.5
+    return (hl | e)[:, 0]
 
 
 def device_rays(i: torch.Tensor, j: torch.Tensor, height: int, width: int, fov_y: float = rays.FOV_Y) -> torch.Tensor:
@@ -135,10 +159,13 @@ def device_rays(i: torch.Tensor, j: torch.Tensor, height: int, width: int, fov_y
 
 
 def sample_batch_device(ds: DeviceSamples, gen: torch.Generator, batch: int, rays_per: int, jitter: bool = True,
-                        shuffle_tokens: bool = True, patch: int = 0) -> dict[str, torch.Tensor]:
+                        shuffle_tokens: bool = True, patch: int = 0, detail_frac: float = 0.0) -> dict[str, torch.Tensor]:
     """`sample_batch` on the device, the same distribution: `batch` random samples, `rays_per` random pixels each,
     rays through (i+u, j+u'), targets the pixels (i, j), token slots shuffled per sample. `pixels` [B,R,2] are (i, j).
-    With `patch` > 0 the pixels are rays_per // patch^2 random squares of patch x patch pixels, each row-major."""
+    With `patch` > 0 the pixels are rays_per // patch^2 random squares of patch x patch pixels, each row-major.
+    With `detail_frac` > 0 (needs `ds.detail`) that share of each image's pixels is drawn from its detail pixels and
+    the rest uniformly; `weight` [B,R] is then each pixel's uniform density over the mixture's, so a weighted mean
+    loss has the uniform loss's expectation, with more samples where the details are."""
     dev = ds.device
     index = torch.randint(0, ds.n, (batch,), generator=gen, device=dev)
     if patch:
@@ -150,6 +177,17 @@ def sample_batch_device(ds: DeviceSamples, gen: torch.Generator, batch: int, ray
         k = torch.arange(patch, device=dev)
         i = (i0 + k[:, None]).expand(batch, n, patch, patch).reshape(batch, rays_per)
         j = (j0 + k[None, :]).expand(batch, n, patch, patch).reshape(batch, rays_per)
+    elif detail_frac > 0:
+        pixels = ds.height * ds.width
+        k = int(round(rays_per * detail_frac))
+        uniform = torch.randint(0, pixels, (batch, rays_per - k), generator=gen, device=dev)
+        rows = ds.detail[index].float() + 1e-9          # an image without detail draws uniformly
+        flat = torch.cat([uniform, torch.multinomial(rows, k, replacement=True, generator=gen)], 1)
+        i, j = flat // ds.width, flat % ds.width
+        count = ds.detail_count[index].clamp_min(1).float()[:, None]
+        is_detail = torch.gather(ds.detail[index], 1, flat).float()
+        f = k / rays_per
+        weight = 1.0 / ((1.0 - f) + f * pixels * is_detail / count)
     else:
         i = torch.randint(0, ds.height, (batch, rays_per), generator=gen, device=dev)
         j = torch.randint(0, ds.width, (batch, rays_per), generator=gen, device=dev)
@@ -164,4 +202,7 @@ def sample_batch_device(ds: DeviceSamples, gen: torch.Generator, batch: int, ray
         perm = torch.argsort(torch.rand(mask.shape, generator=gen, device=dev), dim=1)
         tokens = torch.gather(tokens, 1, perm[:, :, None].expand_as(tokens))
         mask = torch.gather(mask, 1, perm)
-    return {"tokens": tokens, "mask": mask, "rays": ray, "target": target, "pixels": torch.stack([i, j], dim=-1)}
+    out = {"tokens": tokens, "mask": mask, "rays": ray, "target": target, "pixels": torch.stack([i, j], dim=-1)}
+    if detail_frac > 0 and not patch:
+        out["weight"] = weight
+    return out

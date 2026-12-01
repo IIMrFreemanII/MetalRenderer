@@ -71,3 +71,32 @@ Grids: `~/MetalRendererNeuralRendering/runs/default-vs-geom-w384.png` (reference
   the net's.
 - **Live use:** M2 needs the decoder at 320x200 well under a frame. If MLX on the M4 Max can't do that, the fallbacks
   are 160x100 upscaled, or the net run every few frames.
+
+## After the verdict: first-hit and mirror-ray features (2026-12-01)
+
+`--hit-features` (`geometry.hit_features`) gives the decoder what a one-bounce tracer knows, computed from the tokens:
+
+- each ray's first hit, normal and mirror direction;
+- per light: n.l, r.l and shadow-ray visibility;
+- (version 2) where the mirror ray lands.
+
+`--detail-frac 0.25` draws a quarter of each image's training rays from its highlight and edge pixels, with
+importance weights. The evaluation now also scores highlight pixels (a 15 px white top-hat of the reference) and
+edge pixels apart.
+
+| Test set (100k steps) | Hit features v2 + detail sampling | Geometry bias only (above) |
+|---|---|---|
+| usual | **36.83 / 0.973** | 32.77 / 0.962 |
+| crowded | **35.93 / 0.969** | 31.62 / 0.950 |
+| lights | **35.85 / 0.976** | 32.75 / 0.966 |
+| usual, highlight / edge pixels | 21.08 / 25.93 | not measured |
+
+- **Fixed:** cast shadows, dim objects in dark rooms, and glints. Glints now come out bright, in the right place
+  and with the light's shape, and metal spheres reflect the room.
+- **Left:**
+  - Metal reflections are a little soft and dim.
+  - An occasional glint appears where the reference has a broad sheen.
+  - A few faint seams run across spheres.
+- **What it means for the engine:** in the engine, the first hit would come from the renderer's own visibility,
+  so the network becomes a neural shader over it rather than a whole renderer. In this test world it is computed
+  from at most 24 shapes.

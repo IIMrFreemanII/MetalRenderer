@@ -57,3 +57,39 @@ def ssim(a: np.ndarray, b: np.ndarray) -> float:
     sab = _filter(ya * yb, g) - mu_a * mu_b
     s = ((2 * mu_a * mu_b + c1) * (2 * sab + c2)) / ((mu_a * mu_a + mu_b * mu_b + c1) * (saa + sbb + c2))
     return float(s.mean())
+
+
+def _window(y: np.ndarray, r: int, op) -> np.ndarray:
+    """`op` (np.min or np.max) of each (2r+1)^2 window of a 2-D image, edges clamped."""
+    w = np.lib.stride_tricks.sliding_window_view(np.pad(y, r, mode="edge"), (2 * r + 1, 2 * r + 1))
+    return op(w, axis=(-2, -1))
+
+
+def detail_masks(ref: np.ndarray, highlight: float = 0.1, edge: float = 0.04) -> tuple[np.ndarray, np.ndarray]:
+    """(highlight, edge) boolean masks [H, W] of a display reference [H, W, 3]: highlights are pixels whose luma is
+    `highlight` above its 15x15 opening (a white top-hat: bright details narrower than 15 px, such as specular glints,
+    small visible lights and thin lit rims, while step edges stay out); edges are pixels whose luma gradient (central differences)
+    exceeds `edge`, grown by one pixel (silhouettes, creases, shadow borders)."""
+    y = np.asarray(ref, np.float64) @ LUMA.astype(np.float64)
+    hl = (y - _window(_window(y, 7, np.min), 7, np.max)) > highlight
+    gy, gx = np.gradient(y)
+    e = np.hypot(gx, gy) > edge
+    p = np.pad(e, 1)
+    grown = np.zeros_like(e)
+    for dy in range(3):
+        for dx in range(3):
+            grown |= p[dy:dy + e.shape[0], dx:dx + e.shape[1]]
+    return hl, grown
+
+
+def masked_sse(a: np.ndarray, b: np.ndarray, mask: np.ndarray) -> tuple[float, int]:
+    """(sum of squared differences, value count) of two display images [H, W, 3] over a pixel mask, for PSNR pooled
+    over many images: 10 log10(count / sse)."""
+    d = (np.asarray(a, np.float64) - np.asarray(b, np.float64))[mask]
+    return float((d * d).sum()), int(d.size)
+
+
+def pooled_psnr(sse: float, count: int) -> float:
+    if count == 0:
+        return float("nan")
+    return float("inf") if sse == 0.0 else float(10.0 * np.log10(count / sse))

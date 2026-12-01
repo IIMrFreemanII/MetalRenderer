@@ -80,14 +80,21 @@ def bin_name(lo: int, hi: int) -> str:
 
 
 def summarize(rows: list[dict]) -> list[dict]:
-    """One row per object-count bin that has samples, then 'all'."""
+    """One row per object-count bin that has samples, then 'all'. Highlight and edge PSNR are pooled over the bin's
+    masked pixels (`display.detail_masks`), with the share of pixels each mask covers."""
     out = []
     for name, sel in [(bin_name(lo, hi), [r for r in rows if lo <= r["objects"] <= hi]) for lo, hi in BINS] + [
             ("all", rows)]:
         if sel:
-            out.append({"bin": name, "n": len(sel),
-                        **{k: float(np.mean([r[k] for r in sel])) for k in
-                           ("net_psnr", "net_ssim", "floor_psnr", "floor_ssim")}})
+            row = {"bin": name, "n": len(sel),
+                   **{k: float(np.mean([r[k] for r in sel])) for k in
+                      ("net_psnr", "net_ssim", "floor_psnr", "floor_ssim")}}
+            pixels = sum(r["pixels"] for r in sel)
+            for m in ("highlight", "edge"):
+                count = sum(r[f"{m}_n"] for r in sel)
+                row[f"{m}_psnr"] = display.pooled_psnr(sum(r[f"{m}_sse"] for r in sel), count)
+                row[f"{m}_share"] = count / pixels if pixels else 0.0
+            out.append(row)
     return out
 
 
@@ -132,9 +139,12 @@ def write_report(path: Path, run: str, step: int, config: dict, dataset: str, se
              f"- config: `{json.dumps(config)}`", ""]
     for set, info in sets.items():
         lines += [f"## {set} ({info['split']}, {info['count']} samples)", "",
-                  "| bin | n | net PSNR | net SSIM | floor PSNR | floor SSIM |", "|---|---|---|---|---|---|"]
+                  "| bin | n | net PSNR | net SSIM | highlight PSNR (share) | edge PSNR (share) | floor PSNR | "
+                  "floor SSIM |", "|---|---|---|---|---|---|---|---|"]
         for s in info["summary"]:
             lines.append(f"| {s['bin']} | {s['n']} | {s['net_psnr']:.2f} | {s['net_ssim']:.4f} | "
+                         f"{s['highlight_psnr']:.2f} ({100 * s['highlight_share']:.1f}%) | "
+                         f"{s['edge_psnr']:.2f} ({100 * s['edge_share']:.1f}%) | "
                          f"{s['floor_psnr']:.2f} | {s['floor_ssim']:.4f} |")
         lines.append("")
     if benchmark:
@@ -182,6 +192,9 @@ def main(argv=None) -> None:
             row = {"set": set, "seed": int(samples.meta[n, 0]), "view": int(samples.meta[n, 1]),
                    "objects": int(samples.objects[n]), "net_psnr": display.psnr(net, ref),
                    "net_ssim": display.ssim(net, ref), "floor_psnr": float("nan"), "floor_ssim": float("nan")}
+            row["pixels"] = ref.size
+            for m, mk in zip(("highlight", "edge"), display.detail_masks(ref)):
+                row[f"{m}_sse"], row[f"{m}_n"] = display.masked_sse(net, ref, mk)
             if floor_disp is not None and floor_disp.shape == ref.shape:
                 row["floor_psnr"], row["floor_ssim"] = display.psnr(floor_disp, ref), display.ssim(floor_disp, ref)
             rows.append(row)
