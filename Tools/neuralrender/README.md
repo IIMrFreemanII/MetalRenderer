@@ -14,7 +14,8 @@ radiance. The plan is in `.claude/plans/neural-rendering.md`.
 | `shards.py` | 256 samples (64 rooms x 4 views) per safetensors shard, with the specs beside it |
 | `render_mitsuba.py` | Mitsuba 3 path-traced references (8 bounces); builds shards |
 | `view.py` | a shard → PNGs and a contact sheet |
-| `model.py` | `RayTransformer` (PyTorch, about 8M parameters); optional ray-token geometry bias and CNN refiner |
+| `model.py` | `RayTransformer` (PyTorch, about 8M parameters); optional ray-token geometry bias, hit features and CNN refiner |
+| `geometry.py` | ray tests against the tokens: the geometry bias's features, first hits, light visibility, mirror rays |
 | `data.py` | shards in RAM, batches of random rays and their reference pixels |
 | `train.py` | training; resumes from `last.pt`; `--overfit N` is the capacity check |
 | `evaluate.py` | PSNR and SSIM by object count against a mean-image floor, grids, `--bench` |
@@ -44,7 +45,7 @@ modal run Tools/neuralrender/modal_app.py::smoke
 modal run Tools/neuralrender/modal_app.py::convergence --count 32 --spps 256,1024,4096,16384 --confirm
 modal run Tools/neuralrender/modal_app.py::render --name full --set usual --shards 0:160 --confirm   # 4096 spp on L40S, 8 shards a container
 modal run --detach Tools/neuralrender/modal_app.py::train --args "--data pilot --run overfit --overfit 64" --steps 5000 --confirm
-modal run --detach Tools/neuralrender/modal_app.py::train --args "--data full --run geom-w384 --geometry-bias --width 384 --dec 2" --steps-per-s 47 --confirm   # the best model (VERDICT.md)
+modal run --detach Tools/neuralrender/modal_app.py::train --args "--data full --run mirror-100k --geometry-bias --hit-features --detail-frac 0.25 --width 384 --dec 2" --steps-per-s 47 --confirm   # the best model (VERDICT.md)
 modal run Tools/neuralrender/modal_app.py::evaluate --args "--data pilot --run overfit --bench" --confirm
 modal run Tools/neuralrender/modal_app.py::screen --runs x-geom2 --confirm   # SCREEN's short runs in parallel, each evaluated
 modal run Tools/neuralrender/modal_app.py::fetch --run overfit
