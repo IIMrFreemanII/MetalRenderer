@@ -242,6 +242,53 @@ On Modal: `modal_app.py::finetune` (L4 by default; `--minutes` is what the estim
 twice that), the dataset's episodes, constants and index staged to the container's disk, worlds from
 `/vol/worlds/piles-1`, the Volume committed at every checkpoint.
 
+## Explosion suite (P2)
+
+A network's rollouts against the port's own solver on six sets (plan `.claude/plans/neural-p2.md`): `usual` (the
+dataset's 100 test piles, 4 rollouts each: as recorded and 3 nudged 0.1 mm), `far` (its 20 far piles, x4), `mixed`
+(2000, seeds 400000-401999), `heldOut` (400, 402000-402399), `big` (500 tiled piles, 403000-403499) and `blasts` (200,
+404000-404199; from row 240, 360 steps). The truth of a pile is the port's solver from row 0; the Mac's explosion rule
+(a body over the top speed, or outside the arena, where the truth's isn't, or a non-finite move) is checked every row
+on the device; a pile whose truth itself breaks has a "port break" (the floor). Errors (position / radius, rotation in
+degrees) are taken at the horizons over bodies enabled in the truth, rollout 0; for usual and far the truth nudged 0.1
+mm against the truth is the chaos floor. The worlds: `<worlds>/piles-1/piles-1-<seed>.safetensors` (the dataset's) and
+`<worlds>/suite/<set>-<seed>.safetensors` (`export-worlds --suite`).
+
+A shard (`suite.py`) is a list of piles of one set, run as batches of at most `--batch-bodies` network bodies (150,000):
+the truth batch first (a break-flag kernel a row into a device uint8 buffer), then the network's, with a kernel a row
+marking exploded worlds. Only the horizons' poses and the per-world marks are read back. It writes
+`<out>/<set>/<shard>.json`.
+
+Locally (any device; a Mac's CPU runs the small tries):
+
+    python suite.py --weights W.safetensors --sets usual,far --worlds ~/MetalRendererNeuralPhysics/worlds \
+        --data ~/MetalRendererNeuralPhysics/datasets/piles-1 --out DIR [--nudges K] [--shard-piles N] \
+        [--limit N] [--steps N] [--rest]
+    python report.py DIR              # DIR/report.md and DIR/suite.json, printed
+
+`--limit` takes the first N piles of each set and `--steps` shortens the run (for tries); `--rest` adds
+`validate.rest_test` on the dataset's test piles (`DIR/rest.json`). On Modal, one L4 runs a shard, at most 16 at once:
+
+    modal run Tools/neuralphysics/modal_app.py::suite --weights /vol/runs/<run>/checkpoints/<step>.safetensors \
+        --sets usual,far [--run NAME] [--nudges K] [--shard-piles N] [--minutes 30] [--confirm]
+    modal volume get --force neural-physics /suites/<run> ~/MetalRendererNeuralPhysics/suites/<run>
+    python Tools/neuralphysics/report.py ~/MetalRendererNeuralPhysics/suites/<run>
+
+It prints the plan (shards a set, body-steps) and an estimate (1.7 M truth and 1.0 M network body-steps/s on an L4, 2
+minutes to start a container) and runs only with `--confirm`; a container is stopped at twice `--minutes`. With
+`usual`, the rest test runs too (as one more item). `report.py` is the standard library only: per set the explosions
+and the port's breaks with exact 95% Poisson (Garwood) intervals, the errors (mean, median, p90 over piles), the chaos
+floor (the first 16 piles, as the Mac averaged, and all), per-kind tables (mixed, heldOut), the rest test, the
+throughput; for usual and far a history block against rest-a on the Mac (errors within 10%, rates by a two-sided
+conditional binomial test, p >= 0.05) with PASS or FAIL for each check. `tests/test_suite.py` runs a shard of two small
+worlds, a planted break and the statistics on the CPU.
+
+The free gate on the Mac CPU (`--sets usual,far --steps 10 --nudges 1`, under a minute) reproduces rest-a's Mac report
+to the printed digits: position error / radius at 1 and 10 steps 0.041 / 0.495 usual (Mac 0.041 / 0.495), 0.048 /
+0.619 far (0.048 / 0.619); the chaos floor 0.007 / 0.290 and 0.007 / 0.286 (0.008 / 0.302, 0.007 / 0.301). The suite's
+worlds (`export-worlds --suite mixed|heldOut|big|blasts --seeds A..B`, ~3,100 files, ~7.3 GB: a mixed pile's rock grids
+are ~2.3 MB) go to `/vol/worlds/suite/`.
+
 ## Runs
 
 | Run | What | Validation (score.py) | Cost |
@@ -261,7 +308,8 @@ after another on the GPU, which took 110 ms a step. The engine loads its weights
 | `/vol/fixtures/` | N0's fixtures |
 | `/vol/data/<dataset>/` | `episodes/`, `contacts/`, `constants/`, `index.json`, as `~/MetalRendererNeuralPhysics/datasets/<dataset>/` lays them out |
 | `/vol/runs/<run>/` | checkpoints, logs, configs, reports |
-| `/vol/worlds/` | `export-worlds`' files (`sync.sh worlds`) |
+| `/vol/worlds/` | `export-worlds`' files (`sync.sh worlds`): `piles-1/` and `suite/` |
+| `/vol/suites/<run>/` | the explosion suite's JSON, `<set>/<shard>.json` |
 | `/vol/warp-cache/` | Warp's compiled kernels, per GPU kind |
 | `/vol/renders/` | images and videos |
 

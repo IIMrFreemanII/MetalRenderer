@@ -4,7 +4,8 @@ import EngineCore
 import Physics
 import NeuralPhysics
 
-/// `export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--trace STEPS [--substeps]] [--to DIR]`:
+/// `export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--suite mixed|heldOut|big|blasts --seeds A..B]
+/// [--trace STEPS [--substeps]] [--to DIR]`:
 /// for each pile spec, the exact tables the engine's CPU solver steps (so the Warp port loads the same inputs bit for
 /// bit) and the CPU's first STEPS steps stage by stage, into DIR (default ~/MetalRendererNeuralPhysics/worlds), one
 /// `<name>.safetensors` each. Structs are written as raw words (u32; Python views them as float32 where they are).
@@ -28,6 +29,11 @@ import NeuralPhysics
 /// Only the SDF shapes some shape names are written (the world pads its table to the largest id, a million rows for a
 /// pile's statics): a shape's `info.w` is then its row in `sdf.ranges` (the engine's id is `sdf.ids[row]`).
 /// Empty tables are written as [0,n] tensors.
+/// `kinds` i32 [B]: each body's shape kind (box 0, sphere 1, cylinder 2, capsule 3, cone 4, torus 5, cell 6, volume 7; in a
+/// held-out spec cell 8 and volume 9; a shot's ball 1). Metadata `suite` is the suite's name, or "".
+/// `--suite S --seeds A..B` (A, B inclusive) writes `<S>-<seed>.safetensors` per seed, untraced unless `--trace`: `mixed`
+/// (`.all` mix), `heldOut` (`.heldOut` mix), `big` (a classic pile tiled to 4096 bodies), `blasts` (a classic pile with no
+/// grab and one blast at step 300, its origin, radius and push drawn from a generator of its own).
 func exportWorlds(_ arguments: [String]) -> Int32 {
     let options = Options(arguments, flags: ["fixtures", "substeps"])
     let directory = options.values["to"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
@@ -35,28 +41,46 @@ func exportWorlds(_ arguments: [String]) -> Int32 {
     let steps = options.values["trace"].flatMap { Int($0) } ?? 0
     let limit = options.values["limit"].flatMap { Int($0) }
     let split = options.values["split"] ?? "test"
-    var specs: [(name: String, spec: PileSpec)] = []
+    var specs: [(name: String, spec: PileSpec, suite: String)] = []
+    let usage = "usage: export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--suite mixed|heldOut|big|blasts --seeds A..B] [--trace STEPS] [--to DIR]"
+    var suiteName = ""
+    var seeds: ClosedRange<UInt64> = 0...0
+    if let suite = options.values["suite"] {
+        let parts = (options.values["seeds"] ?? "").components(separatedBy: "..")
+        guard WorldExporter.suiteNames.contains(suite), parts.count == 2, let a = UInt64(parts[0]), let b = UInt64(parts[1]), a <= b else {
+            print(usage)
+            return 2
+        }
+        suiteName = suite
+        seeds = a...b
+    } else if options.values["seeds"] != nil {
+        print(usage)
+        return 2
+    }
     do {
         if options.flags.contains("fixtures") {
             for pile in WorldExporter.fixturePiles {
-                specs.append((pile.name, PileScene.spec(seed: pile.seed, far: pile.far, mix: pile.mix)))
+                specs.append((pile.name, PileScene.spec(seed: pile.seed, far: pile.far, mix: pile.mix), ""))
             }
         }
         if let name = options.values["dataset"] {
             let dataset = try Dataset.open(root: options.root(name: name))
             var entries = dataset.index.episodes.filter { split == "all" || $0.split.rawValue == split }
             if let limit { entries = Array(entries.prefix(limit)) }
-            for e in entries { specs.append(("\(name)-\(e.seed)", PileScene.spec(seed: e.seed, far: e.far, mix: .classic))) }
+            for e in entries { specs.append(("\(name)-\(e.seed)", PileScene.spec(seed: e.seed, far: e.far, mix: .classic), "")) }
+        }
+        if !suiteName.isEmpty {
+            for seed in seeds { specs.append(("\(suiteName)-\(seed)", WorldExporter.suiteSpec(suiteName, seed: seed), suiteName)) }
         }
         guard !specs.isEmpty else {
-            print("usage: export-worlds [--fixtures] [--dataset NAME [--split test|train|val|all] [--limit N]] [--trace STEPS] [--to DIR]")
+            print(usage)
             return 2
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var total = 0
-        for (name, spec) in specs {
+        for (name, spec, suite) in specs {
             let url = directory.appendingPathComponent("\(name).safetensors")
-            let (tensors, metadata) = try WorldExporter.tensors(spec, name: name, trace: steps, substeps: options.flags.contains("substeps"))
+            let (tensors, metadata) = try WorldExporter.tensors(spec, name: name, trace: steps, substeps: options.flags.contains("substeps"), suite: suite)
             try SafeTensors.write(tensors, metadata: metadata, to: url)
             let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
             total += size
@@ -91,13 +115,55 @@ enum WorldExporter {
         return out
     }()
 
+    static let suiteNames: Set<String> = ["mixed", "heldOut", "big", "blasts"]
+
+    /// A suite's spec for `seed`.
+    static func suiteSpec(_ suite: String, seed s: UInt64) -> PileSpec {
+        switch suite {
+        case "mixed": return PileScene.spec(seed: s, far: false, mix: .all)
+        case "heldOut": return PileScene.spec(seed: s, far: false, mix: .heldOut)
+        case "big": return PileScene.tiled(PileScene.spec(seed: s, far: false, mix: .classic), count: 4096)
+        default:
+            var spec = PileScene.spec(seed: s, far: false, mix: .classic)
+            spec.grab = nil
+            var rng = SplitMix64(seed: s ^ 0xB1A5_7000_0000_0000)
+            let dx = rng.range(-0.5, 0.5), dz = rng.range(-0.5, 0.5)
+            let r = rng.range(1, 2), p = rng.range(3, 8)
+            var cx: Float = 0, cz: Float = 0
+            for b in spec.bodies { cx += b.transform.columns.3.x; cz += b.transform.columns.3.z }
+            let n = Float(max(spec.bodies.count, 1))
+            cx /= n; cz /= n
+            spec.events = [.blast(step: 300, origin: SIMD3(cx + dx, 0.3, cz + dz), radius: r, push: p)]
+            return spec
+        }
+    }
+
+    /// Each body's shape kind (the file header): the spec's bodies', then 1 (sphere) for the shots' balls.
+    static func kinds(_ spec: PileSpec, bodies B: Int) -> [Int32] {
+        let heldOut = spec.mix == .heldOut
+        var out: [Int32] = spec.bodies.map { b in
+            switch b.shape {
+            case .box: return 0
+            case .sphere: return 1
+            case .cylinder: return 2
+            case .capsule: return 3
+            case .cone: return 4
+            case .torus: return 5
+            case .cell: return heldOut ? 8 : 6
+            case .volume: return heldOut ? 9 : 7
+            }
+        }
+        while out.count < B { out.append(1) }
+        return Array(out.prefix(B))
+    }
+
     /// An array of structs as the words of their bytes.
     static func words<T>(_ a: [T]) -> [UInt32] {
         precondition(MemoryLayout<T>.stride % 4 == 0)
         return a.withUnsafeBytes { Array($0.bindMemory(to: UInt32.self)) }
     }
 
-    static func tensors(_ spec: PileSpec, name: String, trace steps: Int, substeps: Bool = false) throws -> ([SafeTensors.Tensor], [String: String]) {
+    static func tensors(_ spec: PileSpec, name: String, trace steps: Int, substeps: Bool = false, suite: String = "") throws -> ([SafeTensors.Tensor], [String: String]) {
         let world = PileScene.world(spec)
         _ = world.shapeData
         guard let table = world.shapeTable else { throw WorldFailure(description: "no shape table") }
@@ -154,6 +220,7 @@ enum WorldExporter {
             [c.kind.x, c.kind.y, c.kind.z, c.extents.x, c.extents.y, c.extents.z, c.logMass, c.logMoments.x, c.logMoments.y, c.logMoments.z,
              c.friction, c.restitution, c.radius, 0, 0, 0]
         }, shape: [bodyConstants.count, BodyConstants.width]))
+        t.append(.init("kinds", kinds(spec, bodies: B), shape: [B]))
 
         t += commands(spec)
         if steps > 0 { t += try trace(spec, steps: steps, bodies: B, substeps: substeps) }
@@ -178,7 +245,7 @@ enum WorldExporter {
         let json = String(decoding: try JSONSerialization.data(withJSONObject: constants, options: [.sortedKeys]), as: UTF8.self)
         let metadata = ["format": "1", "name": name, "seed": String(spec.seed), "mix": spec.mix.rawValue, "far": spec.far ? "1" : "0",
                         "substeps": String(world.substeps), "bodies": String(B), "statics": String(S), "trace": String(steps),
-                        "constants": json]
+                        "constants": json, "suite": suite]
         return (t, metadata)
     }
 

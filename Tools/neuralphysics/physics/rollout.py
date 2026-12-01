@@ -15,6 +15,7 @@ import torch
 import warp as wp
 
 import features
+import features_torch
 from . import commands, contacts
 from . import solve
 from .wmath import ASLEEP, MODULE_OPTIONS, len4, qconj, qmul, xyz
@@ -177,7 +178,8 @@ def advance_kernel(bodies: solve.Bodies, world_of: wp.array(dtype=wp.int32), u: 
 
 
 class Rollout:
-    def __init__(self, batch, stepper, model=None, normaliser=None, torch_device="cpu", pulls_grab=True):
+    def __init__(self, batch, stepper, model=None, normaliser=None, torch_device="cpu", pulls_grab=True,
+                 device_graphs=False):
         self.batch = batch
         self.stepper = stepper
         self.model = model
@@ -185,6 +187,16 @@ class Rollout:
         self.scale = normaliser
         self.torch_device = torch_device
         self.pulls_grab = pulls_grab
+        self.device_graphs = device_graphs
+        self._dg = None
+        if device_graphs and torch.device(torch_device) != torch.device(wp.device_to_torch(batch.device)):
+            raise ValueError(f"device_graphs needs torch_device {torch_device!r} to be the batch's Warp device "
+                             f"{str(batch.device)!r}")
+        if device_graphs and wp.get_device(batch.device).is_cuda:
+            # (Torch reads the Warp arrays in place and Warp the network's output: one stream orders them. Warp's own
+            # stream isn't torch's, so Warp's launches on this device go on torch's current stream from here on.)
+            wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream(torch.device(torch_device))),
+                          device=batch.device)
         if model is not None:
             model.to(torch_device)
             model.eval()
@@ -286,6 +298,8 @@ class Rollout:
 
     def graphs(self, collected, scale=None, targets=None) -> features.Graph:
         """Every world's graph (item step 2 of its window), as build_graphs builds them from rows."""
+        if self.device_graphs:
+            return self._device_graphs(collected, scale, targets)
         batch = self.batch
         n = batch.counts["bodies"]
         W = batch.counts["worlds"]
@@ -316,9 +330,75 @@ class Rollout:
         node_starts = [int(x) for x in bf] + [n]
         return features.assemble(cat, node_starts, scale)
 
-    def predict(self, graph) -> np.ndarray:
+    def _device_cache(self):
+        """What is fixed for the batch, on the device: constants, gid, node_starts, body_first, body_count."""
+        if self._dg is None:
+            batch = self.batch
+            dev = torch.device(self.torch_device)
+            n, W = batch.counts["bodies"], batch.counts["worlds"]
+            bf = torch.as_tensor(np.asarray(batch.host["body_first"], np.int64), device=dev)
+            bc = torch.as_tensor(np.asarray(batch.host["body_count"], np.int64), device=dev)
+            self._dg = {
+                "const": torch.as_tensor(np.ascontiguousarray(batch.constants, np.float32), device=dev),
+                "gid": torch.repeat_interleave(torch.arange(W, dtype=torch.int64, device=dev), bc, output_size=n),
+                "node_starts": torch.as_tensor([int(x) for x in batch.host["body_first"]] + [n], dtype=torch.int64,
+                                               device=dev),
+                "body_first": bf, "body_count": bc, "zeros": torch.zeros((n, 6), dtype=torch.float32, device=dev),
+                "scale": {},
+            }
+        return self._dg
+
+    def _device_graphs(self, collected, scale, targets) -> features.Graph:
+        """`graphs` on the device: the Warp arrays as torch views (`wp.to_torch`), features_torch.assemble."""
+        batch = self.batch
+        dg = self._device_cache()
+        dev = torch.device(self.torch_device)
+        n, W = batch.counts["bodies"], batch.counts["worlds"]
+        u = wp.to_torch(self.window_u)[:, :n]
+        hist = torch.cat([u[2], u[1], u[0]], dim=1)
+        gt = wp.to_torch(batch.grab_target)[:W]
+        ga = wp.to_torch(batch.grab_anchor)[:W]
+        gb = wp.to_torch(batch.grab_body.view(wp.int32))[:W].to(torch.int64)
+        on = (gt[:, 3] > 0) & (gb < dg["body_count"])
+        slot = torch.where(on, dg["body_first"] + gb, torch.full_like(gb, n))   # (not held: a spare slot)
+        held = torch.zeros(n + 1, dtype=torch.bool, device=dev)
+        held[slot] = True
+        held = held[:n]
+        pull = torch.cat([gt[:, 0:3], gt[:, 3:4], ga[:, 0:3]], dim=1)
+        starts = wp.to_torch(collected.pair_starts)[:W + 1].to(torch.int64)
+        P = int(collected.count)
+        pb = wp.to_torch(collected.pair_bodies)[:P].to(torch.int64)
+        pd = wp.to_torch(collected.pair_data)[:P * contacts.WIDTH].reshape(P, contacts.WIDTH)
+        owner = torch.repeat_interleave(torch.arange(W, dtype=torch.int64, device=dev), starts[1:] - starts[:-1],
+                                        output_size=P)
+        first = dg["body_first"][owner]
+        a = pb[:, 0] + first
+        b = torch.where(pb[:, 1] >= 0, pb[:, 1] + first, pb[:, 1])
+        if targets is None:
+            target = dg["zeros"]
+        else:
+            target = torch.as_tensor(targets, dtype=torch.float32).to(dev)
+        cat = {
+            "pos": wp.to_torch(self.window_pos)[:n], "quat": wp.to_torch(self.window_rot)[:n], "hist": hist,
+            "flags": wp.to_torch(collected.flags.view(wp.int32))[:n], "target": target, "held": held,
+            "const": dg["const"], "grabpull": pull[dg["gid"]], "gid": dg["gid"], "pair_a": a, "pair_b": b,
+            "pair_data": pd,
+        }
+        if scale is not None and not isinstance(scale, features_torch.Scale):
+            key = id(scale)
+            if key not in dg["scale"]:
+                dg["scale"][key] = (scale, features_torch.Scale(scale, dev))   # (keeps the dict alive: id stays unique)
+            scale = dg["scale"][key][1]
+        return features_torch.assemble(cat, dg["node_starts"], scale)
+
+    def predict(self, graph):
         """The network's output, unscaled: [N, 6], the change of step velocity (m/s) and of step angular velocity times
-        the spin radius (m/s). Zeros, with no call, if nobody moves."""
+        the spin radius (m/s). Zeros, with no call, if nobody moves. With `device_graphs`: a torch tensor on the device,
+        the network always run (zero rows of the non-moving don't matter: the move skips them)."""
+        if self.device_graphs:
+            from train import forward
+            with torch.no_grad():
+                return forward(self.model, graph) * self._std + self._mean
         N = graph.nodes.shape[0]
         if not bool((graph.moving > 0).any()):
             return np.zeros((N, 6), np.float32)
@@ -335,8 +415,14 @@ class Rollout:
         if not n:
             return
         dev = batch.device
-        self._out.assign(np.ascontiguousarray(out, dtype=np.float32).reshape(n, 6))
-        self._moving.assign(np.ascontiguousarray(moving, dtype=np.float32).reshape(n))
+        if isinstance(out, torch.Tensor):
+            wp.copy(self._out, wp.from_torch(out.to(torch.float32).contiguous().reshape(n, 6)))
+        else:
+            self._out.assign(np.ascontiguousarray(out, dtype=np.float32).reshape(n, 6))
+        if isinstance(moving, torch.Tensor):
+            wp.copy(self._moving, wp.from_torch(moving.to(torch.float32).contiguous().reshape(n)))
+        else:
+            self._moving.assign(np.ascontiguousarray(moving, dtype=np.float32).reshape(n))
         wp.launch(move_kernel, dim=n, device=dev,
                   inputs=[self.stepper.bodies, self._world_of, self.window_u, self._out, self._moving, self._spin, DT,
                           self._failed])
@@ -390,7 +476,7 @@ class Rollout:
         c = self.begin()
         g = self.graphs(c, scale=self.scale)
         out = self.predict(g)
-        self.move(out, g.moving.numpy())
+        self.move(out, g.moving if self.device_graphs else g.moving.numpy())
         self.finish()
 
     def solver_step(self, hook=None):
