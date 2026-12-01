@@ -42,6 +42,10 @@ final class ExportWorldsTests: XCTestCase {
             [c.kind.x, c.kind.y, c.kind.z, c.extents.x, c.extents.y, c.extents.z, c.logMass, c.logMoments.x, c.logMoments.y, c.logMoments.z,
              c.friction, c.restitution, c.radius, 0, 0, 0]
         }
+        XCTAssertEqual(t["kinds"]?.shape, [B])
+        XCTAssertEqual(t["kinds"]?.int32s.count, B)
+        XCTAssertTrue((t["kinds"]?.int32s ?? []).allSatisfy { $0 < 3 })
+        XCTAssertEqual(metadata["suite"], "")
         XCTAssertEqual(t["constants"]?.shape, [B, BodyConstants.width])
         XCTAssertEqual((t["constants"]?.floats ?? []).map(\.bitPattern), expected.map(\.bitPattern))
         // (A body's pose, as floats.)
@@ -60,5 +64,76 @@ final class ExportWorldsTests: XCTestCase {
         XCTAssertEqual(t["trace.after"]?.shape, [T, B, 32])
         XCTAssertTrue(t["trace.after"]?.uint32s == after, "the traced steps differ from step()")
         XCTAssertEqual(Array((t["trace.before"]?.uint32s ?? []).prefix(B * 32)), Self.words(PileScene.world(spec).bodies))
+    }
+
+    /// A suite's files: the spec's world, kinds and commands.
+    func testSuiteFilesHoldTheSpecsWorldKindsAndCommands() throws {
+        let trainer = SourceTree.packageRoot.appendingPathComponent(".build-dev/debug/NeuralPhysicsTrainer")
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: trainer.path), "build NeuralPhysicsTrainer first")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("export-worlds-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for (suite, seeds) in [("blasts", "404000..404001"), ("heldOut", "402000..402000"), ("big", "403000..403000")] {
+            let process = Process()
+            process.executableURL = trainer
+            process.arguments = ["export-worlds", "--suite", suite, "--seeds", seeds, "--to", directory.path]
+            process.standardOutput = FileHandle.nullDevice
+            try process.run()
+            process.waitUntilExit()
+            XCTAssertEqual(process.terminationStatus, 0, suite)
+        }
+        let cases: [(String, UInt64)] = [("blasts", 404000), ("blasts", 404001), ("heldOut", 402000), ("big", 403000)]
+        for (suite, seed) in cases {
+            var spec: PileSpec
+            switch suite {
+            case "blasts":
+                spec = PileScene.spec(seed: seed, far: false, mix: .classic)
+                spec.grab = nil
+                var rng = SplitMix64(seed: seed ^ 0xB1A5_7000_0000_0000)
+                let dx = rng.range(-0.5, 0.5), dz = rng.range(-0.5, 0.5)
+                let r = rng.range(1, 2), p = rng.range(3, 8)
+                let n = Float(spec.bodies.count)
+                let cx = spec.bodies.reduce(Float(0)) { $0 + $1.transform.columns.3.x } / n
+                let cz = spec.bodies.reduce(Float(0)) { $0 + $1.transform.columns.3.z } / n
+                spec.events = [.blast(step: 300, origin: SIMD3(cx + dx, 0.3, cz + dz), radius: r, push: p)]
+            case "heldOut": spec = PileScene.spec(seed: seed, far: false, mix: .heldOut)
+            default: spec = PileScene.tiled(PileScene.spec(seed: seed, far: false, mix: .classic), count: 4096)
+            }
+            let world = PileScene.world(spec)
+            let (t, metadata) = try SafeTensors.read(directory.appendingPathComponent("\(suite)-\(seed).safetensors"))
+            let B = world.bodies.count
+            XCTAssertEqual(metadata["bodies"], String(B), suite)
+            XCTAssertEqual(metadata["suite"], suite)
+            XCTAssertEqual(t["bodies"]?.shape, [B, 32], suite)
+            if suite == "big" { XCTAssertEqual(B, 4096) }
+            var kinds: [Int32] = spec.bodies.map { b in
+                switch b.shape {
+                case .box: return 0
+                case .sphere: return 1
+                case .cylinder: return 2
+                case .capsule: return 3
+                case .cone: return 4
+                case .torus: return 5
+                case .cell: return suite == "heldOut" ? 8 : 6
+                case .volume: return suite == "heldOut" ? 9 : 7
+                }
+            }
+            while kinds.count < B { kinds.append(1) }
+            XCTAssertEqual(t["kinds"]?.int32s, kinds, suite)
+            let constants = BodyConstants.of(spec, world).flatMap { c -> [Float] in
+                [c.kind.x, c.kind.y, c.kind.z, c.extents.x, c.extents.y, c.extents.z, c.logMass, c.logMoments.x, c.logMoments.y, c.logMoments.z,
+                 c.friction, c.restitution, c.radius, 0, 0, 0]
+            }
+            XCTAssertEqual((t["constants"]?.floats ?? []).map(\.bitPattern), constants.map(\.bitPattern), suite)
+            if suite == "blasts" {
+                let events = t["commands.events"]?.floats ?? []
+                XCTAssertEqual(t["commands.events"]?.shape, [1, 10])
+                if events.count == 10 {
+                    XCTAssertEqual(events[0], 300)
+                    XCTAssertEqual(events[1], 1)
+                    XCTAssertEqual(events[4], 0.3)
+                }
+                XCTAssertTrue((t["commands.grab"]?.floats ?? [1]).allSatisfy { $0 == 0 })
+            }
+        }
     }
 }

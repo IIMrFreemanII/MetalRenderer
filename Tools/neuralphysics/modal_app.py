@@ -8,10 +8,13 @@ is laid out as:
                                   ~/MetalRendererNeuralPhysics/datasets/<dataset>/ lays them out
     /vol/runs/<run>/              a run's checkpoints, logs, configs and reports
     /vol/renders/                 images and videos
+    /vol/worlds/                  the worlds files: piles-1/ (the dataset's piles) and suite/ (the explosion suite's)
+    /vol/suites/<run>/            the explosion suite's results: <set>/<shard>.json and rest.json (report.py merges them)
 
     modal run Tools/neuralphysics/modal_app.py::smoke [--confirm]
     modal run --detach Tools/neuralphysics/modal_app.py::train --args "--data /vol/data/piles-1 --run /vol/runs/cloud-gnn-1" [--gpu H100] [--confirm]
     modal run --detach Tools/neuralphysics/modal_app.py::finetune --args "--from /vol/runs/gnn-2/checkpoints/10000.safetensors --data /vol/data/piles-1 --run /vol/runs/cloud-rest-a --steps 6000 --rest-share 0.25 --rest-weight 10 --val-every 1000" [--confirm]
+    modal run Tools/neuralphysics/modal_app.py::suite --weights /vol/runs/cloud-rest-a/checkpoints/6000.safetensors [--sets usual,far] [--run NAME] [--nudges K] [--shard-piles N] [--minutes 30] [--confirm]
     modal run Tools/neuralphysics/modal_app.py::evaluate --args "--data pilot --run first" [--confirm]
     modal run Tools/neuralphysics/modal_app.py::fetch --run first
 """
@@ -145,6 +148,40 @@ def finetune_remote(argv: list[str]) -> None:
         volume.commit()
 
 
+@app.function(image=image, gpu="L4", volumes={VOL: volume}, timeout=3600, max_containers=16)
+def suite_remote(spec: dict) -> dict:
+    """One shard of the explosion suite (suite.py: piles of one set, the truth and the network's rollouts) or the rest
+    test (set "rest": the dataset's episodes, constants and index staged to the container's disk first). Its JSON is
+    written to /vol/suites/<run>/<set>/<shard>.json (rest: /vol/suites/<run>/rest.json) and the Volume committed; the
+    summary returned is plain types."""
+    import sys
+    import warp as wp
+    sys.stdout.reconfigure(line_buffering=True)
+    wp.config.quiet = True
+    wp.config.kernel_cache_dir = f"{VOL}/warp-cache"
+    sys.path.insert(0, CODE)
+    import suite as suite_lib
+    if spec["set"] == "rest":
+        spec = {**spec, "data": _stage(["--data", spec["data"]], only=("episodes", "constants", "index.json"))[1]}
+    t0 = time.time()
+    result = suite_lib.run(spec)
+    path = suite_lib.write_result(spec, result)
+    volume.commit()
+    out: dict = {"set": spec["set"], "shard": spec.get("shard", "rest"), "seconds": round(time.time() - t0, 1),
+                 "path": str(path)}
+    if spec["set"] == "rest":
+        out["episodes"] = result["result"]["episodes"]
+    else:
+        t = result["timing"]
+        out.update({"gpu": result["gpu"], "piles": len(result["piles"]), "rollouts": len(result["rollouts"]),
+                    "explosions": sum(1 for x in result["rollouts"] if x["exploded_row"] is not None),
+                    "port_breaks": sum(1 for p in result["piles"] if p["port_breaks"]),
+                    "truth_mbs": round(t["truth_body_steps"] / 1e6 / max(t["truth_s"], 1e-9), 3),
+                    "network_mbs": round(t["network_body_steps"] / 1e6 / max(t["network_s"], 1e-9), 3),
+                    "build_s": round(t["build_s"], 1)})
+    return out
+
+
 # ---------------------------------------------------------------- local entrypoints
 
 def _estimate(what: str, hours: float, gpu: str, containers: int = 1, cores: int = 0, gib: int = 0) -> float:
@@ -217,6 +254,66 @@ def finetune(args: str = "", gpu: str = "L4", minutes: float = 25, confirm: bool
     if not _confirmed(confirm):
         return
     finetune_remote.with_options(gpu=gpu, timeout=int(minutes * 120)).remote(argv)
+
+
+@app.local_entrypoint()
+def suite(weights: str, sets: str = "usual,far", run: str = "", nudges: int = 0, shard_piles: int = 0,
+          minutes: float = 30, confirm: bool = False) -> None:
+    """The explosion suite on L4s: `weights` a weights file on the Volume (e.g. /vol/runs/cloud-rest-a/checkpoints/
+    6000.safetensors), `sets` a comma list of usual, far, mixed, heldOut, big, blasts; with usual, the rest test too.
+    Worlds are read from /vol/worlds (piles-1/ and suite/), results go to /vol/suites/<run> (run: a time stamp unless
+    given). `nudges`: rollouts a pile (0: each set's: usual and far 4, the rest 1); `shard_piles`: piles a shard (0: about
+    ten minutes of work, at most 16 shards a set). `minutes`: what the estimate assumes of a shard; a container is
+    stopped at twice that. Shards run in parallel, at most 16 containers. Fetch with the command printed at the end,
+    then `python Tools/neuralphysics/report.py <folder>`."""
+    import json
+    import sys
+    sys.path.insert(0, str(HERE))
+    import suite as suite_lib   # (standard library only, here: this environment has no numpy, torch or warp)
+    names = [s for s in sets.split(",") if s]
+    for name in names:
+        if name not in suite_lib.SETS:
+            raise SystemExit(f"unknown set {name!r}: {', '.join(suite_lib.SETS)}")
+    run = run or time.strftime("suite-%Y%m%d-%H%M")
+    out = f"{VOL}/suites/{run}"
+    data = Path("~/MetalRendererNeuralPhysics/datasets/piles-1").expanduser()
+    bodies = {e["seed"]: e["bodies"] for e in json.loads((data / "index.json").read_text())["episodes"]}
+    specs, seconds = [], 0.0
+    for name in names:
+        # (Where each file is, from the local mirror of /vol/worlds: the test piles at its top, train/val in piles-1/.)
+        local = Path("~/MetalRendererNeuralPhysics/worlds").expanduser()
+        ps = [(s, f"{VOL}/worlds/{Path(p).relative_to(local)}") for s, p in suite_lib.piles(name, local, data)]
+        mean = (sum(bodies[s] for s, _ in ps) / max(len(ps), 1)) if name in ("usual", "far") \
+            else suite_lib.MEAN_BODIES[name]
+        k = nudges or suite_lib.SETS[name].nudges
+        per = shard_piles or suite_lib.plan_shard_piles(name, len(ps), mean, nudges or None)
+        made = suite_lib.shards(name, ps, per, nudges or None, weights=weights, out=out)
+        truth, net = suite_lib.body_steps(name, len(ps), mean, nudges or None)
+        print(f"{name}: {len(ps)} piles x {k} rollouts of about {mean:.0f} bodies, {len(made)} shards of up to {per} piles; "
+              f"{truth / 1e6:.0f} M truth and {net / 1e6:.0f} M network body-steps")
+        specs += made
+        seconds += truth / suite_lib.TRUTH_RATE + net / suite_lib.NETWORK_RATE
+    if "usual" in names:
+        specs.append({"set": "rest", "weights": weights, "data": f"{VOL}/data/piles-1", "worlds": f"{VOL}/worlds",
+                      "out": out})
+        seconds += 180
+    containers = min(16, len(specs))
+    seconds += 120 * len(specs)   # (a container's start: image, the Volume, the kernels' compile or load)
+    note = f"suite {run} ({len(specs)} shards, assuming 1.7 M truth and 1.0 M network body-steps/s)"
+    _estimate(note, seconds / containers / 3600, "L4", containers=containers)
+    if not _confirmed(confirm):
+        return
+    failed = 0
+    for r in suite_remote.with_options(timeout=int(minutes * 120)).map(specs, order_outputs=False,
+                                                                       return_exceptions=True):
+        if isinstance(r, Exception):
+            failed += 1
+            print(f"failed: {r!r}")
+        else:
+            print(json.dumps(r))
+    dest = f"~/MetalRendererNeuralPhysics/suites/{run}"
+    print(f"{'' if not failed else f'{failed} shards failed; '}fetch: modal volume get --force neural-physics "
+          f"/suites/{run} {dest}  then  python Tools/neuralphysics/report.py {dest}")
 
 
 @app.local_entrypoint()
