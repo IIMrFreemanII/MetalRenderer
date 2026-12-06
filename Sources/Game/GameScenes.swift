@@ -20,6 +20,7 @@ import simd
     package static func register() { _ = registered }
 
     private static let registered: Void = {
+        registerFurniturePrefabs()
         for definition in scenes() { SceneRegistry.register(definition) }
         SettingsTable.sceneRows = sceneRows
         Benchmark.modes.merge(Benchmark.gameModes) { _, game in game }
@@ -66,6 +67,7 @@ extension SceneKind {
     static let cars = SceneKind("cars")
     static let stage = SceneKind("stage")
     static let procedural = SceneKind("procedural")
+    static let proceduralShowcase = SceneKind("proceduralshowcase")
 }
 
 extension GameScenes {
@@ -349,6 +351,15 @@ extension GameScenes {
             scene(.procedural, "Procedural (assets)", "buildStage", build: { $0.buildStage() }) {
                 $0.sky = courtyard
                 $0.camera = Scene.camera([0, 5, 15], pitch: -0.28)
+            },
+            scene(.proceduralShowcase, "Procedural showcase", "buildStage", build: {
+                $0.buildStage()
+                $0.section("Exhibits")
+                $0.defaultCamera = Scene.camera([0, 11.8, 16.5], pitch: -0.61)
+            }) {
+                $0.sky = courtyard
+                $0.cameraFromScene = true
+                $0.defaultPlacements = GameScenes.proceduralShowcaseLayout
             },
             // Spheres in a sky of one colour, with no lights: what shows if the materials lose or gain energy.
             scene(.furnace, "Furnace (materials)", "buildFurnace", build: { $0.buildFurnace() }) {

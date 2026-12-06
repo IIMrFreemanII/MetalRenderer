@@ -23,6 +23,12 @@ struct ObjectInspectorView: View {
                 Divider()
                 if model.isProcedural {
                     procedural
+                } else if let preset = model.furniture {
+                    LabeledContent("Furniture recipe", value: preset.title)
+                    LabeledContent("Recipe width") { Text("\(preset.width, format: .number) m") }
+                    LabeledContent("Recipe depth") { Text("\(preset.depth, format: .number) m") }
+                    LabeledContent("Seed", value: String(preset.seed))
+                    LabeledContent("Clutter") { Text(preset.clutter, format: .percent) }
                 } else {
                     note("Not a procedural asset: only a proc: object has values of its own.")
                 }

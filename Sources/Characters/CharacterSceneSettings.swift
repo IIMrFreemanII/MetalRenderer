@@ -7,9 +7,11 @@ import simd
 
 /// Who the crowd scene's characters are.
 package enum CrowdBodies: Int, CaseIterable, Codable {
-    case library        // Assets/Characters: the Mixamo mannequins
-    case generated      // the character catalog's people (CharacterCatalog, CharacterBuilder)
-    package var title: String { ["Mannequins", "Generated people"][rawValue] }
+    // Slot zero was the default mannequin cast. Existing saved crowds now use the builder robots.
+    case robots = 0
+    case generated = 1
+    case library = 2
+    package var title: String { ["Humanoid robots", "Generated people", "Mannequins"][rawValue] }
 }
 
 /// The character workshop (Scene+Characters.swift): who it shows, in what pose, and how.

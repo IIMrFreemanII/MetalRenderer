@@ -170,13 +170,67 @@ final class ProceduralAssetTests: XCTestCase {
         XCTAssertEqual(ProcStore.read("box", in: folder), boxAsset())
     }
 
+    func testSavedFenceUpdatesPostsAndBothRails() throws {
+        let folder = SourceTree.packageRoot.appendingPathComponent("Assets/Procedural")
+        let saved = try XCTUnwrap(ProcStore.read("fence", in: folder))
+        XCTAssertEqual(saved, try ProceduralDemo.fence())
+        let cooker = ProcCooker(environment: none)
+        func cook(_ name: String, in graph: ProcGraph) throws -> ProcGeo {
+            let node = try XCTUnwrap(graph.named(name))
+            return try cooker.cook(graph, node.id).get()
+        }
+
+        let rails = try cook("rails", in: saved.graph)
+        let postFaces = 6
+        XCTAssertEqual(try cook("post", in: saved.graph).primCount, postFaces)
+        var postCounts: [Int] = []
+        for spacing: Float in [0.3, 1.5, 5] {
+            let graph = saved.graph.applying(["spacing": .float(spacing)])
+            let posts = try cook("posts", in: graph)
+            postCounts.append(posts.primCount / postFaces)
+            XCTAssertEqual(try cook("rails", in: graph), rails)
+            let output = try cooker.cook(graph, XCTUnwrap(graph.outputNode)).get()
+            XCTAssertEqual(output.primCount, posts.primCount + rails.primCount)
+        }
+        XCTAssertGreaterThan(postCounts[0], postCounts[1])
+        XCTAssertGreaterThan(postCounts[1], postCounts[2])
+
+        // Straighten and move the saved path. Both rail centerlines and all five posts must move with it.
+        var edited = saved.graph
+        let path = try XCTUnwrap(edited.named("path"))
+        edited.setParam(path.id, "points", .points([[0, 0, 2], [6, 0, 2]]))
+        let movedPosts = try cook("posts", in: edited)
+        XCTAssertEqual(movedPosts.primCount, 5 * postFaces)
+        XCTAssertEqual(movedPosts.bounds.lo.z, 2 - 0.06, accuracy: 1e-4)
+        XCTAssertEqual(movedPosts.bounds.hi.z, 2 + 0.06, accuracy: 1e-4)
+        let movedRails = try cook("rails", in: edited)
+        for height: Float in [0.5, 0.95] {
+            let points = movedRails.P.filter { abs($0.y - height) < 0.04 }
+            XCTAssertEqual(try XCTUnwrap(points.map(\.x).min()), 0, accuracy: 1e-4)
+            XCTAssertEqual(try XCTUnwrap(points.map(\.x).max()), 6, accuracy: 1e-4)
+            XCTAssertEqual(try XCTUnwrap(points.map(\.z).min()), 2 - 0.035, accuracy: 1e-4)
+            XCTAssertEqual(try XCTUnwrap(points.map(\.z).max()), 2 + 0.035, accuracy: 1e-4)
+        }
+    }
+
     // MARK: The demo
 
-    /// The demo assets and the Procedural scene's file, written into the package (PROCEDURAL_DEMO=1).
+    /// Select the fence, the rock pair, or the full demo with PROCEDURAL_DEMO=fence, rocks, or 1.
     func testWriteDemo() throws {
-        guard ProcessInfo.processInfo.environment["PROCEDURAL_DEMO"] == "1" else { throw XCTSkip("PROCEDURAL_DEMO not set") }
+        let selection = ProcessInfo.processInfo.environment["PROCEDURAL_DEMO"]
         let folder = SourceTree.packageRoot.appendingPathComponent("Assets/Procedural")
-        for (slug, asset) in ProceduralDemo.assets() {
+        if selection == "fence" {
+            try ProcStore.write(ProceduralDemo.fence(), slug: "fence", in: folder)
+            return
+        }
+        if selection == "rocks" {
+            for (slug, asset) in try ProceduralDemo.rocks() {
+                try ProcStore.write(asset, slug: slug, in: folder)
+            }
+            return
+        }
+        guard selection == "1" else { throw XCTSkip("Set PROCEDURAL_DEMO to fence, rocks, or 1 to regenerate demo assets") }
+        for (slug, asset) in try ProceduralDemo.assets() {
             try ProcStore.write(asset, slug: slug, in: folder)
             // Each cooks.
             let c = try asset.cook([:], environment: .assets).get()
@@ -190,55 +244,37 @@ final class ProceduralAssetTests: XCTestCase {
 
 /// The demo's assets, made as a user would in the Procedural workspace.
 enum ProceduralDemo {
-    static func assets() -> [(String, ProcAsset)] {
-        var out: [(String, ProcAsset)] = []
+    static func fence() throws -> ProcAsset {
+        let mesh = ProcMeshBuilder()
+        let spacing = try mesh.scalar("spacing", default: 1.5, span: 0.3...5)
+        let path = try mesh.smoothPath("path", points: [[-6, 0, 0], [-2, 0, -1.5], [2, 0, -1], [6, 0, 1]])
+        let placements = try path.resampled(spacing: spacing, named: "spacing")
+        let post = try mesh.box("post", width: 0.12, height: 1.2, depth: 0.12, center: .init(0, 0.6, 0))
+        let posts = try post.copied(to: placements, named: "posts")
 
-        // A rock: an icosphere pushed about by noise along its normals, squashed; its seed and size promoted.
-        var rock = ProcGraph()
-        let s = rock.add(.sphere, params: ["type": .string("ico"), "freq": .int(3), "rad": .vec3([1, 0.7, 1])], name: "shape")
-        let n = rock.add(.attribnoise, params: ["op": .string("alongnormal"), "amp": .float(0.35), "freq": .float(1.3), "octaves": .int(4)], name: "bumps")
-        let sz = rock.add(.transform, params: ["scale": .float(0.6)], name: "size")
-        rock.link(s, to: n); rock.link(n, to: sz)
-        rock.setDisplay(sz)
-        rock.interface = [PromotedParam("seed", value: .int(0), span: 0...100, targets: [.init(node: "bumps", param: "seed")]),
-                          PromotedParam("size", value: .float(0.6), span: 0.1...3, targets: [.init(node: "size", param: "scale")])]
-        out.append(("rock", ProcAsset(name: "Rock", graph: rock, materials: [MaterialSlot(name: "Material", baseColor: [0.3, 0.28, 0.25, 1], roughness: 0.8)])))
+        // Both rails follow the original path continuously as the posts are redistributed.
+        let railPaths = try mesh.merge(named: "merge1") {
+            for (index, height) in [0.95, 0.5].enumerated() {
+                try path.offset(by: .init(0, height, 0), named: "transform\(index + 1)")
+            }
+        }
+        let rails = try railPaths.sweptSquare(width: 0.07, named: "rails")
+        let fence = try mesh.merge(named: "fence") {
+            posts
+            rails
+        }
+        let painted = try fence.material("wood", named: "attribcreate1")
+        let wood = MaterialSlot(name: "wood", baseColor: [0.42, 0.27, 0.15, 1], roughness: 0.7)
+        return try ProcAsset(name: "Fence", graph: mesh.build(output: painted), materials: [wood])
+    }
 
-        // A rock field: points scattered on a patch, relaxed, each a rock (instanced) turned and sized at random.
-        var field = ProcGraph()
-        let grid = field.add(.grid, params: ["size": .vec2([14, 8]), "rows": .int(4), "cols": .int(6)], name: "ground")
-        let sc = field.add(.scatter, params: ["npts": .int(40), "seed": .int(2), "relaxiterations": .int(3), "attribs": .string("")], name: "spots")
-        let ps = field.add(.attribrandomize, params: ["name": .string("pscale"), "dims": .int(1), "min": .vec4([0.3, 0, 0, 0]), "max": .vec4([1.2, 0, 0, 0]), "seed": .int(5)])
-        let ori = field.add(.attribrandomize, params: ["name": .string("orient"), "dims": .int(4), "min": .vec4([-1, -1, -1, -1]), "max": .vec4([1, 1, 1, 1]), "seed": .int(9)])
-        let inst = field.add(.attribcreate, params: ["name": .string("instance"), "type": .string("string"), "string": .string("proc:rock")])
-        field.link(grid, to: sc); field.link(sc, to: ps); field.link(ps, to: ori); field.link(ori, to: inst)
-        field.setDisplay(inst)
-        field.interface = [PromotedParam("count", value: .int(40), span: 0...400, targets: [.init(node: "spots", param: "npts")]),
-                           PromotedParam("seed", value: .int(2), span: 0...100, targets: [.init(node: "spots", param: "seed")])]
-        out.append(("rock-field", ProcAsset(name: "Rock Field", graph: field)))
+    static func rocks() throws -> [(String, ProcAsset)] {
+        try [("rock", .rock()), ("rock-field", .rockField())]
+    }
 
-        // A fence along a curve: posts every 1.5 m (boxes copied to the resampled curve), two rails swept along it.
-        var fence = ProcGraph()
-        let curve = fence.add(.curve, params: ["points": .points([[-6, 0, 0], [-2, 0, -1.5], [2, 0, -1], [6, 0, 1]]), "type": .string("smooth")], name: "path")
-        let rs = fence.add(.resample, params: ["length": .float(1.5)], name: "spacing")
-        let post = fence.add(.box, params: ["size": .vec3([0.12, 1.2, 0.12]), "t": .vec3([0, 0.6, 0])], name: "post")
-        let posts = fence.add(.copytopoints, name: "posts")
-        let up1 = fence.add(.transform, params: ["t": .vec3([0, 0.95, 0])])
-        let up2 = fence.add(.transform, params: ["t": .vec3([0, 0.5, 0])])
-        let rails = fence.add(.merge)
-        let sw = fence.add(.sweep, params: ["surfaceshape": .string("square"), "width": .float(0.07)], name: "rails")
-        let all = fence.add(.merge, name: "fence")
-        let wood = fence.add(.attribcreate, params: ["name": .string("material"), "class": .string("primitive"), "type": .string("string"), "string": .string("wood")])
-        fence.link(curve, to: rs)
-        fence.link(post, to: posts, 0); fence.link(rs, to: posts, 1)
-        fence.link(curve, to: up1); fence.link(curve, to: up2)
-        fence.link(up1, to: rails, 0); fence.link(up2, to: rails, 1)
-        fence.link(rails, to: sw)
-        fence.link(posts, to: all, 0); fence.link(sw, to: all, 1)
-        fence.link(all, to: wood)
-        fence.setDisplay(wood)
-        fence.interface = [PromotedParam("spacing", value: .float(1.5), span: 0.3...5, targets: [.init(node: "spacing", param: "length")])]
-        out.append(("fence", ProcAsset(name: "Fence", graph: fence, materials: [MaterialSlot(name: "wood", baseColor: [0.42, 0.27, 0.15, 1], roughness: 0.7)])))
+    static func assets() throws -> [(String, ProcAsset)] {
+        var out = try rocks()
+        out.append(("fence", try fence()))
 
         // A bush: an L-system's branches as wires, thinner each level.
         var bush = ProcGraph()

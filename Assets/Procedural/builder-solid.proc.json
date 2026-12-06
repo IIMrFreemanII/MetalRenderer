@@ -1,0 +1,121 @@
+{
+  "format" : 1,
+  "graph" : {
+    "interface" : [
+      {
+        "name" : "thickness",
+        "span" : [
+          0.1,
+          0.8
+        ],
+        "targets" : [
+
+        ],
+        "title" : "thickness",
+        "value" : {
+          "float" : 0.35
+        }
+      },
+      {
+        "name" : "bore_diameter",
+        "span" : [
+          0.2,
+          1
+        ],
+        "targets" : [
+
+        ],
+        "title" : "bore_diameter",
+        "value" : {
+          "float" : 0.55
+        }
+      }
+    ],
+    "links" : [
+      {
+        "from" : "n1",
+        "input" : 0,
+        "to" : "n3"
+      },
+      {
+        "from" : "n2",
+        "input" : 1,
+        "to" : "n3"
+      }
+    ],
+    "nodes" : [
+      {
+        "at" : [
+          0,
+          0
+        ],
+        "expressions" : {
+          "sizey" : "ch(\"..\/thickness\")"
+        },
+        "id" : "n1",
+        "kind" : "box",
+        "name" : "plate",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              2,
+              0.35,
+              1.4
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          170,
+          0
+        ],
+        "expressions" : {
+          "height" : "(ch(\"..\/thickness\") + 0.2)",
+          "radx" : "(ch(\"..\/bore_diameter\") \/ 2.0)",
+          "rady" : "(ch(\"..\/bore_diameter\") \/ 2.0)"
+        },
+        "id" : "n2",
+        "kind" : "tube",
+        "name" : "bore",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 32
+          },
+          "height" : {
+            "float" : 0.55
+          },
+          "rad" : {
+            "vec2" : [
+              0.275,
+              0.275
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          0,
+          64
+        ],
+        "display" : true,
+        "id" : "n3",
+        "kind" : "boolean",
+        "name" : "drill_plate",
+        "params" : {
+          "operation" : {
+            "string" : "subtract"
+          }
+        },
+        "render" : true
+      }
+    ]
+  },
+  "materials" : [
+
+  ],
+  "name" : "Drilled Plate"
+}

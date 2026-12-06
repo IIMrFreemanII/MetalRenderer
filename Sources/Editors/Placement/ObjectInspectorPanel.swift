@@ -27,8 +27,8 @@ final class ObjectInspectorPanel: NSObject, NSWindowDelegate {
         super.init()
         panel.delegate = self
         panel.contentView = NSHostingView(rootView: ObjectInspectorView(model: model, editAsset: editAsset))
-        model.onSelect = { [weak self] p in
-            guard let self, let window = self.window, !self.panel.isVisible, p.object.asset.hasPrefix("proc:"),
+        model.onSelect = { [weak self] _ in
+            guard let self, let window = self.window, !self.panel.isVisible, self.model.hasRecipe,
                   ObjectInspectorPanel.wasVisible != false else { return }
             self.show(nextTo: window)
         }

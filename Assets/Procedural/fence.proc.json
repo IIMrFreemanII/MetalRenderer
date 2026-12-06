@@ -9,10 +9,7 @@
           5
         ],
         "targets" : [
-          {
-            "node" : "spacing",
-            "param" : "length"
-          }
+
         ],
         "title" : "spacing",
         "value" : {
@@ -119,8 +116,11 @@
       {
         "at" : [
           0,
-          0
+          64
         ],
+        "expressions" : {
+          "length" : "ch(\"..\/spacing\")"
+        },
         "id" : "n2",
         "kind" : "resample",
         "name" : "spacing",
@@ -132,7 +132,7 @@
       },
       {
         "at" : [
-          0,
+          170,
           0
         ],
         "id" : "n3",
@@ -158,7 +158,7 @@
       {
         "at" : [
           0,
-          0
+          128
         ],
         "id" : "n4",
         "kind" : "copytopoints",
@@ -166,8 +166,8 @@
       },
       {
         "at" : [
-          0,
-          0
+          170,
+          64
         ],
         "id" : "n5",
         "kind" : "transform",
@@ -184,8 +184,8 @@
       },
       {
         "at" : [
-          0,
-          0
+          340,
+          64
         ],
         "id" : "n6",
         "kind" : "transform",
@@ -202,8 +202,8 @@
       },
       {
         "at" : [
-          0,
-          0
+          170,
+          128
         ],
         "id" : "n7",
         "kind" : "merge",
@@ -212,7 +212,7 @@
       {
         "at" : [
           0,
-          0
+          192
         ],
         "id" : "n8",
         "kind" : "sweep",
@@ -229,7 +229,7 @@
       {
         "at" : [
           0,
-          0
+          256
         ],
         "id" : "n9",
         "kind" : "merge",
@@ -238,7 +238,7 @@
       {
         "at" : [
           0,
-          0
+          320
         ],
         "display" : true,
         "id" : "n10",
@@ -257,7 +257,8 @@
           "type" : {
             "string" : "string"
           }
-        }
+        },
+        "render" : true
       }
     ]
   },

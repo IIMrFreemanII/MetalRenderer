@@ -4,6 +4,8 @@ extension ProcNodeKind {
     /// The node's geometry from its inputs' (in `c`): each kind's cook in its family's file.
     func cook(_ c: inout ProcCook) throws -> ProcGeo {
         switch self {
+        case .humanrest: try HumanNodes.rest()
+        case .humanskin, .robotbody: try HumanNodes.body(c)
         case .box: Generators.box(c)
         case .grid: Generators.grid(c)
         case .sphere: Generators.sphere(c)
@@ -14,6 +16,7 @@ extension ProcNodeKind {
         case .add: Generators.add(c)
         case .file: try Generators.file(c)
         case .transform: try TransformNodes.transform(c)
+        case .rigidjoint: try RigidJointNode.cook(c)
         case .merge: TransformNodes.merge(c)
         case .copyxform: try TransformNodes.copyTransform(c)
         case .mirror: try TransformNodes.mirror(c)
@@ -49,6 +52,7 @@ extension ProcNodeKind {
         case .voronoifracture: try ScatterNodes.voronoi(c)
         case .curve: try CurveNodes.curve(c)
         case .resample: try CurveNodes.resample(c)
+        case .loft: try LoftNode.cook(c)
         case .sweep: try CurveNodes.sweep(c)
         case .revolve: try CurveNodes.revolve(c)
         case .polywire: try CurveNodes.polywire(c)

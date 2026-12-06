@@ -1,3 +1,4 @@
+import Buildings
 import Combine
 import Foundation
 import MetalRenderer
@@ -62,6 +63,8 @@ final class ObjectInspectorModel: ObservableObject {
     }
 
     var isProcedural: Bool { placed?.object.asset.hasPrefix("proc:") == true }
+    var furniture: FurniturePreset? { placed.flatMap { FurniturePreset(asset: $0.object.asset) } }
+    var hasRecipe: Bool { isProcedural || furniture != nil }
 
     /// Takes the renderer's report (its stats tick).
     func refresh() {
