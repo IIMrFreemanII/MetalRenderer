@@ -86,7 +86,7 @@
       {
         "at" : [
           0,
-          0
+          64
         ],
         "id" : "n2",
         "kind" : "scatter",
@@ -109,7 +109,7 @@
       {
         "at" : [
           0,
-          0
+          128
         ],
         "id" : "n3",
         "kind" : "attribrandomize",
@@ -145,7 +145,7 @@
       {
         "at" : [
           0,
-          0
+          192
         ],
         "id" : "n4",
         "kind" : "attribrandomize",
@@ -181,7 +181,7 @@
       {
         "at" : [
           0,
-          0
+          256
         ],
         "display" : true,
         "id" : "n5",
@@ -197,7 +197,8 @@
           "type" : {
             "string" : "string"
           }
-        }
+        },
+        "render" : true
       }
     ]
   },

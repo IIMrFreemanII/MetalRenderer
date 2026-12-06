@@ -7,18 +7,15 @@ import Landscape
 import Materials
 import Physics
 import Plants
+import Procedural
 import simd
 import MetalRenderer
 
-/// The crowd scene: a square under the sun where `characters` of the characters in Assets/Characters walk, run and
-/// stand, animated by `poses` pose slots (Crowd). Rows run across the square; a row is one character in one motion
-/// at one size, so the members of a walking row keep their distances, and each takes one of the motion's slots, so
-/// they are out of step with their neighbours. Seeded: every run builds the same crowd.
+/// Each lane shares a character, motion and size so its walkers keep their spacing.
 extension Scene {
-    /// The character catalog's people (the one `key` names, SceneSettings.characterCatalog), made from their DNA.
-    static func generatedPeople(_ key: String) -> CharacterLibrary {
-        guard let kit = CharacterKit.shared() else { return CharacterLibrary() }
-        let dna = CharacterCatalog.resolve(key).characters
+    /// Build each catalog entry against the same character kit.
+    private static func generatedPeople(_ dna: [CharacterDNA]) -> [SkinnedCharacter] {
+        guard let kit = CharacterKit.shared() else { return [] }
         var built = [SkinnedCharacter](repeating: kit.base.character, count: dna.count)
         built.withUnsafeMutableBufferPointer { out in
             DispatchQueue.concurrentPerform(iterations: dna.count) { out[$0] = CharacterBuilder.build(dna[$0], kit: kit, cap: true) }
@@ -26,7 +23,33 @@ extension Scene {
         // The workshop's still poses aren't motions a crowd plays.
         let still = Set(CharacterKit.poseClips(kit.base.character).map(\.name))
         for i in built.indices { built[i].clips.removeAll { still.contains($0.name) } }
-        return CharacterLibrary(characters: built)
+        return built
+    }
+
+    /// The skinned meshes and the base materials their instances can use.
+    private func crowdCast() throws -> (characters: [SkinnedCharacter], materials: [[Int]]) {
+        if settings.crowdBodies == .robots {
+            let robots = try RobotCrowdCast.load()
+            return (robots.map(\.character), robots.map { [addMaterialSlots($0.materials)] })
+        }
+        let hues: [SIMD3<Float>] = [[0.75, 0.2, 0.15], [0.85, 0.6, 0.15], [0.2, 0.5, 0.25], [0.2, 0.3, 0.7],
+                                    [0.55, 0.25, 0.6], [0.75, 0.75, 0.75], [0.12, 0.12, 0.14]]
+        if settings.crowdBodies == .library {
+            let characters = CharacterLibrary.load().characters
+            return (characters, characters.map { character in
+                ([character.color] + hues).map { addMaterial(albedo: $0) }
+            })
+        }
+        let people = CharacterCatalog.resolve(settings.characterCatalog).characters
+        let characters = Scene.generatedPeople(people)
+        let materials = zip(characters, people).map { character, person in
+            let hair = CharacterHair.colour(person.look, age: person.macro.age)
+            return (0...hues.count).map { n in
+                let shade: Float = 0.85 + 0.3 * Float(n) / Float(hues.count)
+                return addCharacterMaterials(CharacterDNA.Look(), skin: character.color * shade, glossy: false, hair: hair)
+            }
+        }
+        return (characters, materials)
     }
 
     func buildCrowd(characters count: Int, poses: Int, detail: Int) {
@@ -39,7 +62,10 @@ extension Scene {
         // The square: lanes along x, `perRow` members to a lane, a row every `rowSpacing` in z.
         let count = max(count, 1)
         let lane = min(max(2.4 * Float(count).squareRoot(), 24), 400)
-        let perRow = max(Int(lane / 2), 1), rows = (count + perRow - 1) / perRow
+        // Give both robot models a lane even in a small crowd. Each model has its own stride length.
+        let rowCapacity = max(Int(lane / 2), 1)
+        let perRow = settings.crowdBodies == .robots ? min(rowCapacity, (count + 1) / 2) : rowCapacity
+        let rows = (count + perRow - 1) / perRow
         let rowSpacing: Float = 1.15
         let depth = Float(rows) * rowSpacing
         addInstance(quad, paving, scale([lane + 80, 1, depth + 80]))
@@ -93,39 +119,34 @@ extension Scene {
         camera.pitch = -0.26
         defaultCamera = camera
 
-        let library = settings.crowdBodies == .generated ? Scene.generatedPeople(settings.characterCatalog) : CharacterLibrary.load()
-        guard !library.characters.isEmpty else { return }
-        let crowd = Crowd(characters: library.characters, poses: poses, level: detail)
+        let cast: (characters: [SkinnedCharacter], materials: [[Int]])
+        do {
+            cast = try crowdCast()
+        } catch {
+            print("Crowd: \(error)")
+            return
+        }
+        guard !cast.characters.isEmpty else { return }
+        let crowd = Crowd(characters: cast.characters, poses: poses, level: detail)
         if settings.crowdBodies == .generated, let kit = CharacterKit.shared() {
-            crowd.faces = library.characters.map { Crowd.Face(rig: kit.face, character: $0, expressive: false) }
+            crowd.faces = cast.characters.map { Crowd.Face(rig: kit.face, character: $0, expressive: false) }
         }
         adopt(crowd)
         let states = crowd.liveStates
         guard !states.isEmpty else { return }
 
-        // Tints: each character in its own colour and a few others.
-        let hues: [SIMD3<Float>] = [[0.75, 0.2, 0.15], [0.85, 0.6, 0.15], [0.2, 0.5, 0.25], [0.2, 0.3, 0.7], [0.55, 0.25, 0.6],
-                                    [0.75, 0.75, 0.75], [0.12, 0.12, 0.14]]
-        let people = settings.crowdBodies == .generated ? CharacterCatalog.resolve(settings.characterCatalog).characters : []
-        let tints: [[Int]] = library.characters.enumerated().map { k, c in
-            // Generated people in their own skin (shades of it, until they have clothes) and hair, mannequins in colours.
-            if settings.crowdBodies == .generated {
-                let hair = k < people.count ? CharacterHair.colour(people[k].look, age: people[k].macro.age) : SIMD3<Float>(0.08, 0.05, 0.03)
-                return (0...hues.count).map { (n: Int) -> Int in
-                    let shade: Float = 0.85 + 0.3 * Float(n) / Float(hues.count)
-                    return addCharacterMaterials(CharacterDNA.Look(), skin: c.color * shade, glossy: false, hair: hair)
-                }
-            }
-            return ([c.color] + hues).map { addMaterial(albedo: $0) }
-        }
-
-        // Rows: two in three walk or run, the rest stand.
         let moving = states.filter { crowd.states[$0].travels }, standing = states.filter { !crowd.states[$0].travels }
         var placed = 0
         for row in 0..<rows {
             let z = (Float(row) + 0.5) * rowSpacing - depth / 2
-            let pool = !moving.isEmpty && (standing.isEmpty || rng.next() < 0.67) ? moving : standing
-            let state = pool[rng.int(pool.count)]
+            let state: Int
+            if settings.crowdBodies == .robots {
+                state = states[row % states.count]
+            } else {
+                let pool = !moving.isEmpty && (standing.isEmpty || rng.next() < 0.67) ? moving : standing
+                state = pool[rng.int(pool.count)]
+            }
+            let choices = cast.materials[crowd.states[state].character]
             let travels = crowd.states[state].travels
             let slots = crowd.states[state].slots
             let size = rng.range(0.92, 1.08)
@@ -133,7 +154,7 @@ extension Scene {
             for i in 0..<min(perRow, count - placed) {
                 let along = (Float(i) + rng.range(0.3, 0.7)) * lane / Float(perRow)
                 let slot = slots[rng.int(slots.count)]
-                let material = tints[crowd.states[state].character][rng.int(hues.count + 1)]
+                let material = choices[rng.int(choices.count)]
                 // A character faces +z: a walker is turned to face along its lane, one who stands any way.
                 let yaw = travels ? direction * .pi / 2 : rng.range(0, 2 * .pi)
                 let rotation = rotate(yaw, [0, 1, 0])

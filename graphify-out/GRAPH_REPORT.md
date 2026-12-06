@@ -1,17 +1,17 @@
-# Graph Report - neural-rigid-bodies-m0  (2026-12-01)
+# Graph Report - MetalRenderer  (2026-12-06)
 
 ## Corpus Check
-- 1085 files · ~20,938,727 words
+- 1204 files · ~22,086,173 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 73 file(s) not represented in the graph (top: .exr 25, .glb 15, .fbx 12)
+- Unclassified: 76 file(s) not represented in the graph (top: .exr 25, .glb 15, .fbx 12)
 
 ## Summary
-- 23314 nodes · 76334 edges · 555 communities (471 shown, 84 thin omitted)
-- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 11491 edges (avg confidence: 0.84)
+- 25019 nodes · 79507 edges · 641 communities (477 shown, 164 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 12228 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4b1e61a4`
+- Built from commit: `d8057209`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,64 +19,63 @@
 - SoftModel
 - MetalGI Real-Time Ray Tracer
 - MatOpKind
-- MetalRenderer
+- check_botconcept_head.py
 - ScriptRun
 - Renderer
 - SculptMesh
 - Kernel
 - Fluid.metal
 - View
-- ModellerStep
+- ScriptModeller
 - Pipelines
-- Span
+- .span
 - CarBlueprint
 - PainterSession
 - TerrainModel
-- neuralphysics/data.py
+- numpy
 - .xyz
 - Sky.metal
 - Fog.metal
-- Rollout
 - VFXBlockKind
 - ProcNodeKind
 - PainterModel
 - .advance
 - LightSampling.metal
-- CGFloat
-- Growth
-- GPUMaterial
+- ProcCurveEditor
+- Params
+- WorldTile
 - PlantEditorModel
 - evaluate.py
 - FleshFigure
-- ProcParam
-- Foliage
-- SceneTerrain
+- ProcMeshBuilder
+- PlantContext
+- .addTerrain
 - ViewportRenderer
-- MatParam
+- MatNode
 - 3D Scene Composition
 - VFXEditorModel
 - Physics.metal
-- Binding
+- Button
 - Float
-- GPU (Metal / MSL) practices for MetalRenderer
+- SceneSettings
 - SDFShape
-- PhysicsSettings
+- .buildHair
 - FaceSculpt
 - 3D Rendered Scene with Geometric Primitives
-- Rect
+- Bool
 - MatFnKind
-- ScatterNodes
+- nodes
 - SettingsTable.swift
 - .of
-- .write
+- Foliage
 - 3D Geometric Test Scene
-- Image
+- Modifier
 - Color Bleeding from Walls to Objects
 - 3D Graphics Stress Test Scene
 - Direct Lighting Reference Render
 - Geometric Primitives Rendering Test
-- PainterStatus
-- Float
+- Growth
+- .qrot
 - Surface.metal
 - ModelingModel
 - MatPlan
@@ -88,90 +87,90 @@
 - Package.swift
 - Character Reference Overview Gallery
 - Direct Illumination Mechanism
-- Double
+- World
 - Scene
 - ObjectInspectorModel
 - EngineCore
 - VFXEffect
 - MuscleAtlas
-- Flora
+- TextureStreamer
 - RoomType
-- .compile
+- .key
 - ab.sh
 - SettingsTable
-- ProcCook
+- ProcGeo
 - Intersect.metal
-- DemolitionBlueprint
+- Int
 - TerrainIO
-- VFXLayout
+- VFXFamily
 - ColliderGrid
 - ProjectGraph
-- numpy
-- Interior
-- NeighbourMLP
+- sys
+- .buildWorld
+- Surrogate
 - ProjectGraphTests
 - Physics
-- Kind
-- quatRotate
+- Blend
+- Crowd.metal
 - LayoutTree
 - Config
-- Batch
-- VFXBlock
+- Rollout
+- Metal3Pass
 - Scene
-- waterKernel
+- PhysicsGPUTypes.swift
 - uint4
 - ProcExpr
-- MLX
+- XCTest
 - String
 - pathTraceKernel
-- json
-- .partners
+- neuralphysics/tests/test_model.py
+- PhysicsStepper
 - CharacterEditorModel
 - ConeTreeView
-- SceneChange
-- Shaders.metal
+- SceneBehaviour
+- SDFNode
 - xyz
 - ParticleTrace.metal
 - render.sh
 - ContactSource
-- ProcGraph
-- MaterialLibraryList
+- ProcParam
+- .read
 - .buildVGLab
-- SIMD3
+- FluidSystem
 - same.sh
 - AttributeValues
 - baseline.sh
 - PlantSwiftParser
 - megaLightsSampleKernel
-- .finishTerrainScatter
+- TerrainLayer
 - ModelingAction
-- WorldWater
+- .rings
 - MeshTopology
 - Crowd
 - SculptController
 - Foliage.metal
-- GraphTensors
-- Role
-- VFXParam
+- ContactGNN
+- FurnitureItem
+- TerrainBrush
 - MaterialGraph
 - SceneOutline
 - Key
-- Int
+- LoadActivity
 - FluidSurface.metal
-- GLTFLoader
+- Decodable
 - DayBar
 - SpinModal
 - PaintDocument
 - ParticleTextures
 - Measuring MetalRenderer
 - RenderView
-- particleLightKernel
-- .library
+- viewDirection
+- .twig
 - .writeGraphs
 - BuildingAssembler
 - Curve
 - DebugPanel
-- PlantEditorTests
+- PlantProgram
 - ModelingModel
 - narrow.py
 - SculptStroke
@@ -182,47 +181,46 @@
 - WaterBody
 - related.sh
 - Post.metal
-- PhysicsCarTelemetry
-- WaterScene
-- CharacterLibrary
+- PhysicsCarTune
+- waterKernel
+- FBXError
 - AABB
-- float3
-- Species
+- length
+- .library
 - TerrainSnapshot
 - VirtualBLAS
 - wrcTraceKernel
 - .perform
-- ModelingModel
-- SurfaceKind
+- FrameInput
+- botconcept_motion.cpp
 - VoxelGrids
 - Camera
-- TerrainBrush
+- SceneTerrain
 - ModelingDocument
 - TextureSet
 - VFXOpKind
 - SceneBuffersTests
 - suite.py
 - GizmoView
-- TerrainLayer
+- .draw
 - Kind
-- Lift
-- MeshSubdivider
+- InteriorControls
+- .displacedCopy
 - VFXGizmos
-- VGMeshArrays
+- VGLabShapes
 - exp
 - WrangleContext
-- .init
+- OutlineStore
 - PaintMesh
 - LightTree
 - SceneKind
-- .call
+- ProcExprContext
 - PhysicsWorld
-- validate.py
 - ParticleSystem
 - VirtualMesh
 - PlantWorkshopTests
 - download.py
-- RendererStatus
+- CarsGPU
 - TerrainWaterField
 - test_suite.py
 - PhysicsGroup
@@ -236,59 +234,59 @@
 - video.sh
 - CharacterKit
 - SceneFile
-- FBXFile
+- SkinnedCharacter
 - PaintBake
 - ModelingViewportView
-- GraphCanvasModel
+- CGFloat
 - CarBuffers
 - runEvaluation
-- BuildingCatalog
-- ScriptCompiler
-- SourceTree
-- rcTraceMergeKernel
-- ProcNode
+- .merge
+- SceneCommand
+- .check
+- rcSHKernel
+- ProcCooker
 - MaterialCatalog
 - MatAdjust.metal
 - BatchLoader
 - PileShape
-- .body
-- SkinnedCharacter
+- Where things are
+- .skin
 - PaintBrush
 - SkinTextures
-- NoiseTerrainBase
+- TerrainBase
 - CurveEditor
-- SmartMaterial
+- PhysicsGPU
 - vglab.py
-- PointGrid
-- .decode
+- ParticlesGPU
+- ParticleMath
 - RagdollTests
 - .addMaterial
-- TraceScene
+- Map
 - LoadingOverlay
 - MatCommon.metal
 - Upscaler
-- PropertiesTab
-- .init
-- MuscleTests
-- SettingsPanel
+- .constants
 - CaseIterable
+- Float
+- SettingsPanel
+- .scenes
 - PaintObjectArgs
-- StageRenderer
+- ModelAsset
 - hotcalls.py
 - VFXCompiler
 - EnvVariable
 - MatNoise.metal
-- Bool
-- FluidTests
-- ConvexCell
+- NeuralPilePlayer
+- PlantEditorTests
+- SIMD3
 - NeuralStep.metal
 - SearchField
-- PlantGoldenTests
+- .build
 - .node
-- CharacterMorphs
-- .buildPlantWorkshop
-- ViewportMesh
-- Metal Shader Performance
+- .d
+- Scene
+- ViewportGPUTypes.swift
+- TerrainShapes
 - GNNInference
 - Metal4Frame
 - WorldRadianceCache
@@ -297,106 +295,105 @@
 - Output.metal
 - grab_kernel
 - PlantTracing
-- PlantEditorPanel
+- PrimitiveRefit
 - Regir.metal
 - BooleanOps
-- .place
-- .buildStress
-- CoreGraphics
+- BotConceptControl
+- Float
+- Metal
 - WrangleFunctions.swift
-- PainterTests
-- Identifiable
+- PlantNodeKind
+- ModellerStep
 - MatAdvanced.metal
 - MatPatterns.metal
-- PhysicsCarTune
+- Int
 - ParticleStep
 - MatFilters.metal
 - MixamoLibrary
-- torch
+- neuralrender/model.py
 - ParticleEmitter
-- Int32
-- FractureMaterial
+- FluidGPU
+- LayerSurface
 - Paint.metal
-- .buildLightLab
-- .load
+- LabBooth
+- traceKernel
 - GNNWeightPack
-- .serve
-- lightTreeWeight
-- length
-- UInt8
+- CharacterDNA
+- Shaders.metal
+- PhysicsCars.metal
+- SculptDrawing
 - Kind
 - MaterialEditorModel
 - CapabilitiesTests
 - MatBlendMode
 - ModelingModel
-- PlantTracingTests
-- VGInstanceTable
+- pkgfix.py
 - liquidKernel
 - broad.py
 - .check
-- WaterSystem
+- FrameEncoder
 - PaintBakeArgs
 - neuralphysics/tests/test_data.py
 - BuildingPlan
 - Viewport.metal
-- Map
+- VirtualTracing
 - colour.py
 - neuralphysics/modal_app.py
 - ObjectInspectorRow
 - FloorPlanView
-- InputHandler
+- SceneData
 - PainterPanel
 - VoxelLOD
-- AttributeClass
+- Assembly
 - .knife
 - float4
 - PhysicsTables
 - lightBoundsKernel
-- asin
-- Binary
+- PaintLayerRecord
+- Kind
 - Key
-- .grow
+- VFXInterpreter
 - SplitMix64
-- PlantNode
-- MatBits
+- Int32
+- GroundRelief
 - SceneBuffers
 - BuildingEditorModel
 - FractureEditorModel
-- .time
+- .body
 - Renderer3D
 - ProceduralSession
 - IndexRuns
 - ProjectGraphModel
-- VFXBackdrop
-- .buildings
+- Surface
+- Interior lighting (Oct 15)
 - UVPack
 - XCTestCase
-- LabBooth
+- .lightlabq
 - CharacterBase
-- ParticleFrames
+- VFXTests
 - MipKernelTests
-- CurveNodes.swift
-- GeneratedCache
-- MatCanvasLayout
+- .length
+- SectionFile
+- MatShape
 - buildtime.sh
-- Unary
+- CharacterParam
 - Host
 - TAATests
 - .start
 - PhysicsConstraint
 - AppDelegate
-- ParticleRender
-- MaterialWorkshopSettings
+- ViewportScene
+- HumanoidProportions
 - Build the graph when it's missing
 - ParticleSim.metal
 - neuralrender/modal_app.py
-- NSObject
+- TerrainEditorPanel
 - RendererController
-- Tab
+- MeshSubdivider
 - profile.sh script
 - Benchmark
 - devflags.sh
-- Path
+- .bevel
 - MatDisplaceArgs
 - CPhysicsAtomics.h
 - MaterialAssignments
@@ -407,7 +404,7 @@
 - ViewUniforms
 - rooms.py
 - metalrenderer
-- PlantThumbnails
+- PaintBake.metal
 - EditMesh
 - SkyImage
 - Kind
@@ -415,12 +412,12 @@
 - loop.sh
 - release.sh
 - GPUFrames.swift
-- SplitMix64
+- Measuring MetalRenderer
 - ProjectGraphPanel
 - ViewportCamera
-- Slot
-- CrowdHairParams
-- EditorTarget
+- FrameTarget
+- RobotLimbPart
+- .content
 - .read
 - fragment
 - ObjectUniforms
@@ -428,66 +425,66 @@
 - .check
 - warmup.sh
 - PhysWheelNow
-- MSL Essentials
-- RenderSettings
+- CarPlayer
+- SettingsTableTests
 - .draw
 - TraversalStats
 - PhysPush
 - PhysicsMuscle
-- contacts.py
+- write_pairs
 - ParticleCounts
 - StepContacts
-- BuildingPlanTests
-- MaterialPick
+- Assets
+- Float
 - SculptBrushKind
 - LightTable
-- TerrainTool
-- .buildMireland
-- Float
-- CharacterEditorPanel
+- Identifiable
+- .buildForest
+- GPUMaterial
+- NSObject
 - MultiresData
 - FullOut
 - LineOut
 - MeshOut
-- Kind
+- ModelingDynTopoTests
 - check_shader.sh
 - ViewVertex
 - PhysicsCar
 - MatHeight.metal
 - .check
-- Rendering Patterns
-- ProcGeo
+- WorldCacheGrid
+- .service
 - float4
 - float3
 - Lights.metal
-- Op
+- .buildStress
 - .vglabCold
-- .addFace
-- .init
-- .buildWorld
+- .centre
+- Scene
+- GroundLook
 - EditEdge
-- PhysPoints
-- RendererModelingHost
+- PhysicsContact
+- .pieces
 - ModelingPanel
 - ParticleInject
 - RunFolder
-- UInt32
+- FramePlan
 - VFXEmitterInfo
-- FractureEditorPanel
-- DemolitionTool
-- PaintAssignments
-- PaintTool
+- NSWindowDelegate
+- DemolitionPlayer
+- .init
+- PlantParam
 - mlx-metallib.sh
-- Where things are
-- Ternary
+- TriangleTree
+- Habitat
 - implementer.md
 - implementer-fast.md
 - Codable
 - Stage
-- CityPlan
+- CityTests
 - PaintBlend
-- LightLabVariant
-- .clusterize
+- .weights
+- .run
 - PhysicsFleshPin
 - MatCaps
 - ObjectInspectorPanel
@@ -495,76 +492,120 @@
 - Foliage.Phyllotaxis
 - CarGPUTests
 - MeshBuilder
-- .uvLines
-- AssetKey
-- Falloff
+- DestructionTool
+- .grow
+- Size
 - PhysicsCarPane
 - PhysicsDrawnParams
 - PhysicsFleshFibre
 - Tab
-- PhysicsCarPair
-- DestructionStatus
-- .c
-- .addVirtualMesh
+- SceneWater
+- ViewportMesh
+- .cached
+- VGMeshArrays
 - VFXEditorPanel
 - .window
-- FaceExpression
+- WorldPlace
 - PhysicsCarPart
-- traceKernel
+- pcgHash
 - sync.sh
-- GraphLayout
-- ToneMap
-- .apply
+- Compute Patterns
+- SceneLoadQueue
 - .testClosedShapesCutsStayClosedAndFacingOut
-- Particles
-- ReferenceMode
+- .dabOnce
+- UpperArm
 - ParticleTrailPose
 - .addRocks
-- ParticleFragment
-- ParticleScatter
+- .twig
+- Content
 - AppKit
 - MergeKind
-- Destruction (Chaos-style fracture): handoff
-- Metal-only tracer: handoff to the M4 Max (2026-10-06)
-- Wireframe
-- Op
-- PaintedObject
-- PixelType
-- Model
+- .testTheBuildingSettles
+- PostSettings
+- .updateLayer
+- PhysCandidate
+- ProportionalFalloff
+- .footRing
+- CarDirector
 - SelectMode
 - .subviews
-- FrameInterpolation
+- mipDown2DArrayKernel
 - PhysicsFractureState
-- VFXEditKind
-- Solvers
-- CrowdBodies
-- PivotMode
+- ModelingModifierTests
+- Metal 4 and MSL Tensors
+- Launch
+- Metal 4 and MSL Tensors
 - LabRng
-- GridMaterialTests
+- FurniturePreset
+- CharacterEditorTests
+- PlantCompileStatus
+- EdgeSlide
+- Key
+- .menu
+- .icosphere
+- PartListBuilder
+- FileStamps
+- .changedTriangles
+- BotConceptGesture
+- Shin
+- Mode
+- GraphNodeSearch
+- Kind
+- SceneFileTests
+- .turn
+- .agents/skills/tests/scripts/related.sh
+- physKick
+- .make
+- .agents/skills/performance/scripts/ab.sh
+- .subscript
+- .torusKnotMesh
+- Zone
+- PhysicsHairVertex
+- Build the graph when it's missing
+- .agents/skills/refactor/scripts/same.sh
+- .carDust
+- .assertBoxes
+- .agents/skills/code-graph/scripts/ensure-graph.sh
+- profile.sh script
+- .agents/skills/metal-shaders/scripts/check_shader.sh
+- .agents/skills/offscreen/scripts/render.sh
+- .agents/skills/offscreen/scripts/video.sh
+- .agents/skills/refactor/scripts/baseline.sh
+- .init
+- botconcept-blockout.md
+- furniture-batch-result-builder.md
+- furniture-final-result-builder.md
+- procedural-mesh-builder.md
+- procedural-showcase.md
+- rock-field-typed.md
+- seating-result-builder.md
+- wardrobe-result-builder.md
+- RCPipelines
+- WRCPipelines
 
 ## God Nodes (most connected - your core abstractions)
-1. `SIMD3` - 1309 edges
-2. `EngineCore` - 618 edges
-3. `simd` - 598 edges
-4. `PhysicsWorld` - 579 edges
-5. `Renderer` - 569 edges
+1. `SIMD3` - 1361 edges
+2. `EngineCore` - 642 edges
+3. `simd` - 627 edges
+4. `PhysicsWorld` - 581 edges
+5. `Renderer` - 575 edges
 6. `Physics` - 412 edges
 7. `Plants` - 340 edges
-8. `Int32` - 321 edges
-9. `Effects` - 307 edges
-10. `Buildings` - 301 edges
+8. `Int32` - 325 edges
+9. `Buildings` - 313 edges
+10. `Effects` - 307 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `4. Pilot one furniture recipe` --references--> `FurnitureItem`  [INFERRED]
+  .codex/plans/swift-mesh-result-builder-migration.md → Sources/Buildings/Interior/FurnitureKit.swift
 - `Done` --references--> `cpa_add32()`  [INFERRED]
   .claude/notes/cpu-physics-threads-handoff.md → Sources/CPhysicsAtomics/include/CPhysicsAtomics.h
-- `Verified` --references--> `ScriptModeller`  [INFERRED]
-  .claude/notes/modeller-handoff.md → Sources/Editors/Modeling/Scripting/ScriptModeller.swift
+- `What to look for` --references--> `ComputePass`  [INFERRED]
+  .agents/skills/refactor/SKILL.md → Sources/EngineCore/GPU/ComputePass.swift
 - `What to look for` --references--> `ComputePass`  [INFERRED]
   .claude/skills/refactor/SKILL.md → Sources/EngineCore/GPU/ComputePass.swift
 - `9. Host dispatch template (Swift)` --references--> `Kernel`  [INFERRED]
-  .claude/skills/metal-shaders/references/compute-patterns.md → Sources/EngineCore/GPU/Pipelines.swift
-- `4. Divergence and memory access patterns` --references--> `BVHNode`  [INFERRED]
-  .claude/skills/performance/references/gpu-metal.md → Sources/EngineCore/Geometry/BVH.swift
+  .agents/skills/metal-shaders/references/compute-patterns.md → Sources/EngineCore/GPU/Pipelines.swift
 
 ## Import Cycles
 - None detected.
@@ -586,11 +627,11 @@
 - **Stress Test Rendering Pipeline** — tools_eval_refs_stress_ref_direct_32_direct_rendering, tools_eval_refs_stress_ref_direct_32_3d_objects, tools_eval_refs_stress_ref_direct_32_lighting [INFERRED 0.85]
 - **Global Illumination Rendering Components** — tools_eval_refs_gi_ref8_0_5x_geometric_primitives, tools_eval_refs_gi_ref8_0_5x_material_surfaces, tools_eval_refs_gi_ref8_0_5x_light_source [INFERRED 0.85]
 
-## Communities (555 total, 84 thin omitted)
+## Communities (641 total, 164 thin omitted)
 
 ### Community 0 - "SoftModel"
-Cohesion: 0.05
-Nodes (19): .particleCellSize, GPUFleshFibre, GPUFleshHeader, GPUFleshPin, GPULooseParams, GPUMuscle, GPUPhysicsConstraint, GPUPhysicsGrab (+11 more)
+Cohesion: 0.09
+Nodes (7): .particleCellSize, GPUPhysicsParticle, NearCache, SoftModel, .near, .radius, SoftBodyTests
 
 ### Community 1 - "MetalGI Real-Time Ray Tracer"
 Cohesion: 0.05
@@ -600,21 +641,21 @@ Nodes (40): AMD FidelityFX Shadow Denoiser, Benchmark Mode (METALGI_BENCH, Bench
 Cohesion: 0.04
 Nodes (53): MatOpKind, ambientOcclusion, anisotropicNoise, autoLevels, bevel, bitmap, blend, blur (+45 more)
 
-### Community 3 - "MetalRenderer"
-Cohesion: 0.07
-Nodes (5): Editors, Game, Metal, MetalRenderer, XCTest
+### Community 3 - "check_botconcept_head.py"
+Cohesion: 0.03
+Nodes (62): analyze(), exterior(), filled_silhouette(), grasp_fixture(), distance(), objective(), Hand, main() (+54 more)
 
 ### Community 4 - "ScriptRun"
-Cohesion: 0.10
-Nodes (11): run(), run(), run(), run(), .modeller, FrameCapture, RenderCall, ScriptHook (+3 more)
+Cohesion: 0.06
+Nodes (16): run(), run(), run(), run(), .modeller, FrameCapture, ScriptHook, ScriptOutput (+8 more)
 
 ### Community 5 - "Renderer"
 Cohesion: 0.01
-Nodes (85): Phase 4: cameras, slow motion, directed demos (branch `claude/car-cameras-replay`, from main), To do on the M4 Max, 1. The frame loop (`Renderer.draw`), 8. Pipelines and resources, The frame: `Renderer.swift`, ComputeStage, GPUFogParams, .reflectionPassFlags (+77 more)
+Nodes (75): 8. Pipelines and resources, Checked, Next, Not checked (needs the app, by hand), Project Graph: handoff, Scene navigation (branch `claude/scene-navigation`), Phase 2 (the editor window): done, at check-in 2, .activeDirectMode (+67 more)
 
 ### Community 6 - "SculptMesh"
-Cohesion: 0.05
-Nodes (25): owner, .nodes, Change, DynTopo, LeafMoves, List, SculptLayoutUndo, .needsCompaction (+17 more)
+Cohesion: 0.07
+Nodes (16): .nodes, Change, DynTopo, .needsCompaction, SculptMesh, .bounds, .triangleCount, .triangleSlots (+8 more)
 
 ### Community 7 - "Kernel"
 Cohesion: 0.01
@@ -625,40 +666,36 @@ Cohesion: 0.05
 Nodes (82): fluidApplyKernel(), fluidBeginKernel(), fluidCell(), fluidCellCountKernel(), fluidCellIndex(), fluidCellOf(), fluidCellsClearKernel(), fluidCellSortKernel() (+74 more)
 
 ### Community 9 - "View"
-Cohesion: 0.06
-Nodes (52): CodeEditor, .body, MatColorRow, .body, MaterialInspector, .body, .graphSettings, MatParamRow (+44 more)
+Cohesion: 0.07
+Nodes (40): MatColorRow, .body, .graphSettings, MatValueEditor, .body, ProjectGraphOutliner, .body, ProjectGraphRow (+32 more)
 
-### Community 10 - "ModellerStep"
-Cohesion: 0.04
-Nodes (47): ModellerStep, add, brush, click, close, drag, keys, mode (+39 more)
+### Community 10 - "ScriptModeller"
+Cohesion: 0.06
+Nodes (17): Modeller: handoff, Verified, ScriptModeller, .document, .json, Session, View, rendered (+9 more)
 
 ### Community 11 - "Pipelines"
-Cohesion: 0.04
-Nodes (37): Cars on the GPU (Oct 28, branch `claude/cars-gpu`), Big worlds on the GPU, and sleepers that follow their supports (branch `claude/gpu-physics-wide`), Where things are, In MetalRenderer, 3. Bind and dispatch it, ComputePass, Pipelines, NeuralGPUStepper (+29 more)
-
-### Community 12 - "Span"
-Cohesion: 0.05
-Nodes (34): BuildingParams, Balustrade, bars, glass, solid, BuildingStyle, .isOffice, PlanShape (+26 more)
+Cohesion: 0.11
+Nodes (10): Cars on the GPU (Oct 28, branch `claude/cars-gpu`), ComputePass, Pipelines, Graph, NeuralGPUStepper, .failures, .rc, .wrc (+2 more)
 
 ### Community 13 - "CarBlueprint"
 Cohesion: 0.02
-Nodes (113): A crashed car first seen after a jump in time (Oct 23, branch `claude/car-still-rebuild`), Cars: handoff, Detailed models in place of the pack (on `claude/car-collisions`, after phase 3's WIP commit), Next phases, Not done in P1, Numbers (M1 Max, dev build), Optimisation pass (Oct 23, after the user asked what else could be optimised), The car pack (after phase 1, on this branch) (+105 more)
+Nodes (93): Detailed models in place of the pack (on `claude/car-collisions`, after phase 3's WIP commit), GLTFModel, .bounds, .triangleCount, CarCameraRig, Beam, CarBlueprint, .bodyMass (+85 more)
 
 ### Community 14 - "PainterSession"
-Cohesion: 0.03
-Nodes (29): Where things are, What it was, Encoding: `ComputePass.swift`, `Metal4Backend.swift`, PainterPixels, LayerTextures, PaintApplyArgs, PainterSession, .allDirty (+21 more)
+Cohesion: 0.06
+Nodes (22): .currentObject, LayerTextures, PaintApplyArgs, PainterSession, .allDirty, .tilesAcross, PaintLayerRecord, PaintOriginalGPU (+14 more)
 
 ### Community 15 - "TerrainModel"
 Cohesion: 0.03
-Nodes (57): Tab, brush, erosion, files, generate, .id, layers, scatter (+49 more)
+Nodes (53): Tab, brush, erosion, files, generate, .id, layers, scatter (+45 more)
 
-### Community 16 - "neuralphysics/data.py"
-Cohesion: 0.03
-Nodes (41): Contacts, Dataset, Episode, fit_normaliser(), normaliser_from_metadata(), _quat_mul(), read_safetensors(), Sampler (+33 more)
+### Community 16 - "numpy"
+Cohesion: 0.02
+Nodes (71): lobe(), Contacts, Dataset, Episode, fit_normaliser(), normaliser_from_metadata(), _quat_mul(), read_safetensors() (+63 more)
 
 ### Community 17 - ".xyz"
-Cohesion: 0.05
-Nodes (11): Cloth, physicsBodyMoves(), physicsBodyTransform(), PhysicsJoint, PhysicsJointKind, ball, hinge, .shapes (+3 more)
+Cohesion: 0.04
+Nodes (7): restTest(), before, FluidTests, HairTests, MuscleTests, PhysicsStepperTests, PhysicsTests
 
 ### Community 18 - "Sky.metal"
 Cohesion: 0.15
@@ -668,21 +705,17 @@ Nodes (27): aerialKernel(), atmosphereExtinction(), atmosphereLit(), atmosphereR
 Cohesion: 0.15
 Nodes (32): fogAlongRay(), fogFromGrid(), fogHaze(), fogHistoryCoord(), fogInjectKernel(), fogInscatter(), fogIntegrateKernel(), fogLightGuide() (+24 more)
 
-### Community 20 - "Rollout"
-Cohesion: 0.05
-Nodes (19): assemble(), _edge_rows(), Graph, _scale_arrays(), assemble(), _cross(), _edge_rows(), _qrot() (+11 more)
-
 ### Community 21 - "VFXBlockKind"
-Cohesion: 0.06
-Nodes (33): VFXBlockKind, billboard, burst, collide, color, curl, distortion, drag (+25 more)
+Cohesion: 0.05
+Nodes (37): VFXContext, initialize, output, spawn, .title, update, VFXBlockKind, billboard (+29 more)
 
 ### Community 22 - "ProcNodeKind"
 Cohesion: 0.03
-Nodes (66): .isContainer, ProcNodeKind, add, asset, attribcreate, attribdelete, attribnoise, attribpromote (+58 more)
+Nodes (72): .isContainer, ProcNodeKind, add, asset, attribcreate, attribdelete, attribnoise, attribpromote (+64 more)
 
 ### Community 23 - "PainterModel"
 Cohesion: 0.07
-Nodes (18): PainterHost, PainterModel, .brush, .selected, .tool, LayerInspector, LayerList, PainterInspector (+10 more)
+Nodes (21): PainterHost, PainterModel, .brush, .selected, .tool, BrushInspector, LayerInspector, LayerList (+13 more)
 
 ### Community 24 - ".advance"
 Cohesion: 0.06
@@ -690,123 +723,123 @@ Nodes (14): Checked, Demolition scene: handoff, Next, Not verified, Verified (M1
 
 ### Community 25 - "LightSampling.metal"
 Cohesion: 0.07
-Nodes (48): debugPackId(), debugUnpackId(), equalAreaOctDecode(), equalAreaOctEncode(), giLightIllum(), giLightVisibility(), giSunVisibility(), lastFrameHistory() (+40 more)
+Nodes (46): debugPackId(), debugUnpackId(), equalAreaOctDecode(), equalAreaOctEncode(), giLightIllum(), giLightVisibility(), giSunVisibility(), lastFrameHistory() (+38 more)
 
-### Community 26 - "CGFloat"
-Cohesion: 0.06
+### Community 26 - "ProcCurveEditor"
+Cohesion: 0.05
 Nodes (36): Drag, box, keys, slope, Measure, Pick, ProcCurveEditor, .body (+28 more)
 
-### Community 27 - "Growth"
-Cohesion: 0.03
-Nodes (44): Gravity and Bone Reduction nodes (2026-10-30), Manual Edit (2026-10-30), Not done, Where things are, PlantManualEditScript, .folder, .turns, AgeShare (+36 more)
+### Community 27 - "Params"
+Cohesion: 0.05
+Nodes (28): Checked, Gravity and Bone Reduction nodes (2026-10-30), Kept on purpose, Leaves up close (2026-10-29), Measured against Unreal's sample trees (2026-10-29), Not done, Plants grown bud by bud: handoff (2026-10-29), The oak grown as Unreal's Mega Plants sample tree (2026-10-30) (+20 more)
 
-### Community 28 - "GPUMaterial"
-Cohesion: 0.07
-Nodes (18): GPUMaterial, Assembler, Chunk, .triangles, ChunkRecord, Draft, Light, Section (+10 more)
+### Community 28 - "WorldTile"
+Cohesion: 0.09
+Nodes (9): Assembler, Chunk, .triangles, ChunkRecord, Draft, Light, WorldTile, .triangles (+1 more)
 
 ### Community 29 - "PlantEditorModel"
 Cohesion: 0.03
-Nodes (44): Clip, .previewed, .previewedID, .wantedStage, PlantEditTool, removeBranch, transform, trim (+36 more)
+Nodes (41): M1 Max numbers, Not checked anywhere, Plant editor: handoff to the M4 Max (2026-10-08), Where things are, Clip, .previewed, .previewedID, .wantedStage (+33 more)
 
 ### Community 30 - "evaluate.py"
-Cohesion: 0.05
-Nodes (37): detail_masks(), _filter(), _gaussian_window(), masked_sse(), pooled_psnr(), psnr(), ssim(), to_display() (+29 more)
+Cohesion: 0.04
+Nodes (40): BatchStream, sample_batch(), Samples, detail_masks(), _filter(), _gaussian_window(), masked_sse(), pooled_psnr() (+32 more)
 
 ### Community 31 - "FleshFigure"
 Cohesion: 0.07
-Nodes (21): Axis, along, front, up, MuscleSpec, Bone, FleshFigure, Role (+13 more)
+Nodes (22): Axis, along, front, up, Flesh, MuscleSpec, Bone, FleshFigure (+14 more)
 
-### Community 32 - "ProcParam"
-Cohesion: 0.05
-Nodes (34): ProcInterfaceEditor, .body, .current, .details, .list, .problem, .title, ProcInterfaceTarget (+26 more)
+### Community 32 - "ProcMeshBuilder"
+Cohesion: 0.02
+Nodes (64): 1. Add ordered part collection, 2. Migrate the fence end to end, 3. Migrate the service robot's material assembly, 4. Pilot one furniture recipe, Delivery checkpoints, Swift mesh result builder migration, Where fluent code already fits, humanoidRobot() (+56 more)
 
-### Community 33 - "Foliage"
-Cohesion: 0.06
-Nodes (33): .graph, Foliage, PlantProgramBox, Mode, plant, trace, twig, PlantContext (+25 more)
+### Community 33 - "PlantContext"
+Cohesion: 0.08
+Nodes (20): Growth.Params, PlantContext, .palette, .side, PlantPreset, standard, twig, PlantGraph (+12 more)
 
-### Community 34 - "SceneTerrain"
-Cohesion: 0.07
-Nodes (15): Water and terrain in the existing scenes, TerrainGrid, .isFinite, TerrainSector, .gridVertices, .indexCount, .last, .quads (+7 more)
+### Community 34 - ".addTerrain"
+Cohesion: 0.08
+Nodes (13): .base, TerrainSector, .gridVertices, .indexCount, .last, .quads, .triangleCount, .vertexCount (+5 more)
 
 ### Community 35 - "ViewportRenderer"
-Cohesion: 0.04
-Nodes (22): validateViewportLayouts(), ColorMode, material, object, random, single, Failure, .description (+14 more)
+Cohesion: 0.08
+Nodes (7): validateViewportLayouts(), ViewportFrame, ViewportOverlays, ViewportRenderer, ViewportShading, ViewportTheme, ModelingViewportTests
 
-### Community 36 - "MatParam"
-Cohesion: 0.15
-Nodes (10): MatParam, bool, choice, color, curve, float, gradient, int (+2 more)
+### Community 36 - "MatNode"
+Cohesion: 0.04
+Nodes (39): CodeEditor, .body, MatParamRow, .body, MatSizeChoice, .title, params, MatBits (+31 more)
 
 ### Community 37 - "3D Scene Composition"
 Cohesion: 0.27
 Nodes (9): 3D Scene Composition, Blue Sphere, Gradient Background, Gray Geometric Boxes, Green Tilted Rectangular Plane, Red Tilted Rectangular Plane, White Rounded Rectangle Pillar, White Sphere (+1 more)
 
 ### Community 38 - "VFXEditorModel"
-Cohesion: 0.05
-Nodes (28): Phase 2 (the editor window): done, at check-in 2, Clip, Search, VFXEditorHost, VFXEditorModel, .canPaste, .effect, .effectNames (+20 more)
+Cohesion: 0.04
+Nodes (39): VFXCanvasView, .body, VFXColors, VFXEmitterView, .body, .program, VFXNodeSearch, .body (+31 more)
 
 ### Community 39 - "Physics.metal"
-Cohesion: 0.05
-Nodes (142): Done, physActivate(), physCell(), physColourExtra(), physColourPairs(), physColourRun(), physColoursAround(), physConsider() (+134 more)
+Cohesion: 0.06
+Nodes (128): Done, physActivate(), physCell(), physColourExtra(), physColourPairs(), physColourRun(), physColoursAround(), physConsider() (+120 more)
 
-### Community 40 - "Binding"
-Cohesion: 0.05
-Nodes (66): .body, BuildingLookTab, .body, CaseChoiceRow, .body, ColorListRow, .body, FacadeTab (+58 more)
+### Community 40 - "Button"
+Cohesion: 0.04
+Nodes (66): .body, .body, .body, CharacterEditorView, .body, .expressions, .hairStyle, .header (+58 more)
 
 ### Community 41 - "Float"
-Cohesion: 0.08
-Nodes (23): Beard, CharacterHair, Flow, back, crown, forward, part, Groom (+15 more)
+Cohesion: 0.10
+Nodes (20): Beard, CharacterHair, Flow, back, crown, forward, part, Groom (+12 more)
 
-### Community 42 - "GPU (Metal / MSL) practices for MetalRenderer"
-Cohesion: 0.15
-Nodes (12): 10. GPU tools, 1. Frame structure and submission, 2. Memory bandwidth: the default suspect for screen-space passes, 4. Divergence and memory access patterns, 5. Reductions, atomics and threadgroup memory, 9. Shader helpers: use them, don't copy, GPU (Metal / MSL) practices for MetalRenderer, atrousKernel() (+4 more)
+### Community 42 - "SceneSettings"
+Cohesion: 0.06
+Nodes (23): Offscreen rendering in MetalRenderer, Recipes, Render something: `scripts/render.sh`, Rules, What headless changes, and what it doesn't, 6. Math, Modes, Images (+15 more)
 
 ### Community 43 - "SDFShape"
 Cohesion: 0.08
-Nodes (31): Node, Op, intersect, subtract, union, Primitive, box, capsule (+23 more)
+Nodes (32): Node, .transform, Op, intersect, subtract, union, Primitive, box (+24 more)
 
-### Community 44 - "PhysicsSettings"
+### Community 44 - ".buildHair"
 Cohesion: 0.12
-Nodes (9): SplitMix, HairStyle, Scene, Scene, Scene, RagdollShapes, Scene, Scene (+1 more)
+Nodes (9): HairStyle, Scene, RagdollShapes, Scene, Scene, Stand, .radius, .target (+1 more)
 
 ### Community 45 - "FaceSculpt"
 Cohesion: 0.10
-Nodes (17): FaceParts, Material, brows, hair, iris, lips, mouth, pupil (+9 more)
+Nodes (16): FaceParts, Material, brows, hair, iris, lips, mouth, pupil (+8 more)
 
 ### Community 46 - "3D Rendered Scene with Geometric Primitives"
 Cohesion: 0.28
 Nodes (8): Blue Hemisphere, Green Vertical Plane, Ambient Light Source, Pink Rectangular Prism, Red Vertical Plane, 3D Rendered Scene with Geometric Primitives, White Rectangular Prism, Yellow Cube
 
-### Community 47 - "Rect"
-Cohesion: 0.09
-Nodes (26): Kind, door, entrance, glazed, lift, open, PlanDoor, PlanRoom (+18 more)
+### Community 47 - "Bool"
+Cohesion: 0.04
+Nodes (59): BuildingTier, .top, CityPlan.Rect, .area, FloorPlan, .height, Kind, door (+51 more)
 
 ### Community 48 - "MatFnKind"
-Cohesion: 0.04
-Nodes (54): MatLink, MatFnEnv, MatFnExpr, MatFnKind, abs, add, atan2, clamp (+46 more)
+Cohesion: 0.03
+Nodes (60): expr, LabCheck, denoise, direct, gi, specular, MatLink, MatFnEnv (+52 more)
 
-### Community 49 - "ScatterNodes"
-Cohesion: 0.22
-Nodes (4): TriangleBVH, ScatterNodes, Triangles, .count
+### Community 49 - "nodes"
+Cohesion: 0.15
+Nodes (5): BotConceptDesign.Part, TriangleBVH, nodes, Triangles, .count
 
 ### Community 50 - "SettingsTable.swift"
-Cohesion: 0.10
-Nodes (31): BuildingSceneSettings.Layout, BuildingSceneSettings.Sides, .envName, BuildingSceneSettings.View, CarSettings.Demo, CharacterSceneSettings.HairMode, CharacterSceneSettings.Layout, CharacterSceneSettings.Pose (+23 more)
+Cohesion: 0.03
+Nodes (80): CityStyle, mixed, modern, office, oldtown, residential, .title, warehouse (+72 more)
 
 ### Community 51 - ".of"
 Cohesion: 0.08
-Nodes (17): dropW(), quatConjugate(), quatMultiply(), quatRotate(), quatToSIMD(), integrate(), stepAngular(), stepVelocity() (+9 more)
+Nodes (13): GPUNeuralBody, GPUNeuralParams, BodyConstants, SurrogateNetwork, EpisodeMotion, LoadedEpisode, Rollout, Timing (+5 more)
 
-### Community 52 - ".write"
-Cohesion: 0.06
-Nodes (24): Card, LeafAnchor, LeafRecipe, .sheetName, LeafShape, blade, kite, needle (+16 more)
+### Community 52 - "Foliage"
+Cohesion: 0.05
+Nodes (36): .graph, .catalog, .sets, Flora, .index, Placed, assembly, flat (+28 more)
 
 ### Community 53 - "3D Geometric Test Scene"
 Cohesion: 0.29
 Nodes (7): Box Geometric Primitive, Cube Geometric Primitive, Global Illumination and Reflections, Colored Materials, 3D Geometric Test Scene, Sphere Geometric Primitive, Ray Tracing Stress Test Reference
 
-### Community 54 - "Image"
-Cohesion: 0.05
-Nodes (53): BButton, .body, BCheck, .body, BlenderTheme, BNumber, .body, BPanel (+45 more)
+### Community 54 - "Modifier"
+Cohesion: 0.07
+Nodes (39): BButton, BCheck, BlenderTheme, BNumber, .body, BPanel, .body, BPicker (+31 more)
 
 ### Community 55 - "Color Bleeding from Walls to Objects"
 Cohesion: 0.40
@@ -820,316 +853,312 @@ Nodes (5): Albedo Reference Image 1.5x, Color Palette Distribution, Geometric Sh
 Cohesion: 0.40
 Nodes (5): Geometric Complexity, Lighting Quality and Shadows, Material Properties and Colors, Direct Lighting Reference Render, Rendering Stress Test
 
-### Community 59 - "PainterStatus"
-Cohesion: 0.08
-Nodes (15): .currentObject, Object, PainterGPU, PainterStatus, PainterStep, brush, fill, mode (+7 more)
+### Community 59 - "Growth"
+Cohesion: 0.06
+Nodes (26): Manual Edit (2026-10-30), GrowInspector, .body, ManualEditInspector, .plantLine, .spreadRows, .toolHelp, .content (+18 more)
 
-### Community 60 - "Float"
+### Community 60 - ".qrot"
 Cohesion: 0.05
-Nodes (32): ContactProbe, Edge, .samples, Kind, box, capsule, cell, cone (+24 more)
+Nodes (33): Done, Not done / not checked, .samples, Kind, box, capsule, cell, cone (+25 more)
 
 ### Community 61 - "Surface.metal"
-Cohesion: 0.03
-Nodes (114): backdropOn(), backdropSample(), bindLightSampling(), bindShading(), carDamage(), cascadeEmission(), cascadeEmitterReach(), cascadeReachToward() (+106 more)
+Cohesion: 0.04
+Nodes (79): The hang that is left (2026-10-18, main at `00126b3` with the SDF boxes' IDs fixed, as `827533b` on main), glassKernel(), glassReflection(), makeRay(), ggxFromDirection(), particleCollideScene(), pickKernel(), rcTraceMergeKernel() (+71 more)
 
 ### Community 62 - "ModelingModel"
 Cohesion: 0.06
 Nodes (31): AmountModal, .hints, .name, BoxSelectModal, .hints, .name, CircleSelectModal, .hints (+23 more)
 
 ### Community 63 - "MatPlan"
-Cohesion: 0.06
-Nodes (17): MatArgs, MatEngine, .cacheStats, MatOutputs, .all, MatResult, choice, .channels (+9 more)
+Cohesion: 0.07
+Nodes (9): made, MatArgs, MatEngine, .cacheStats, MatOutputs, .all, MatResult, MatPlan (+1 more)
 
 ### Community 64 - "Direct Rendering Stress Test 32"
 Cohesion: 0.60
 Nodes (4): 3D Geometry Rendering, Direct Rendering Technique, Complex Lighting Environment, Direct Rendering Stress Test 32
 
 ### Community 65 - ".undo"
-Cohesion: 0.19
-Nodes (7): ByteReader, Channel, Damaged, DCTRows, EXRCodecs, EXRDecoder, Unsupported
+Cohesion: 0.07
+Nodes (32): Compression, ByteReader, Channel, Compression, dwaa, dwab, .linesPerChunk, none (+24 more)
 
 ### Community 67 - "Geometric Objects (Box, Cube, Sphere)"
 Cohesion: 1.00
 Nodes (3): Geometric Objects (Box, Cube, Sphere), Point Light Source, Shadow Casting on Surfaces
 
-### Community 72 - "Double"
-Cohesion: 0.09
-Nodes (17): Double, Block, City, Flora, Ground, Heavens, .adaptation, .light (+9 more)
+### Community 72 - "World"
+Cohesion: 0.06
+Nodes (23): Edge, .level, Pond, WorldWater, WorldWaterField, Block, City, Flora (+15 more)
 
 ### Community 73 - "Scene"
 Cohesion: 0.06
-Nodes (7): Scene, Scene, Scene, Scene, Scene, Scene, .sdfShapes
+Nodes (7): Scene, Scene, Scene, Scene, Scene, .sdfShapes, PhysicsSettings
 
 ### Community 74 - "ObjectInspectorModel"
-Cohesion: 0.06
-Nodes (22): .assetReference, ObjectInspectorHost, ObjectInspectorModel, .isProcedural, .rows, RendererController, .placed, Row (+14 more)
+Cohesion: 0.09
+Nodes (16): ObjectInspectorHost, ObjectInspectorModel, .furniture, .hasRecipe, .isProcedural, .rows, RendererController, .placed (+8 more)
 
 ### Community 75 - "EngineCore"
 Cohesion: 0.02
-Nodes (7): CPhysicsAtomics, EngineCore, Foundation, Modeling, NeuralPhysics, Procedural, simd
+Nodes (6): CPhysicsAtomics, Darwin, EngineCore, Foundation, Modeling, simd
 
 ### Community 76 - "VFXEffect"
-Cohesion: 0.08
-Nodes (19): Phase 1 (graph model, code generator, compile, interpreter, ports): done, at check-in 1, .focusedEmitter, .template, choice, Kind, plume, vortex, VFXEffect (+11 more)
+Cohesion: 0.03
+Nodes (58): Phase 1 (graph model, code generator, compile, interpreter, ports): done, at check-in 1, .e, VFXNodeView, .body, VFXPinDot, .focusedEmitter, .template, .allIDs (+50 more)
 
 ### Community 77 - "MuscleAtlas"
-Cohesion: 0.09
-Nodes (16): .programme, Bone, CharacterRig, BodyMarks, BodySurface, .bounds, Mark, Muscle (+8 more)
+Cohesion: 0.10
+Nodes (13): .programme, Bone, CharacterRig, BodyMarks, BodySurface, .bounds, Mark, Muscle (+5 more)
 
-### Community 78 - "Flora"
-Cohesion: 0.12
-Nodes (12): .catalog, .sets, Flora, .geometry, .index, Placed, assembly, flat (+4 more)
+### Community 78 - "TextureStreamer"
+Cohesion: 0.09
+Nodes (13): Entry, Level, SparseMapping, TextureStreamer, .details, .levelProgress, .residentLevels, .summary (+5 more)
 
 ### Community 79 - "RoomType"
-Cohesion: 0.06
-Nodes (33): CityPlan.Rect, .area, RoomType, backroom, bath, bedroom, corridor, dining (+25 more)
-
-### Community 80 - ".compile"
-Cohesion: 0.12
-Nodes (9): Pipelines: `Pipelines.swift`, finish, KernelVariants, .count, .pending, Key, PipelineCache, .count (+1 more)
+Cohesion: 0.07
+Nodes (32): RoomType, backroom, bath, bedroom, corridor, dining, entrance, hall (+24 more)
 
 ### Community 81 - "ab.sh"
 Cohesion: 0.70
 Nodes (4): check_bin(), run(), ab.sh script, usage()
 
 ### Community 82 - "SettingsTable"
-Cohesion: 0.08
-Nodes (26): GameScenes, .sceneRows, ReferenceSettings, Control, checkbox, custom, popup, slider (+18 more)
+Cohesion: 0.07
+Nodes (35): .body, GameScenes, .sceneRows, DirectLightMode, exact, megalights, sampled, .title (+27 more)
 
-### Community 83 - "ProcCook"
-Cohesion: 0.10
-Nodes (17): ProcCook, ProcCookError, .description, cos, sin, namePatternMatches(), parallelChunks(), at (+9 more)
+### Community 83 - "ProcGeo"
+Cohesion: 0.04
+Nodes (55): ProcSpreadsheet, .body, .shown, .parent, ProcCook, ProcCookError, .description, AttributeClass (+47 more)
 
 ### Community 84 - "Intersect.metal"
 Cohesion: 0.04
-Nodes (90): plantKeep(), anyHit(), assumeCurves(), assumeCurveShape(), boxCandidate(), candidate(), candidatePart(), card() (+82 more)
+Nodes (90): anyHit(), assumeCurves(), assumeCurveShape(), boxCandidate(), candidate(), candidatePart(), card(), closestDistance() (+82 more)
 
-### Community 85 - "DemolitionBlueprint"
-Cohesion: 0.06
-Nodes (31): FloorPlan, .height, Block, DemolitionBlueprint, Kind, column, doorHead, furniture (+23 more)
+### Community 85 - "Int"
+Cohesion: 0.02
+Nodes (78): Key, PipelineCache, .count, Maps, ProceduralTextures, SurfaceKind, asphalt, brick (+70 more)
 
 ### Community 86 - "TerrainIO"
-Cohesion: 0.09
-Nodes (19): .body, Failure, .description, empty, unreadable, unwritable, Format, exr (+11 more)
+Cohesion: 0.11
+Nodes (18): Failure, .description, empty, unreadable, unwritable, Format, exr, .fileExtension (+10 more)
 
-### Community 87 - "VFXLayout"
-Cohesion: 0.06
-Nodes (31): .e, VFXCanvasView, .body, VFXColors, VFXEmitterView, .body, .program, VFXNodeSearch (+23 more)
+### Community 87 - "VFXFamily"
+Cohesion: 0.22
+Nodes (9): VFXFamily, attribute, curve, input, logic, math, noise, value (+1 more)
 
 ### Community 88 - "ColliderGrid"
 Cohesion: 0.16
 Nodes (7): ColliderGrid, Input, Moving, Walker, .eyePosition, .height, WalkerTests
 
 ### Community 89 - "ProjectGraph"
-Cohesion: 0.08
-Nodes (14): Edge, EdgeKind, child, generatedFrom, runtime, sharedAsset, source, .title (+6 more)
+Cohesion: 0.11
+Nodes (15): Edge, EdgeKind, child, generatedFrom, runtime, sharedAsset, source, .title (+7 more)
 
-### Community 90 - "numpy"
+### Community 90 - "sys"
 Cohesion: 0.02
-Nodes (41): capture(), flicker(), fmt(), load(), mean_luminance(), pick_up_refs(), psnr(), ref() (+33 more)
+Nodes (77): bmp_pixels(), main(), psnr(), request(), saved_settings(), bmp_pixels(), main(), psnr() (+69 more)
 
-### Community 91 - "Interior"
-Cohesion: 0.08
-Nodes (27): SurfaceMaterial, .uvScale, StairPlan, .entry, .well, SplitMix64, Collider, Door (+19 more)
+### Community 91 - ".buildWorld"
+Cohesion: 0.04
+Nodes (42): SurfaceMaterial, .uvScale, BuildingStyle, .isOffice, WindowStyle, SplitMix64, Collider, Door (+34 more)
 
-### Community 92 - "NeighbourMLP"
-Cohesion: 0.07
-Nodes (19): .arrays, Config, NeighbourMLP, .parameterCount, Failure, badFormat, .description, missingKey (+11 more)
+### Community 92 - "Surrogate"
+Cohesion: 0.06
+Nodes (22): NeuralModels, .arrays, Config, NeighbourMLP, .parameterCount, Surrogate, Failure, badFormat (+14 more)
 
 ### Community 93 - "ProjectGraphTests"
-Cohesion: 0.08
-Nodes (6): edits, SceneOverrides, .folder, .structural, Host, ProjectGraphTests
+Cohesion: 0.11
+Nodes (5): edits, SceneOverrides, .folder, .structural, ProjectGraphTests
 
 ### Community 94 - "Physics"
-Cohesion: 0.07
-Nodes (10): Buildings, Characters, Effects, Landscape, Materials, MetalFX, Physics, Plants (+2 more)
-
-### Community 95 - "Kind"
 Cohesion: 0.06
-Nodes (30): Blend, add, .id, lerp, max, min, multiply, replace (+22 more)
+Nodes (12): Buildings, Characters, Editors, Effects, Game, Landscape, Materials, MetalFX (+4 more)
 
-### Community 96 - "quatRotate"
-Cohesion: 0.04
-Nodes (60): crowdHairKernel(), CrowdHairRoot, bary, vertices, CrowdJoint, inverseBindRotation, inverseBindTranslation, local (+52 more)
+### Community 95 - "Blend"
+Cohesion: 0.11
+Nodes (13): Blend, add, .id, lerp, max, min, multiply, replace (+5 more)
+
+### Community 96 - "Crowd.metal"
+Cohesion: 0.03
+Nodes (72): crowdHairKernel(), CrowdHairParams, curveBase, firstOffset, firstStrand, followsHead, pad0, pad1 (+64 more)
 
 ### Community 97 - "LayoutTree"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (12): Cell, ConeTreeLayout, ForceLayout, .isSettled, .linkEnergy, LayoutTree, .count, .depths (+4 more)
 
 ### Community 98 - "Config"
 Cohesion: 0.05
-Nodes (19): Benchmark modes: `Benchmark+Modes.swift`, .current, Config, Event, callLift, flashlight, key, lights (+11 more)
+Nodes (16): Benchmark modes: `Benchmark+Modes.swift`, Benchmark modes: `Benchmark+Modes.swift`, .current, Config, Event, callLift, flashlight, key (+8 more)
 
-### Community 99 - "Batch"
-Cohesion: 0.03
-Nodes (57): bench(), check(), floor(), kernels(), main(), apply(), rollout(), rounds() (+49 more)
+### Community 99 - "Rollout"
+Cohesion: 0.02
+Nodes (82): bench(), check(), floor(), kernels(), main(), apply(), rollout(), rounds() (+74 more)
 
-### Community 100 - "VFXBlock"
-Cohesion: 0.08
-Nodes (4): VFXSummary, .body, .swiftSource, VFXBlock
+### Community 100 - "Metal3Pass"
+Cohesion: 0.09
+Nodes (4): Metal3Pass, .declarationScope, Key, ParticleTests
 
 ### Community 101 - "Scene"
-Cohesion: 0.06
-Nodes (18): Done, Scene, .drawnPhysics, .movingInstances, .physicsBreaks, .physicsGrab, Drawn, PhysicsPool (+10 more)
+Cohesion: 0.04
+Nodes (40): A loop over a class's array, A Metal object's ID or a resource list, asked once, Fast-subset patterns, from this repo, Finding a loop's name for hot-functions.txt, In parts on every core, Kinds without protocols, Per-frame arrays without allocation, Structural changes between frames (+32 more)
 
-### Community 102 - "waterKernel"
-Cohesion: 0.10
-Nodes (28): waterApplyKernel(), waterAssembleKernel(), waterCausticOffset(), WaterCausticParams, pad0, pad1, pad2, sun (+20 more)
+### Community 102 - "PhysicsGPUTypes.swift"
+Cohesion: 0.07
+Nodes (15): GPUFleshFibre, GPUFleshHeader, GPUFleshPin, GPUHairGroup, GPUHairParams, GPUHairStrand, GPULooseParams, GPUMuscle (+7 more)
 
 ### Community 103 - "uint4"
 Cohesion: 0.03
-Nodes (70): physBlast(), PhysicsCloth, grid, previous, PhysicsFractureCommand, direction, info, origin (+62 more)
+Nodes (76): PhysicsCloth, grid, previous, PhysicsFractureCommand, direction, info, origin, PhysicsFractureNode (+68 more)
 
 ### Community 104 - "ProcExpr"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (12): ProcExpr, attribute, binary, call, name, number, .references, string (+4 more)
 
-### Community 105 - "MLX"
-Cohesion: 0.11
-Nodes (9): MLX, MLXNN, MLXOptimizers, FeatureLayout, .neighbours, NeuralPhysics, cross3(), finetuneArrays() (+1 more)
+### Community 105 - "XCTest"
+Cohesion: 0.04
+Nodes (6): MLX, MLXNN, NeuralPhysics, Procedural, NeuralPhysics, XCTest
 
 ### Community 106 - "String"
-Cohesion: 0.03
-Nodes (65): Section, Column, VFXForce, all, library, off, ParticleTextures.Kind, .name (+57 more)
+Cohesion: 0.02
+Nodes (88): done, ModelingHost, ModelSource, RendererModelingHost, .metalDevice, VFXSummary, .body, .swiftSource (+80 more)
 
 ### Community 107 - "pathTraceKernel"
-Cohesion: 0.04
+Cohesion: 0.05
 Nodes (67): pathTraceKernel(), PathTraceParams, bounds, config, samples, ptEval(), PTFog, bounds (+59 more)
 
-### Community 108 - "json"
-Cohesion: 0.04
-Nodes (39): Driving a running app, Reference, Rules, bmp_pixels(), main(), psnr(), request(), saved_settings() (+31 more)
+### Community 108 - "neuralphysics/tests/test_model.py"
+Cohesion: 0.22
+Nodes (3): _graph(), test_matches_gnninference_on_fixtures(), test_two_forwards_same_bits()
 
-### Community 109 - ".partners"
-Cohesion: 0.05
-Nodes (22): Big worlds (branch `claude/cpu-physics-big-worlds`), Fast settling (branch `claude/fast-settling`), Multithreaded CPU physics: handoff, Next (toward bigger worlds), Not done / not checked, Settling in a frame (branch `claude/cpu-settle-frame`), Traps, Fast settling: Automatic on the CPU, CPU dust (branch `claude/fast-settling`) (+14 more)
+### Community 109 - "PhysicsStepper"
+Cohesion: 0.04
+Nodes (30): Big worlds (branch `claude/cpu-physics-big-worlds`), Fast settling (branch `claude/fast-settling`), Multithreaded CPU physics: handoff, Next (toward bigger worlds), Settling in a frame (branch `claude/cpu-settle-frame`), Traps, Fast settling: Automatic on the CPU, CPU dust (branch `claude/fast-settling`), SIMD16 (+22 more)
 
 ### Community 110 - "CharacterEditorModel"
-Cohesion: 0.03
-Nodes (44): CharacterDNA, .key, look, CharacterParam, CharacterParams, .faceSections, Group, bones (+36 more)
+Cohesion: 0.11
+Nodes (13): CharacterCatalog, .fingerprint, .launch, CharacterEditorModel, .dna, .index, .inWorkshop, .isBuiltIn (+5 more)
 
 ### Community 111 - "ConeTreeView"
 Cohesion: 0.09
 Nodes (10): ConeMetalView, ConeOrbit, ConeTreeRenderer, ConeTreeView, .body, Disc, float4x4, Matrices (+2 more)
 
-### Community 112 - "SceneChange"
-Cohesion: 0.05
-Nodes (33): A loop over a class's array, A Metal object's ID or a resource list, asked once, Fast-subset patterns, from this repo, Finding a loop's name for hot-functions.txt, In parts on every core, Kinds without protocols, Per-frame arrays without allocation, Structural changes between frames (+25 more)
-
-### Community 113 - "Shaders.metal"
+### Community 112 - "SceneBehaviour"
 Cohesion: 0.04
-Nodes (49): mipDown2DArrayKernel(), mipDown2DKernel(), PickRay, direction, origin, proceduralMaterial(), procLinear(), ProcSample (+41 more)
+Nodes (30): Before calling a scene done, Rules, Scene switching, Interludes timing out after a switch (2026-10-26): not a hang, Metal 4 GPU hangs: handoff (2026-10-16), Reproducing, Results (showcase, its realism toggled or held, 12 settings of 90 frames a run; runs with a hang of our own), Still open (+22 more)
+
+### Community 113 - "SDFNode"
+Cohesion: 0.08
+Nodes (33): sdfEval(), sdfJoin(), sdfMarch(), SDFNode, k, kind, material, op (+25 more)
 
 ### Community 114 - "xyz"
-Cohesion: 0.07
-Nodes (53): narrow_pairs(), advance_kernel(), capture_kernel(), finite3(), finite4(), hold_kernel(), integrate_turn(), move_kernel() (+45 more)
+Cohesion: 0.06
+Nodes (57): _Buffers, narrow_pairs(), advance_kernel(), capture_kernel(), finite3(), finite4(), hold_kernel(), integrate_turn() (+49 more)
 
 ### Community 115 - "ParticleTrace.metal"
-Cohesion: 0.36
-Nodes (12): particleAcross(), particleBillboard(), particleCatmullRom(), particleCollect(), particleCollectTrails(), particleFlags(), particleGather(), particleScatterPass() (+4 more)
+Cohesion: 0.08
+Nodes (46): particleAcross(), particleBillboard(), particleCatmullRom(), particleCollect(), particleCollectTrails(), particleFlags(), ParticleFragment, alpha (+38 more)
 
 ### Community 117 - "ContactSource"
-Cohesion: 0.10
-Nodes (12): ContactSource, narrow, probe, Dataset, .indexURL, DatasetError, DatasetIndex, DatasetSplit (+4 more)
+Cohesion: 0.08
+Nodes (14): LocalIds, MeshClusterizer, ContactSource, narrow, probe, Dataset, .indexURL, DatasetError (+6 more)
 
-### Community 118 - "ProcGraph"
-Cohesion: 0.04
-Nodes (40): Not done / next, .locked, MaterialSlot, Cooked, Meta, ProcAsset, ProcEnvironment, EditError (+32 more)
+### Community 118 - "ProcParam"
+Cohesion: 0.03
+Nodes (41): .assetReference, ProcInterfaceEditor, .body, .current, .list, .problem, .title, ProcInterfaceTarget (+33 more)
 
-### Community 119 - "MaterialLibraryList"
-Cohesion: 0.07
-Nodes (15): Material3DPanel, .body, .body, MaterialLibraryList, .centre, MaterialStatusLine, .body, MaterialToolbar (+7 more)
+### Community 119 - ".read"
+Cohesion: 0.13
+Nodes (7): Format, exr, png16, png8, .suffix, MatExport, PainterPixels
 
 ### Community 120 - ".buildVGLab"
-Cohesion: 0.20
-Nodes (5): Scene, Scene, VGLab, GridLook, Scene
+Cohesion: 0.15
+Nodes (9): Model, bench, golem, maiden, owl, Scene, VGLab, GridLook (+1 more)
 
-### Community 121 - "SIMD3"
-Cohesion: 0.05
-Nodes (20): SDFVolume, .hi, Geo, SIMD3, .envText, .surfaceCapacity, Pose, FluidSystem (+12 more)
+### Community 121 - "FluidSystem"
+Cohesion: 0.07
+Nodes (24): .surfaceCapacity, FluidSystem, .capacity, .cell, .dims, .domain, .mostPouredInAGroup, .mpmBlocks (+16 more)
 
 ### Community 122 - "same.sh"
 Cohesion: 0.83
 Nodes (3): run(), same.sh script, usage()
 
 ### Community 123 - "AttributeValues"
-Cohesion: 0.08
-Nodes (21): Attribute, AttributeTable, .byteSize, .groupNames, .isEmpty, .names, AttributeValues, .byteSize (+13 more)
+Cohesion: 0.06
+Nodes (32): Attribute, AttributeTable, .byteSize, .groupNames, .isEmpty, .names, AttributeType, .components (+24 more)
 
 ### Community 125 - "PlantSwiftParser"
 Cohesion: 0.07
-Nodes (22): PlantTree, array, bool, .json, null, number, object, string (+14 more)
+Nodes (16): PlantLiteral, PlantTree, array, bool, .json, null, number, object (+8 more)
 
 ### Community 126 - "megaLightsSampleKernel"
 Cohesion: 0.07
 Nodes (29): groupElement(), inwardPlane(), megaLightReach(), megaLightsCullKernel(), megaLightsElement(), megaLightsHashBit(), megaLightsMark(), MegaLightsOwned (+21 more)
 
-### Community 127 - ".finishTerrainScatter"
-Cohesion: 0.14
-Nodes (13): ScatterRule, Source, building, mesh, plant, rock, .title, Candidate (+5 more)
+### Community 127 - "TerrainLayer"
+Cohesion: 0.10
+Nodes (17): ScatterRule, Source, building, mesh, plant, rock, .title, TerrainLayer (+9 more)
 
 ### Community 128 - "ModelingAction"
 Cohesion: 0.02
 Nodes (85): KeyChord, .description, ModelingAction, addMenu, applyMenu, bevel, boxSelect, bridge (+77 more)
 
-### Community 129 - "WorldWater"
-Cohesion: 0.17
-Nodes (7): Edge, .level, Pond, WorldWater, .buckets, .particleBuckets, ceil
+### Community 129 - ".rings"
+Cohesion: 0.12
+Nodes (8): BotConceptContour, BotConceptElevationFit, Slice, .bounds, .valid, Station, BotConceptDesign.Part, ceil
 
 ### Community 130 - "MeshTopology"
-Cohesion: 0.05
-Nodes (24): .loops, EditMesh, EditMesh, .eulerCharacteristic, MeshTopology, CatmullClark, EditMesh, EditMesh (+16 more)
+Cohesion: 0.06
+Nodes (23): .loops, EditMesh, .eulerCharacteristic, MeshTopology, CatmullClark, EditMesh, DeleteKind, edges (+15 more)
 
 ### Community 131 - "Crowd"
 Cohesion: 0.08
-Nodes (20): GPUJointMatrix, GPUPoseSlot, GPUSkinVertex, Crowd, .liveStates, Hair, Motion, .isBlend (+12 more)
+Nodes (23): .bindPoses, GPUJoint, .parent, GPUJointMatrix, GPUPoseSlot, Crowd, .liveStates, Face (+15 more)
 
 ### Community 132 - "SculptController"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (9): BrushSizeModal, .hints, .name, SculptController, .triangleCount, .vertexCount, VoxelSizeModal, .hints (+1 more)
 
 ### Community 133 - "Foliage.metal"
 Cohesion: 0.08
 Nodes (39): boneAngle(), bucketPhase(), coverLean(), meanGust(), partBones(), partDirection(), partPoint(), partWind() (+31 more)
 
-### Community 134 - "GraphTensors"
-Cohesion: 0.09
-Nodes (11): Module, GraphTensors, Config, ContactGNN, GNNBlock, GNNRound, arrays(), maskedLoss() (+3 more)
+### Community 134 - "ContactGNN"
+Cohesion: 0.15
+Nodes (6): Module, Config, ContactGNN, GNNBlock, GNNRound, ContactGNNTests
 
-### Community 135 - "Role"
+### Community 135 - "FurnitureItem"
 Cohesion: 0.06
-Nodes (36): Furnisher, Light, Prefer, any, away, corner, middle, window (+28 more)
+Nodes (39): .parts, FurnitureItem, .collisionBoxes, .mainRole, Part, block, box, cylinder (+31 more)
 
-### Community 136 - "VFXParam"
-Cohesion: 0.05
-Nodes (26): Key, bool, color, curve, float, gradient, int, names (+18 more)
+### Community 136 - "TerrainBrush"
+Cohesion: 0.12
+Nodes (15): TerrainBrush, TerrainDab, TerrainSculpt, TerrainStroke, TerrainUndoRecord, .bytes, ErosionSettings, Kind (+7 more)
 
 ### Community 137 - "MaterialGraph"
-Cohesion: 0.12
-Nodes (9): MaterialGraph, MatBuilder, MaterialLibrary, .names, MaterialLibrary, Ref, MaterialLibrary, split (+1 more)
+Cohesion: 0.13
+Nodes (11): MaterialGraph, MatBuilder, .graph, MaterialLibrary, .names, MatLayout, MaterialLibrary, Ref (+3 more)
 
 ### Community 138 - "SceneOutline"
-Cohesion: 0.14
-Nodes (9): Container, OutlineBuilder, Scene, Box, .aabb, .center, SceneOutline, AppliedOverrides (+1 more)
+Cohesion: 0.18
+Nodes (7): Container, OutlineBuilder, Scene, Box, .aabb, .center, SceneOutline
 
 ### Community 139 - "Key"
-Cohesion: 0.04
-Nodes (45): MatSizeChoice, .title, Key, absolute, alphaCutoff, anisotropy, anisotropyRotation, aoStrength (+37 more)
+Cohesion: 0.05
+Nodes (37): Key, absolute, alphaCutoff, anisotropy, anisotropyRotation, aoStrength, at, bits (+29 more)
 
-### Community 140 - "Int"
-Cohesion: 0.02
-Nodes (43): TextureSource, .identity, .rawPixels, Entry, Level, SparseMapping, TextureStreamer, .details (+35 more)
+### Community 140 - "LoadActivity"
+Cohesion: 0.09
+Nodes (13): Job, .heading, LoadActivity, .onChange, LoadJob, .isCancelled, LoadStep, .isCancelled (+5 more)
 
 ### Community 141 - "FluidSurface.metal"
-Cohesion: 0.19
-Nodes (18): fluidCorner(), FluidSurface, dims, field, lo, mesh, triangles, fluidSurfaceBlurKernel() (+10 more)
+Cohesion: 0.35
+Nodes (12): fluidCorner(), fluidSurfaceBlurKernel(), fluidSurfaceCell(), fluidSurfaceClearKernel(), fluidSurfaceCoords(), fluidSurfaceCountKernel(), fluidSurfaceEdges(), fluidSurfaceNode() (+4 more)
 
-### Community 142 - "GLTFLoader"
+### Community 142 - "Decodable"
 Cohesion: 0.06
-Nodes (47): Accessor, Anisotropy, AnyDecodable, Asset, Buffer, BufferView, Document, DocumentExtensions (+39 more)
+Nodes (54): Accessor, Anisotropy, AnyDecodable, Asset, Buffer, BufferView, Document, DocumentExtensions (+46 more)
 
 ### Community 143 - "DayBar"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (14): DayBar, .isEnabled, DayClock, .cycle, DayPreset, dawn, night, noon (+6 more)
 
 ### Community 144 - "SpinModal"
@@ -1138,35 +1167,35 @@ Nodes (11): EdgeSlideModal, .hints, .name, SpinModal, .hints, .name, .worldAxis,
 
 ### Community 145 - "PaintDocument"
 Cohesion: 0.05
-Nodes (41): BrushInspector, .body, ChannelToggles, .body, colourBinding(), .body, MaskEditor, .body (+33 more)
+Nodes (31): .url, PaintChannel, .bit, color, emissive, height, .id, .isColor (+23 more)
 
 ### Community 146 - "ParticleTextures"
-Cohesion: 0.05
-Nodes (36): GPUParticleRender, Fragment, ParticleEvent, .seed, .spawn, ParticleMath, Rng, .flags (+28 more)
+Cohesion: 0.07
+Nodes (26): .flags, .gpuEmitters, Shape, box, .code, disc, point, .radius (+18 more)
 
 ### Community 147 - "Measuring MetalRenderer"
-Cohesion: 0.12
-Nodes (13): A/B protocol, Kernel variants, Measuring MetalRenderer, Narrowing and overriding, Proving a refactor changed nothing, Scorers and other tools, Settings, names and lists, Timings (+5 more)
+Cohesion: 0.10
+Nodes (15): A/B protocol, Kernel variants, Measuring MetalRenderer, Narrowing and overriding, Reading the table, Before declaring done, Checklist: offline builders (BVH, simplifier, clusterizer, VG pages, textures), Checklist: per-frame CPU / encoding (details: [references/cpu-swift.md](references/cpu-swift.md)) (+7 more)
 
 ### Community 148 - "RenderView"
-Cohesion: 0.08
-Nodes (3): RenderView, .acceptsFirstResponder, .captured
+Cohesion: 0.07
+Nodes (4): InputHandler, RenderView, .acceptsFirstResponder, .captured
 
-### Community 149 - "particleLightKernel"
+### Community 149 - "viewDirection"
 Cohesion: 0.11
-Nodes (21): Built, Particles: handoff (branch claude/init-branch-94ae07), To do on the M4 Max, Traps found, particleClipDepth(), particleDistortDiscsKernel(), particleDistortKernel(), ParticleDistortParams (+13 more)
+Nodes (22): Built, Particles: handoff (branch claude/init-branch-94ae07), To do on the M4 Max, Traps found, viewDirection(), particleClipDepth(), particleDistortDiscsKernel(), particleDistortKernel() (+14 more)
 
-### Community 150 - ".library"
-Cohesion: 0.06
-Nodes (13): Foliage.SpeciesDef, Body, graph, program, stage, PlantRunner, .showsStems, .showsTwig (+5 more)
+### Community 150 - ".twig"
+Cohesion: 0.11
+Nodes (6): PlantRunner, .showsStems, .showsTwig, PlantProgramTests, .fixture, Float4x4Bits
 
 ### Community 151 - ".writeGraphs"
-Cohesion: 0.09
-Nodes (14): PileStatic, bowl, box, compound, heightfield, plane, ramp, Failure (+6 more)
+Cohesion: 0.21
+Nodes (4): exportFixtures(), FixtureExporter, Pile, .name
 
 ### Community 152 - "BuildingAssembler"
-Cohesion: 0.06
-Nodes (31): Building, .parts, .triangleCount, BuildingAssembler, BuildingGenerator, BuildingSpec, .style, BuildingTier (+23 more)
+Cohesion: 0.04
+Nodes (47): Building, .triangleCount, BuildingAssembler, BuildingGenerator, BuildingSpec, .style, Detail, flat (+39 more)
 
 ### Community 153 - "Curve"
 Cohesion: 0.27
@@ -1174,31 +1203,31 @@ Nodes (7): Curve, .end, .isPoints, linear, points, .start, taper
 
 ### Community 154 - "DebugPanel"
 Cohesion: 0.07
-Nodes (7): DebugPanel, .wasVisible, FlippedView, .isFlipped, FrameGraphView, VGGraphView, cpu
+Nodes (6): DebugPanel, .wasVisible, FlippedView, .isFlipped, FrameGraphView, VGGraphView
 
-### Community 155 - "PlantEditorTests"
-Cohesion: 0.04
-Nodes (23): Checked, Kept on purpose, Leaves up close (2026-10-29), Measured against Unreal's sample trees (2026-10-29), Plants as programs, the graph as Swift (2026-10-30), Plants grown bud by bud: handoff (2026-10-29), The oak grown as Unreal's Mega Plants sample tree (2026-10-30), The oak's leaves as the Mega Plants tree's (2026-10-29) (+15 more)
+### Community 155 - "PlantProgram"
+Cohesion: 0.05
+Nodes (25): Plants as programs, the graph as Swift (2026-10-30), .swiftText, File, .launch, PlantStore, .problems, PlantCompiler, PlantProgramBox (+17 more)
 
 ### Community 156 - "ModelingModel"
-Cohesion: 0.10
-Nodes (16): GizmoHandle, centre, ModelingModel, .gizmoTool, .selectionPivot, Element, edge, face (+8 more)
+Cohesion: 0.06
+Nodes (32): GizmoHandle, centre, ModelingModel, .gizmoTool, .selectionPivot, Element, edge, face (+24 more)
 
 ### Community 157 - "narrow.py"
-Cohesion: 0.07
-Nodes (50): box_distance(), box_gradient(), capsule_distance(), cross3(), direction(), distance(), Geometry, gradient() (+42 more)
+Cohesion: 0.08
+Nodes (47): box_distance(), box_gradient(), capsule_distance(), cross3(), direction(), distance(), Geometry, gradient() (+39 more)
 
 ### Community 158 - "SculptStroke"
-Cohesion: 0.07
-Nodes (13): Modeller: handoff, Not done / next, Verified, SculptBrush, SculptStroke, .grabStart, .mirrors, SculptDrawing (+5 more)
+Cohesion: 0.17
+Nodes (5): SculptBrush, SculptStroke, .grabStart, .mirrors, ModelingSculptTests
 
 ### Community 159 - "MatError"
 Cohesion: 0.09
 Nodes (14): MatError, Imported, Map, albedo, ao, arm, height, metallic (+6 more)
 
 ### Community 160 - "BVHNode"
-Cohesion: 0.10
-Nodes (10): BinScratch, BVHBuilder, BVHNode, Node, Part, built, .count, split (+2 more)
+Cohesion: 0.12
+Nodes (9): BinScratch, BVHBuilder, BVHNode, Node, Part, built, .count, split (+1 more)
 
 ### Community 161 - "CodingKeys"
 Cohesion: 0.05
@@ -1206,11 +1235,11 @@ Nodes (35): CharacterDNA.Hair, CharacterDNA.Look, CharacterDNA.Macro, CodingKeys
 
 ### Community 162 - "SourceWatcher"
 Cohesion: 0.07
-Nodes (14): CoreServices, FileStamps, DevReload, GameReload, DevChange, buildings, code, game (+6 more)
+Nodes (13): CoreServices, DevReload, GameReload, DevChange, buildings, code, game, plants (+5 more)
 
 ### Community 163 - "WaterBody"
-Cohesion: 0.07
-Nodes (18): WaterBody, Bowl, Channel, Flat, SceneWaterMaker, GPUWaterLook, Preset, .id (+10 more)
+Cohesion: 0.06
+Nodes (31): Kind, billow, cellular, constant, curve, fbm, .id, .isSource (+23 more)
 
 ### Community 164 - "related.sh"
 Cohesion: 0.73
@@ -1220,72 +1249,72 @@ Nodes (5): add(), by_folder(), by_name(), related.sh script, usage()
 Cohesion: 0.24
 Nodes (21): bloomDownKernel(), bloomPrefilter(), bloomUpKernel(), blurCone(), blurCylinder(), blurMotion(), circleOfConfusion(), dofKernel() (+13 more)
 
-### Community 166 - "PhysicsCarTelemetry"
-Cohesion: 0.09
-Nodes (22): PhysicsCarTelemetry, bent, broken, centre, coolant, engineDamage, flags, forward (+14 more)
+### Community 166 - "PhysicsCarTune"
+Cohesion: 0.04
+Nodes (48): PhysicsBreakEvent, position, velocity, physCarEvent(), PhysicsCarTelemetry, bent, broken, centre (+40 more)
 
-### Community 167 - "WaterScene"
-Cohesion: 0.05
-Nodes (61): waterAnalyticSlope(), waterAt(), waterCascadeWeights(), waterCaustic(), waterDisplacement(), waterFFTFoam(), waterFFTSlope(), waterFlowPhases() (+53 more)
+### Community 167 - "waterKernel"
+Cohesion: 0.03
+Nodes (89): waterApplyKernel(), waterAssembleKernel(), waterCausticOffset(), WaterCausticParams, pad0, pad1, pad2, sun (+81 more)
 
-### Community 168 - "CharacterLibrary"
-Cohesion: 0.11
-Nodes (8): BlobWriter, CharacterLibrary, Cap, CharacterHairCap, clip, CacheFile, Scene, .cacheURL
+### Community 168 - "FBXError"
+Cohesion: 0.10
+Nodes (9): FBXError, .description, BlobReader, BlobWriter, CharacterLibrary, .directory, Cap, CharacterHairCap (+1 more)
 
 ### Community 169 - "AABB"
 Cohesion: 0.04
-Nodes (40): AABB, .area, .centroid, .isEmpty, Car, CarRig, Scene, Assembly (+32 more)
+Nodes (43): AABB, .area, .centroid, .isEmpty, Car, CarRig, Scene, building (+35 more)
 
-### Community 170 - "float3"
-Cohesion: 0.04
-Nodes (96): Faster GPU steps (branch `claude/gpu-physics-fast`), quatMul(), physAcross(), physAdd(), physAddFound(), physAgree(), physAnchorTurnWeight(), physArea() (+88 more)
-
-### Community 171 - "Species"
+### Community 170 - "length"
 Cohesion: 0.06
-Nodes (20): Age, mature, sapling, young, Bone, Part, Plant, .height (+12 more)
+Nodes (96): Faster GPU steps (branch `claude/gpu-physics-fast`), quatMul(), quatRotate(), physAcross(), physAdd(), physAddFound(), physAgree(), physAnchorTurnWeight() (+88 more)
+
+### Community 171 - ".library"
+Cohesion: 0.05
+Nodes (24): Age, mature, sapling, young, Bone, LeafRecipe, .sheetName, Part (+16 more)
 
 ### Community 172 - "TerrainSnapshot"
-Cohesion: 0.10
-Nodes (11): What exists, TerrainBase, TerrainBaseCache, TerrainField, .grid, TerrainSnapshot, .grid, TerrainTile (+3 more)
+Cohesion: 0.09
+Nodes (14): .fingerprint, .fingerprint, TerrainBaseCache, TerrainField, .grid, TerrainSnapshot, .editsFingerprint, .grid (+6 more)
 
 ### Community 173 - "VirtualBLAS"
-Cohesion: 0.08
-Nodes (16): Built, ClusterInfo, CutInput, Entry, HistorySample, InstanceStats, VirtualBLAS, .history (+8 more)
+Cohesion: 0.07
+Nodes (17): Column, VGInstanceTable, Built, ClusterInfo, CutInput, Entry, HistorySample, InstanceStats (+9 more)
 
 ### Community 174 - "wrcTraceKernel"
 Cohesion: 0.12
 Nodes (16): WorldCacheParams, blend, level, origin, update, wrcBlendKernel(), wrcBorderSource(), wrcCell() (+8 more)
 
 ### Community 175 - ".perform"
-Cohesion: 0.10
-Nodes (3): ModelingModel, ModelingMenu, Modifier
+Cohesion: 0.11
+Nodes (3): ModelingModel, Item, ModelingMenu
 
-### Community 176 - "ModelingModel"
-Cohesion: 0.06
-Nodes (25): Item, ModelingHost, ModelingModel, .activeIndex, .activeObject, .camera, .emulateMiddleButton, .emulateNumpad (+17 more)
+### Community 176 - "FrameInput"
+Cohesion: 0.11
+Nodes (12): dropW(), quatConjugate(), quatMultiply(), quatRotate(), quatToSIMD(), FrameInput, integrate(), Noise (+4 more)
 
-### Community 177 - "SurfaceKind"
-Cohesion: 0.08
-Nodes (17): .cab, Entry, File, PropLibrary, SurfaceKind, asphalt, brick, concrete (+9 more)
+### Community 177 - "botconcept_motion.cpp"
+Cohesion: 0.09
+Nodes (30): Box, hi, lo, clamp01(), cross(), dot(), faceGap2(), motion_gap() (+22 more)
 
 ### Community 178 - "VoxelGrids"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (9): BoxData, VoxelGrids, .buffers, .megabytes, FoliageVoxels, Grid, Piece, Plant (+1 more)
 
 ### Community 179 - "Camera"
 Cohesion: 0.05
-Nodes (31): Checked, Next, Not checked (needs the app, by hand), Project Graph: handoff, Scene navigation (branch `claude/scene-navigation`), Arm, SceneGizmo, .centre (+23 more)
+Nodes (26): Arm, SceneGizmo, .centre, Camera, .forward, .right, .up, .worldToView (+18 more)
 
-### Community 180 - "TerrainBrush"
-Cohesion: 0.05
-Nodes (34): TerrainBrush, TerrainDab, TerrainSculpt, TerrainStroke, TerrainUndoRecord, .bytes, ErosionSettings, Kind (+26 more)
+### Community 180 - "SceneTerrain"
+Cohesion: 0.08
+Nodes (20): BufferCopy, TerrainFrameWork, TerrainGPU, TerrainStatus, TerrainStep, brush, carveRiver, checkBodies (+12 more)
 
 ### Community 181 - "ModelingDocument"
 Cohesion: 0.03
-Nodes (35): ModelingModel, .shading, ModelingModel, ModelingSelection, Scene, ModelingStage, .current, .lastView (+27 more)
+Nodes (26): ModelingModel, ModelingSelection, Scene, GLTFModels, ModelStore, .folder, Failure, noGeometry (+18 more)
 
 ### Community 182 - "TextureSet"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (14): Scans, GeneratedImage, HeightField, Map, albedo, ao, height, normal (+6 more)
 
 ### Community 183 - "VFXOpKind"
@@ -1293,96 +1322,88 @@ Cohesion: 0.04
 Nodes (51): VFXOpKind, abs, add, age, ageOverLife, and, clamp, colorValue (+43 more)
 
 ### Community 185 - "suite.py"
-Cohesion: 0.07
-Nodes (22): _batches(), _body_count(), body_steps(), explode_kernel(), main(), nudge_directions(), _num(), per_world_mean() (+14 more)
+Cohesion: 0.03
+Nodes (39): ContactGNN, GNNBlock, GNNRound, incoming_csr(), load(), save(), segment_sum(), segment_sum_table() (+31 more)
 
 ### Community 186 - "GizmoView"
-Cohesion: 0.09
-Nodes (16): gizmoLinesKernel(), GizmoSegment, a, b, color, GizmoView, aspect, count (+8 more)
+Cohesion: 0.07
+Nodes (21): Next, Phase 3 (preview tools, backdrops, gizmos): done, at check-in 3, The user's choices, Traps found, VFX editor: handoff (branch claude/init-branch-94ae07, PR #54), gizmoLinesKernel(), GizmoSegment, a (+13 more)
 
-### Community 187 - "TerrainLayer"
-Cohesion: 0.09
-Nodes (15): TerrainMap, View, .id, layers, shaded, slope, .title, TerrainLayer (+7 more)
+### Community 187 - ".draw"
+Cohesion: 0.22
+Nodes (7): TerrainMap, View, .id, layers, shaded, slope, .title
 
 ### Community 188 - "Kind"
 Cohesion: 0.06
 Nodes (34): Kind, armchair, basin, bath, bed, bench, bookcase, boxes (+26 more)
 
-### Community 189 - "Lift"
+### Community 189 - "InteriorControls"
 Cohesion: 0.09
 Nodes (16): Door, .colliders, .frame, InteriorControls, .obstacles, Prop, Switch, Button (+8 more)
 
-### Community 190 - "MeshSubdivider"
-Cohesion: 0.09
-Nodes (15): Done (commits on the branch), Material Designer: handoff (branch claude/graphify-update-746c89), Not verified / not done, The user's choices, Traps found, Verified (M1 Max, Metal 3), MeshSubdivider, .longestEdge (+7 more)
+### Community 190 - ".displacedCopy"
+Cohesion: 0.21
+Nodes (5): DisplacedMesh, MatDisplaceArgs, Scene, .displacedMeshSet, .displacementSummary
 
 ### Community 191 - "VFXGizmos"
 Cohesion: 0.08
-Nodes (20): Segment, Target, VFXGizmos, View, dot, normalize, Mode, move (+12 more)
+Nodes (17): PlantManualEditScript, .folder, Segment, Target, VFXGizmos, View, dot, normalize (+9 more)
 
-### Community 192 - "VGMeshArrays"
-Cohesion: 0.14
-Nodes (6): VGMeshArrays, .triangleCount, VGLabShape, VGLabShapes, .all, VGLabShapesTests
+### Community 192 - "VGLabShapes"
+Cohesion: 0.19
+Nodes (4): VGLabShape, VGLabShapes, .all, VGLabShapesTests
 
 ### Community 193 - "exp"
-Cohesion: 0.32
+Cohesion: 0.29
 Nodes (3): HairBSDF, exp, log
 
 ### Community 194 - "WrangleContext"
-Cohesion: 0.09
-Nodes (11): Column, float, int, string, vector2, vector3, vector4, WrangleContext (+3 more)
-
-### Community 195 - ".init"
-Cohesion: 0.16
-Nodes (3): ProjectGraphHost, OutlineStore, .folder
+Cohesion: 0.08
+Nodes (13): PointGrid, Tables, Column, float, int, string, vector2, vector3 (+5 more)
 
 ### Community 196 - "PaintMesh"
-Cohesion: 0.06
-Nodes (28): .chart, at, cos, sqrt, GLBWriter, Symmetry, .id, none (+20 more)
+Cohesion: 0.07
+Nodes (18): .chart, cos, sqrt, GLBWriter, PaintMesh, .triangleCount, UVCheck, Verdict (+10 more)
 
 ### Community 197 - "LightTree"
-Cohesion: 0.12
-Nodes (8): meshLights, GPULight, GPULightTreeNode, LightTree, .byteCount, Scene, .lightTypeMask, LightTreeTests
+Cohesion: 0.10
+Nodes (11): lit, GPULight, GPUNeuralOp, GPURegirReservoir, GPUSolidParams, GPUVGDebug, GPUWaterScene, GPULightTreeNode (+3 more)
 
 ### Community 198 - "SceneKind"
-Cohesion: 0.04
-Nodes (36): 1. Plan, or do it yourself, 2. Write the plan, 3. Tiers, 4. Dispatch, 5. Review each step, 6. Finish, Opus plans, cheaper models implement, .placingScene (+28 more)
+Cohesion: 0.05
+Nodes (32): .forest, .placingScene, SceneDefinition, SceneKind, .cameraFromScene, .dayCycle, .definition, .description (+24 more)
 
-### Community 199 - ".call"
-Cohesion: 0.12
-Nodes (19): Code, constant, ops, Op, binary, column, constant, element (+11 more)
+### Community 199 - "ProcExprContext"
+Cohesion: 0.04
+Nodes (63): Place, node, ProcExprContext, ProcExprState, ProcExprError, .description, Binary, add (+55 more)
 
 ### Community 200 - "PhysicsWorld"
 Cohesion: 0.03
-Nodes (36): Phase 1: done (this branch), Phase 3: done (branch `claude/car-collisions`, stacked on PR #121), What it is, .hasCars, DemolitionState, .active, Rocket, Walker (+28 more)
-
-### Community 201 - "validate.py"
-Cohesion: 0.03
-Nodes (47): _qrot(), Group, main(), validate(), write_log(), MLXAdam, _pick_seeds(), _stop() (+39 more)
+Nodes (38): Phase 1: done (this branch), What it is, ContactRecorder, NeuralStepper, .failures, .hasCars, DemolitionState, .active (+30 more)
 
 ### Community 202 - "ParticleSystem"
-Cohesion: 0.02
-Nodes (58): Next, Phase 3 (preview tools, backdrops, gizmos): done, at check-in 3, The user's choices, Traps found, VFX editor: handoff (branch claude/init-branch-94ae07, PR #54), GPUParticle, GPUParticleCollider, GPUParticleEmitter (+50 more)
+Cohesion: 0.06
+Nodes (29): GPUVFXEmitter, Flags, Orientation, axis, .code, rayFacing, velocity, world (+21 more)
 
 ### Community 203 - "VirtualMesh"
-Cohesion: 0.14
-Nodes (8): AppMain, Cluster, Group, .isRoot, VGCluster, VirtualGeometryBuilder, VirtualMesh, VGStreamerTests
+Cohesion: 0.16
+Nodes (6): Cluster, Group, .isRoot, VGCluster, VirtualGeometryBuilder, VirtualMesh
 
 ### Community 204 - "PlantWorkshopTests"
-Cohesion: 0.14
-Nodes (5): M1 Max numbers, Not checked anywhere, Plant editor: handoff to the M4 Max (2026-10-08), Where things are, PlantWorkshopTests
+Cohesion: 0.08
+Nodes (11): Anti-aliasing at native resolution, Checks, Cost (M1 Max, release, whole frames, `METALRENDERER_BENCH_SPLIT=0`, mode `realism`, off → on), Ground, Lighting and post, Not done / next, Realistic look (terrain, plants, lighting): handoff, Terrain shader (+3 more)
 
 ### Community 205 - "download.py"
 Cohesion: 0.09
 Nodes (21): catalog(), characters(), Client, export(), fetch(), load_json(), log(), main() (+13 more)
 
-### Community 206 - "RendererStatus"
-Cohesion: 0.15
-Nodes (9): RendererController, .buildingPlan, .buildingStats, .cameraPosition, .walker, BuildingStats, RendererStatus, WalkerStatus (+1 more)
+### Community 206 - "CarsGPU"
+Cohesion: 0.11
+Nodes (7): CarsGPU, GPUCar, GPUCarTelemetry, .telemetry, GPUCarTune, World, CarTelemetry
 
 ### Community 207 - "TerrainWaterField"
-Cohesion: 0.13
-Nodes (12): Not done / next, Realistic water: handoff, What exists, Lake, LevelWaterField, River, Sea, TerrainWaterField (+4 more)
+Cohesion: 0.22
+Nodes (8): What exists, Lake, LevelWaterField, River, Sea, TerrainWaterField, WaterField, WaterSample
 
 ### Community 208 - "test_suite.py"
 Cohesion: 0.07
@@ -1393,8 +1414,8 @@ Cohesion: 0.40
 Nodes (5): PhysicsGroup, count, first, last, wide
 
 ### Community 210 - "ProceduralStep"
-Cohesion: 0.06
-Nodes (30): axis, ProceduralStep, add, collapse, definition, dive, expr, extract (+22 more)
+Cohesion: 0.05
+Nodes (33): axis, ProceduralStep, add, collapse, definition, dive, extract, flag (+25 more)
 
 ### Community 211 - "PhysicsPair"
 Cohesion: 0.40
@@ -1405,8 +1426,8 @@ Cohesion: 0.40
 Nodes (5): PhysicsPoseParams, bodies, descriptorStride, pad0, pad1
 
 ### Community 213 - "TerrainDocument"
-Cohesion: 0.09
-Nodes (18): CodingKeys, erosion, format, generator, layers, name, scatter, water (+10 more)
+Cohesion: 0.12
+Nodes (11): What exists, TerrainDocument, Entry, Manifest, TerrainDocuments, .openNames, TerrainStore, .folder (+3 more)
 
 ### Community 214 - ".mesh"
 Cohesion: 0.10
@@ -1421,52 +1442,44 @@ Cohesion: 0.10
 Nodes (16): CharacterKit, Entry, FacePlayer, FaceRig, FaceState, Group, leftEye, leftLowerLid (+8 more)
 
 ### Community 219 - "SceneFile"
-Cohesion: 0.06
-Nodes (28): Promoting a script to a typed tool, CameraRecord, Generator, GeneratorRecord, Kind, rect, sphere, spot (+20 more)
+Cohesion: 0.09
+Nodes (17): CameraRecord, Generator, GeneratorRecord, Kind, rect, sphere, spot, sun (+9 more)
 
-### Community 220 - "FBXFile"
-Cohesion: 0.07
-Nodes (27): Children, Connection, Contents, FBXError, .description, invalid, unsupported, FBXFile (+19 more)
+### Community 220 - "SkinnedCharacter"
+Cohesion: 0.06
+Nodes (35): Children, Connection, Contents, Double, FBXArrayElement, invalid, unsupported, FBXFile (+27 more)
 
 ### Community 221 - "PaintBake"
-Cohesion: 0.13
-Nodes (10): Not verified / next, PaintBake, PaintBakeArgs, PaintBakeJob, .done, PaintGenerateArgs, PaintMaskJob, .done (+2 more)
+Cohesion: 0.12
+Nodes (13): Material Painter: handoff, Not verified / next, Verified (offscreen, tests), PaintBake, PaintBakeArgs, PaintBakeJob, .done, PaintGenerateArgs (+5 more)
 
 ### Community 222 - "ModelingViewportView"
-Cohesion: 0.11
+Cohesion: 0.10
 Nodes (5): ModelingViewport, ModelingViewportView, .acceptsFirstResponder, ViewportPicture, .isFlipped
 
-### Community 223 - "GraphCanvasModel"
-Cohesion: 0.04
-Nodes (29): Box, GraphCanvas, .backgroundDrag, .body, GraphCanvasModel, .zoomLimits, GraphColors, GraphDrags (+21 more)
+### Community 223 - "CGFloat"
+Cohesion: 0.03
+Nodes (54): Box, GraphCanvas, .backgroundDrag, .body, GraphCanvasModel, .zoomLimits, GraphColors, GraphDrags (+46 more)
 
 ### Community 224 - "CarBuffers"
 Cohesion: 0.04
-Nodes (32): Not done in phase 2, Phase 2: breaking and the damage look (branch `claude/car-breaking-damage`), Traps found in phase 2, CarDirector, .timeScale, GPUCar, GPUCarTelemetry, .telemetry (+24 more)
+Nodes (36): A crashed car first seen after a jump in time (Oct 23, branch `claude/car-still-rebuild`), Cars: handoff, Next phases, Not done in P1, Not done in phase 2, Numbers (M1 Max, dev build), Optimisation pass (Oct 23, after the user asked what else could be optimised), Phase 2: breaking and the damage look (branch `claude/car-breaking-damage`) (+28 more)
 
 ### Community 225 - "runEvaluation"
-Cohesion: 0.10
-Nodes (27): Acc, bodyEnergy(), chaosRun(), cost(), evaluate(), JitterSums, Prep, rotationError() (+19 more)
-
-### Community 226 - "BuildingCatalog"
-Cohesion: 0.06
-Nodes (28): Where things are, interior, BuildingMutate, BuildingCatalog, .fingerprint, .launch, BuildingStore, .encoder (+20 more)
-
-### Community 227 - "ScriptCompiler"
-Cohesion: 0.09
-Nodes (9): Failure, ScriptCompiler, .workDirectory, ScriptRunner, .isBusy, .scratch, .workDirectory, ScriptSource (+1 more)
-
-### Community 228 - "SourceTree"
-Cohesion: 0.07
-Nodes (15): .folder, .directory, .folder, .folder, .directory, Assets, SourceTree, .folder (+7 more)
-
-### Community 229 - "rcTraceMergeKernel"
 Cohesion: 0.11
-Nodes (22): Interludes timing out after a switch (2026-10-26): not a hang, Metal 4 GPU hangs: handoff (2026-10-16), Reproducing, Results (showcase, its realism toggled or held, 12 settings of 90 frames a run; runs with a hang of our own), The hang that is left (2026-10-18, main at `00126b3` with the SDF boxes' IDs fixed, as `827533b` on main), The open world and the frame rate (2026-10-17, main at `0e113e4`), rcClearAmbientKernel(), rcEvalSH() (+14 more)
+Nodes (26): Acc, bodyEnergy(), chaosRun(), cost(), evaluate(), JitterSums, Prep, rotationError() (+18 more)
 
-### Community 230 - "ProcNode"
-Cohesion: 0.06
-Nodes (26): Interior lighting (Oct 15), ProcParamRow, .editor, .hasExpression, .hasKeys, .inputInfo, .keyOnFrame, .nodeClass (+18 more)
+### Community 227 - "SceneCommand"
+Cohesion: 0.04
+Nodes (29): Driving a running app, Promoting a script to a typed tool, Reference, Rules, Driving a running app, Promoting a script to a typed tool, Reference, Rules (+21 more)
+
+### Community 229 - "rcSHKernel"
+Cohesion: 0.12
+Nodes (16): 5. Reductions, atomics and threadgroup memory, rcClearAmbientKernel(), rcEvalSH(), rcFilterKernel(), rcGather(), RCParams, grids, interval (+8 more)
+
+### Community 230 - "ProcCooker"
+Cohesion: 0.05
+Nodes (19): Not done / next, Procedural modelling: handoff, Verified, Hasher64, Entry, Pass, Place, network (+11 more)
 
 ### Community 231 - "MaterialCatalog"
 Cohesion: 0.12
@@ -1477,103 +1490,103 @@ Cohesion: 0.12
 Nodes (28): mat_blend(), mat_curve(), mat_gradientMap(), mat_grayscale(), mat_heightBlend(), mat_histogramScan(), mat_hsl(), mat_invert() (+20 more)
 
 ### Community 233 - "BatchLoader"
-Cohesion: 0.05
-Nodes (22): pool, BodyConstants, FeatureBuilder, FrameInput, Noise, GraphBatch, Buffers, GraphWriter (+14 more)
+Cohesion: 0.08
+Nodes (13): pool, FeatureBuilder, GraphBatch, Buffers, GraphWriter, Item, Scale, BatchLoader (+5 more)
 
 ### Community 234 - "PileShape"
 Cohesion: 0.09
 Nodes (20): Scene, .neuralGPUStepper, .neuralStepper, PileScene, PileShape, .boundingRadius, box, capsule (+12 more)
 
-### Community 236 - ".body"
-Cohesion: 0.08
-Nodes (26): CameraPublisher, Axis, horizontal, vertical, Ball, DragButton, .body, FilePanels (+18 more)
-
-### Community 237 - "SkinnedCharacter"
+### Community 236 - "Where things are"
 Cohesion: 0.07
-Nodes (16): Clip, .duration, .loopKeys, Level, .triangleCount, SkinnedCharacter, .bindPoses, .triangleCount (+8 more)
+Nodes (35): Where things are, CameraPublisher, Axis, horizontal, vertical, Ball, DragButton, .body (+27 more)
 
 ### Community 238 - "PaintBrush"
-Cohesion: 0.16
-Nodes (6): sin, PaintBrush, PaintDab, PaintStamps, PaintStrokeDabs, Stencil
+Cohesion: 0.11
+Nodes (15): atan2, sin, .pixels, PaintBrush, PaintDab, PaintStamps, PaintStrokeDabs, Stencil (+7 more)
 
 ### Community 239 - "SkinTextures"
-Cohesion: 0.12
-Nodes (8): Phases, Marks, .key, SkinAtlas, SkinChart, SkinTextures, .versionKey, CharacterSkinTests
+Cohesion: 0.06
+Nodes (17): Phases, Marks, .key, SkinAtlas, SkinChart, SkinTextures, .versionKey, CardSheet (+9 more)
 
-### Community 240 - "NoiseTerrainBase"
-Cohesion: 0.11
-Nodes (10): Stored, .count, mapped, FlatTerrainBase, .fingerprint, Hill, NoiseTerrainBase, .fingerprint (+2 more)
+### Community 240 - "TerrainBase"
+Cohesion: 0.16
+Nodes (6): FlatTerrainBase, Hill, NoiseTerrainBase, TerrainBase, WorldTerrainBase, .fingerprint
 
 ### Community 241 - "CurveEditor"
-Cohesion: 0.18
-Nodes (8): CurveEditor, .canvas, .points, .presetTitle, EditorDrag, EditorDragKey, EnvironmentValues, .editorDrag
+Cohesion: 0.11
+Nodes (13): CurveEditor, .canvas, .points, .presetTitle, EditorDrag, EditorDragKey, EnvironmentValues, .editorDrag (+5 more)
 
-### Community 242 - "SmartMaterial"
-Cohesion: 0.10
-Nodes (10): .body, LayerRow, .body, .summary, .thumbnail, PainterStore, .folder, SmartMaterial (+2 more)
+### Community 242 - "PhysicsGPU"
+Cohesion: 0.06
+Nodes (18): DrawnParams, Group, PhysicsGPU, .carWorld, .concurrent, .empty, .fractures, .hasCloth (+10 more)
 
 ### Community 243 - "vglab.py"
-Cohesion: 0.22
-Nodes (20): add(), bookmark_number(), boundary(), check_cold(), check_cracks(), check_cut_and_memory(), check_fly(), check_lod_error() (+12 more)
+Cohesion: 0.26
+Nodes (19): add(), bookmark_number(), boundary(), check_cold(), check_cracks(), check_cut_and_memory(), check_fly(), check_lod_error() (+11 more)
 
-### Community 244 - "PointGrid"
-Cohesion: 0.11
-Nodes (12): Procedural modelling: handoff, Verified, Where things are, VFXError, FixtureFailure, WorldFailure, sqrt, globMatches() (+4 more)
+### Community 244 - "ParticlesGPU"
+Cohesion: 0.10
+Nodes (8): Build, Counter, Inject, Part, ParticlesGPU, .hasPrograms, .trailShape, Trails
 
-### Community 245 - ".decode"
-Cohesion: 0.15
-Nodes (5): DecodingTable, DWADecoder, EXRImage, Huffman, .data
+### Community 245 - "ParticleMath"
+Cohesion: 0.12
+Nodes (14): GPUParticleCollider, GPUParticleEmitter, GPUParticleField, GPUParticleRender, Fragment, ParticleEvent, .seed, .spawn (+6 more)
 
 ### Community 247 - ".addMaterial"
-Cohesion: 0.07
-Nodes (24): Scene, Scene, Scene, BoothFrame, .outer, LabMaterials, Scene, labDiscMesh() (+16 more)
+Cohesion: 0.08
+Nodes (22): Scene kinds: `SceneKind` in `Settings.swift`, Scene kinds: `SceneKind` in `Settings.swift`, Scene, Scene, Scene, Scene, BoothFrame, .outer (+14 more)
 
-### Community 248 - "TraceScene"
-Cohesion: 0.06
-Nodes (27): TraceScene, cutouts, frame, indices, meshes, opacity, pad2, pad3 (+19 more)
+### Community 248 - "Map"
+Cohesion: 0.04
+Nodes (50): Map, Related tests only, Rules, Run them: `scripts/related.sh`, When the map misses, Map, Related tests only, Rules (+42 more)
 
 ### Community 249 - "LoadingOverlay"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (10): LoadingOverlay, .isEnabled, Model, heading, item, Row, State, failed (+2 more)
 
 ### Community 250 - "MatCommon.metal"
 Cohesion: 0.09
-Nodes (21): mat_copy(), mat_packColor(), mat_packORM(), mat_thumbnail(), mat_uniform(), MatArgs, data, greyIn (+13 more)
+Nodes (20): mat_copy(), mat_packColor(), mat_packORM(), mat_thumbnail(), mat_uniform(), MatArgs, data, greyIn (+12 more)
 
 ### Community 251 - "Upscaler"
 Cohesion: 0.06
 Nodes (7): UpscaleInputs, FrameInterpolator, .color, InterpolateInputs, Presenter, Upscaler, View
 
-### Community 252 - "PropertiesTab"
-Cohesion: 0.25
-Nodes (8): PropertiesTab, data, .id, material, modifiers, object, .symbol, .title
+### Community 252 - ".constants"
+Cohesion: 0.09
+Nodes (13): DType, f32, i32, .size, u32, u64, SafeTensors, Tensor (+5 more)
 
-### Community 253 - ".init"
-Cohesion: 0.07
-Nodes (27): Backend, auto, gpu, .title, Body, muscles, skin, .title (+19 more)
+### Community 253 - "CaseIterable"
+Cohesion: 0.01
+Nodes (184): Balustrade, bars, glass, solid, PlanShape, courtyard, l, rect (+176 more)
+
+### Community 254 - "Float"
+Cohesion: 0.10
+Nodes (10): ContactProbe, Edge, Cloth, physicsBodyMoves(), physicsBodyTransform(), PhysicsJoint, PhysicsJointKind, ball (+2 more)
 
 ### Community 255 - "SettingsPanel"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (7): Action, FlippedView, .isFlipped, SectionHeader, .expanded, SettingsPanel, .fittedSize
 
-### Community 256 - "CaseIterable"
-Cohesion: 0.08
-Nodes (25): Scope, all, floor, upper, Tool, door, look, merge (+17 more)
+### Community 256 - ".scenes"
+Cohesion: 0.06
+Nodes (26): Delegation, Driving a running app, graphify, Handoff notes, New features, Rendering runs, Scenes and switching, Shaders (+18 more)
 
 ### Community 257 - "PaintObjectArgs"
-Cohesion: 0.04
-Nodes (48): PaintApplyArgs, colour, erase, size, stencil, value, PaintDabArgs, camera (+40 more)
+Cohesion: 0.07
+Nodes (25): PaintDabArgs, camera, dabs, fill, pad0, pad1, screen, stencil (+17 more)
 
-### Community 258 - "StageRenderer"
-Cohesion: 0.18
-Nodes (4): RenderedViewport, StageRenderer, .layerSurface, View
+### Community 258 - "ModelAsset"
+Cohesion: 0.08
+Nodes (15): .camera, .shading, ModelingModel, RenderedViewport, StageRenderer, .layerSurface, View, ModelingStage (+7 more)
 
 ### Community 259 - "hotcalls.py"
-Cohesion: 0.07
-Nodes (23): main(), ours(), by_name(), find_type(), gen_init(), infer(), lines(), mark() (+15 more)
+Cohesion: 0.11
+Nodes (14): allowances(), callee_key(), defining_modules(), demangle(), disassemble(), Function, main(), home_of() (+6 more)
 
 ### Community 260 - "VFXCompiler"
-Cohesion: 0.18
+Cohesion: 0.15
 Nodes (9): Entry, building, failed, ready, Key, ParticleKernels, Setup, VFXCompiler (+1 more)
 
 ### Community 261 - "EnvVariable"
@@ -1582,119 +1595,119 @@ Nodes (22): EnvVariable, denoise, direct, fog, fogSet, foliage, gi, .index (+14 
 
 ### Community 262 - "MatNoise.metal"
 Cohesion: 0.13
-Nodes (33): Material graph Code nodes, matHash(), matQuintic(), matRand(), matRand2(), matWrap(), mat_anisotropicNoise(), mat_cells() (+25 more)
+Nodes (35): Material graph Code nodes, Material graph Code nodes, matHash(), matQuintic(), matRand(), matRand2(), matRandom(), matWrap() (+27 more)
 
-### Community 263 - "Bool"
+### Community 263 - "NeuralPilePlayer"
+Cohesion: 0.17
+Nodes (9): NeuralPilePlayer, .grabs, .hud, NeuralPileTool, blast, grab, .help, shoot (+1 more)
+
+### Community 264 - "PlantEditorTests"
+Cohesion: 0.09
+Nodes (3): PlantMutate, Host, PlantEditorTests
+
+### Community 265 - "SIMD3"
 Cohesion: 0.04
-Nodes (30): DestructionPlayer, .grabs, .hud, DestructionTool, blast, grab, .help, shoot (+22 more)
-
-### Community 264 - "FluidTests"
-Cohesion: 0.08
-Nodes (16): Found on the M4 Max (2026-10-29), Liquids: handoff to the M4 Max (2026-10-08), M1 Max numbers (whole frame, `METALRENDERER_BENCH_SPLIT=0`), To do on the M4 Max, FluidWorld, LiquidKind, blood, honey (+8 more)
-
-### Community 265 - "ConvexCell"
-Cohesion: 0.05
-Nodes (38): .info, FractureAnchor, ground, none, rim, Fractured, Scene, Charge (+30 more)
+Nodes (47): .info, Geo, SplitMix, FractureAnchor, ground, none, rim, Fractured (+39 more)
 
 ### Community 266 - "NeuralStep.metal"
 Cohesion: 0.13
 Nodes (37): neuralAdvanceKernel(), neuralBeforeCommandsKernel(), neuralBlockGemm(), neuralBlockNorm(), neuralClear(), neuralCountEdgesKernel(), neuralDecoder(), neuralDivide() (+29 more)
 
 ### Community 267 - "SearchField"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (7): Coordinator, ModelingModel, OperatorSearch, OperatorSearchView, .body, SearchEntry, SearchField
 
-### Community 268 - "PlantGoldenTests"
+### Community 268 - ".build"
 Cohesion: 0.12
-Nodes (9): Anti-aliasing at native resolution, Checks, Cost (M1 Max, release, whole frames, `METALRENDERER_BENCH_SPLIT=0`, mode `realism`, off → on), Not done / next, Realistic look (terrain, plants, lighting): handoff, ForestTests, Hash, .value (+1 more)
+Nodes (8): CharacterBuilder, CharacterShape, MacroRig, Material, Scene, Cache, RobotCrowdCast, RobotCrowdTests
 
 ### Community 269 - ".node"
-Cohesion: 0.10
-Nodes (17): VFXCodegen, .spec, VFXType, bool, color, float, vec3, Hooks (+9 more)
+Cohesion: 0.09
+Nodes (23): VFXCodegen, .spec, VFXType, bool, color, float, vec3, Hooks (+15 more)
 
-### Community 270 - "CharacterMorphs"
-Cohesion: 0.15
-Nodes (14): Bump, CharacterMorphs, Coordinates, Part, foot, forearm, hand, head (+6 more)
+### Community 270 - ".d"
+Cohesion: 0.09
+Nodes (15): Bump, CharacterMorphs, Coordinates, Part, foot, forearm, hand, head (+7 more)
 
-### Community 271 - ".buildPlantWorkshop"
-Cohesion: 0.13
-Nodes (4): PlantPreviewPlayer, PlantPreviewRig, Scene, Scene
+### Community 271 - "Scene"
+Cohesion: 0.19
+Nodes (3): PlantPreviewPlayer, PlantPreviewRig, Scene
 
-### Community 272 - "ViewportMesh"
+### Community 272 - "ViewportGPUTypes.swift"
+Cohesion: 0.28
+Nodes (8): EditEdgeGPU, Flag, linearColor(), ObjectUniforms, OverlayLine, PackedFloat3, ViewUniforms, ViewVertex
+
+### Community 273 - "TerrainShapes"
 Cohesion: 0.12
-Nodes (12): EditEdgeGPU, Flag, linearColor(), ObjectUniforms, OverlayLine, PackedFloat3, ViewUniforms, ViewVertex (+4 more)
-
-### Community 273 - "Metal Shader Performance"
-Cohesion: 0.10
-Nodes (21): 1. Debugging toolkit, 2. Symptom → likely cause, 3. Common compiler errors, 4. Porting from GLSL / HLSL / CUDA, Contents, Debugging and Porting, In MetalRenderer first, 10. Pipeline/compile hitches (+13 more)
+Nodes (13): Not done / next, Realistic water: handoff, Water and terrain in the existing scenes, Bowl, Channel, Flat, SceneWaterMaker, ShapedTerrainBase (+5 more)
 
 ### Community 274 - "GNNInference"
-Cohesion: 0.07
-Nodes (25): Block, Dense, .bytes, GNNInference, Norm, Precision, bfloat16, .bits (+17 more)
+Cohesion: 0.11
+Nodes (14): Block, Dense, .bytes, GNNInference, Norm, Precision, bfloat16, .bits (+6 more)
 
 ### Community 275 - "Metal4Frame"
-Cohesion: 0.03
-Nodes (23): Not done / next, Terrain Editor: handoff, Verified, PrimitiveRefit, .encodes4, .hasWork, PrimitiveWork, PrimitiveWork4 (+15 more)
+Cohesion: 0.04
+Nodes (18): Found on the M4 Max (2026-10-29), Liquids: handoff to the M4 Max (2026-10-08), M1 Max numbers (whole frame, `METALRENDERER_BENCH_SPLIT=0`), To do on the M4 Max, What it was, Not done / next, Terrain Editor: handoff, Verified (+10 more)
 
 ### Community 276 - "WorldRadianceCache"
-Cohesion: 0.06
-Nodes (9): Cascade, RadianceCascades, RCParams, RCPipelines, WorldCacheGrid, WorldCacheParams, WorldRadianceCache, WRCPipelines (+1 more)
+Cohesion: 0.10
+Nodes (4): Cascade, RadianceCascades, RCParams, WorldRadianceCache
 
 ### Community 277 - "Compute Patterns"
-Cohesion: 0.07
-Nodes (20): 1. Element-wise (1D), 2. Separable Gaussian blur (horizontal pass; vertical is symmetric), 3. Parallel reduction (sum), 4. Threadgroup prefix sum (exclusive scan), 5. Histogram with atomics, 6. Matrix multiply, 7. Atomics reference, 8. MLX custom Metal kernels (+12 more)
+Cohesion: 0.15
+Nodes (13): 1. Element-wise (1D), 2. Separable Gaussian blur (horizontal pass; vertical is symmetric), 3. Parallel reduction (sum), 4. Threadgroup prefix sum (exclusive scan), 5. Histogram with atomics, 6. Matrix multiply, 7. Atomics reference, 8. MLX custom Metal kernels (+5 more)
 
 ### Community 278 - "MatCompiler"
-Cohesion: 0.10
-Nodes (6): MatCompiler, .folder, MatShaderCode, Program, Scene, .hasOpacity
+Cohesion: 0.13
+Nodes (4): MatCompiler, .folder, MatShaderCode, Program
 
 ### Community 279 - "Output.metal"
-Cohesion: 0.09
-Nodes (42): 9. Post-processing snippets, intersectClosest(), accumulateColorKernel(), accumulateKernel(), acesFilm(), agxFilm(), colorGrade(), compositeKernel() (+34 more)
+Cohesion: 0.10
+Nodes (42): 9. Post-processing snippets, 9. Post-processing snippets, primaryDirection(), accumulateColorKernel(), accumulateKernel(), acesFilm(), agxFilm(), colorGrade() (+34 more)
 
 ### Community 280 - "grab_kernel"
 Cohesion: 0.27
 Nodes (3): blast_kernel(), grab_kernel(), shot_kernel()
 
 ### Community 281 - "PlantTracing"
-Cohesion: 0.08
-Nodes (11): 7. Acceleration structures and ray tracing, Tests, PlantTracing, .instanceOptions, .rest, .voxels, .workItems, Refit (+3 more)
+Cohesion: 0.05
+Nodes (18): 7. Acceleration structures and ray tracing, Tests, 7. Acceleration structures and ray tracing, Tests, PlantTracing, .instanceOptions, .rest, .voxels (+10 more)
 
-### Community 282 - "PlantEditorPanel"
-Cohesion: 0.17
-Nodes (3): PlantEditorPanel, .isVisible, .wasVisible
+### Community 282 - "PrimitiveRefit"
+Cohesion: 0.09
+Nodes (11): PrimitiveRefit, .encodes4, .hasWork, PrimitiveWork, PrimitiveWork4, .encodes4, .encoderCount, TLASUpdate (+3 more)
 
 ### Community 283 - "Regir.metal"
 Cohesion: 0.11
 Nodes (17): regirBuildKernel(), RegirCell, base, valid, regirCellTarget(), regirDraw(), regirLookup(), RegirParams (+9 more)
 
 ### Community 284 - "BooleanOps"
+Cohesion: 0.18
+Nodes (7): BooleanOps, Node, .allPolygons, Operand, Plane, Polygon, Vertex
+
+### Community 285 - "BotConceptControl"
+Cohesion: 0.06
+Nodes (35): Body, chestTurn, headTurn, neckTilt, pelvisTurn, spineBend, waistBend, BotConceptControl (+27 more)
+
+### Community 286 - "Float"
+Cohesion: 0.31
+Nodes (3): Hall, Loop, .length
+
+### Community 287 - "Metal"
 Cohesion: 0.13
-Nodes (8): BooleanOps, Node, .allPolygons, Operand, Plane, Polygon, Vertex, ModelingModifierTests
-
-### Community 285 - ".place"
-Cohesion: 0.16
-Nodes (6): KitShape, ball, box, quad, PlacedFile, Scene
-
-### Community 286 - ".buildStress"
-Cohesion: 0.15
-Nodes (10): Hall, Loop, .length, Props, Scene, Zone, factory, garage (+2 more)
-
-### Community 287 - "CoreGraphics"
-Cohesion: 0.19
-Nodes (6): Compression, CoreGraphics, ImageIO, FBXArrayElement, Float, UniformTypeIdentifiers
+Nodes (4): CoreGraphics, ImageIO, Metal, UniformTypeIdentifiers
 
 ### Community 288 - "WrangleFunctions.swift"
 Cohesion: 0.17
 Nodes (15): ProcNoise, curlnoise(), degrees(), dihedral(), fit(), fit01(), lerp(), noise() (+7 more)
 
-### Community 289 - "PainterTests"
-Cohesion: 0.13
-Nodes (4): Material Painter: handoff, Verified (offscreen, tests), Host, PainterTests
+### Community 289 - "PlantNodeKind"
+Cohesion: 0.06
+Nodes (32): PlantCode, PlantNodeKind, boneReduction, carve, code, distribute, grafts, grass (+24 more)
 
-### Community 290 - "Identifiable"
-Cohesion: 0.08
-Nodes (23): GraphNodeSearch, .shown, Item, ModelingTool, bevel, cursor, extrude, .id (+15 more)
+### Community 290 - "ModellerStep"
+Cohesion: 0.03
+Nodes (54): ModelingTool, bevel, cursor, extrude, .id, inset, knife, loopCut (+46 more)
 
 ### Community 291 - "MatAdvanced.metal"
 Cohesion: 0.23
@@ -1704,9 +1717,9 @@ Nodes (15): mat_autoLevels(), mat_bevelOut(), mat_distanceOut(), mat_ffBounds(),
 Cohesion: 0.25
 Nodes (13): matRotate(), mat_bricks(), mat_checker(), mat_gradient(), mat_shape(), mat_tileSampler(), mat_waves(), matBricksAt() (+5 more)
 
-### Community 293 - "PhysicsCarTune"
-Cohesion: 0.09
-Nodes (22): PhysicsCarTune, assists, clutchTorque, dragArea, engineInertia, finalDrive, gearCount, gears (+14 more)
+### Community 293 - "Int"
+Cohesion: 0.16
+Nodes (7): owner, LeafMoves, List, SculptLayoutUndo, TriangleLeaves, Triangles, Vertices
 
 ### Community 294 - "ParticleStep"
 Cohesion: 0.10
@@ -1717,112 +1730,104 @@ Cohesion: 0.29
 Nodes (13): mat_blur(), mat_directionalBlur(), mat_directionalWarp(), mat_edgeDetect(), mat_mirror(), mat_slopeBlur(), mat_transform(), mat_warp() (+5 more)
 
 ### Community 296 - "MixamoLibrary"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (4): Entry, MixamoLibrary, .directory, MixamoLibraryTests
 
-### Community 297 - "torch"
-Cohesion: 0.02
-Nodes (52): BatchStream, detail_masks_torch(), device_rays(), DeviceSamples, sample_batch(), sample_batch_device(), Samples, _fourier() (+44 more)
+### Community 297 - "neuralrender/model.py"
+Cohesion: 0.03
+Nodes (45): _fourier(), _gather(), hit_features(), intervals(), _normals(), ray_token_features(), _signed_root(), token_geometry() (+37 more)
 
 ### Community 298 - "ParticleEmitter"
 Cohesion: 0.09
 Nodes (23): ParticleEmitter, attractor, axis, burst, color0, color1, color2, extent (+15 more)
 
-### Community 299 - "Int32"
-Cohesion: 0.17
-Nodes (7): Int32, EdgeInfo, Group, MeshSimplifier, Quadric, .parent, number
+### Community 299 - "FluidGPU"
+Cohesion: 0.19
+Nodes (5): FluidGPU, .summary, Steps, System, World
 
-### Community 300 - "FractureMaterial"
+### Community 300 - "LayerSurface"
 Cohesion: 0.09
-Nodes (23): FractureMaterial, .breakSpeed, brick, concrete, .density, .dust, .friction, glass (+15 more)
+Nodes (13): Encoding: `ComputePass.swift`, `Metal4Backend.swift`, Encoding: `ComputePass.swift`, `Metal4Backend.swift`, ring, FrameOutput, LayerSurface, .backingScale, .isVisible, .outputSize (+5 more)
 
 ### Community 301 - "Paint.metal"
 Cohesion: 0.13
 Nodes (35): paintApply(), paintBakeOriginal(), paintBlend(), paintClear(), paintComposite(), paintCopy(), PaintDab, angle (+27 more)
 
-### Community 302 - ".buildLightLab"
-Cohesion: 0.16
-Nodes (5): LabKit, .toSun, LightLab, Scene, LightLabTests
+### Community 302 - "LabBooth"
+Cohesion: 0.09
+Nodes (9): LabKit, .toSun, LabMaterials, Scene, LabBooth, LightLab, Scene, SceneBookmark (+1 more)
 
-### Community 303 - ".load"
-Cohesion: 0.10
-Nodes (11): 1. Data layout first, 4. Check it, 5. Say what you assumed, Metal shaders in MetalRenderer, References: read the one the task needs, Where the code goes, Workflow, Failure (+3 more)
+### Community 303 - "traceKernel"
+Cohesion: 0.02
+Nodes (131): 1. Debugging toolkit, 2. Symptom → likely cause, 3. Common compiler errors, 4. Porting from GLSL / HLSL / CUDA, Contents, Debugging and Porting, In MetalRenderer first, 1. Function qualifiers (+123 more)
 
 ### Community 304 - "GNNWeightPack"
-Cohesion: 0.09
-Nodes (14): Network, Precision, float16, float32, .size, dense, Element, float16 (+6 more)
+Cohesion: 0.08
+Nodes (13): Network, Precision, float16, float32, .size, Element, float16, float32 (+5 more)
 
-### Community 305 - ".serve"
-Cohesion: 0.17
-Nodes (3): ScriptRequests, Connection, ScriptServer
+### Community 305 - "CharacterDNA"
+Cohesion: 0.11
+Nodes (9): CharacterDNA, .key, look, BuiltInCharacters, CharacterStore, .folder, File, ProjectLibrary (+1 more)
 
-### Community 306 - "lightTreeWeight"
-Cohesion: 0.18
-Nodes (12): cosSubClamped(), lightTreeImportance(), LightTreeNode, axis, hi, link, lo, LightTreeOwnsAll (+4 more)
+### Community 306 - "Shaders.metal"
+Cohesion: 0.06
+Nodes (26): cosSubClamped(), lightTreeImportance(), LightTreeNode, axis, hi, link, lo, LightTreeOwnsAll (+18 more)
 
-### Community 307 - "length"
+### Community 307 - "PhysicsCars.metal"
 Cohesion: 0.05
-Nodes (91): PhysicsBreakEvent, position, velocity, physParticlePush(), physAddDelta(), physAddFixed(), physApproach(), physAutopilot() (+83 more)
+Nodes (82): physAddDelta(), physAddFixed(), physApproach(), physAutopilot(), physBeamKind(), physBeamPart(), physBeamZone(), physCarAxle() (+74 more)
 
-### Community 308 - "UInt8"
+### Community 308 - "SculptDrawing"
 Cohesion: 0.13
-Nodes (14): Compression, dwaa, dwab, .linesPerChunk, none, piz, rle, zip (+6 more)
+Nodes (3): SculptDrawing, sculptWriteVertices(), ModelingSculptPerfTests
 
 ### Community 309 - "Kind"
 Cohesion: 0.11
 Nodes (18): Kind, aggregate, asset, assetKind, assets, effect, folder, group (+10 more)
 
 ### Community 310 - "MaterialEditorModel"
-Cohesion: 0.04
-Nodes (40): MatNodeSearch, .body, .items, .menu, Clip, MaterialEditorHost, .displacementSummary, MaterialEditorModel (+32 more)
+Cohesion: 0.03
+Nodes (49): .items, .menu, Clip, MaterialEditorHost, .displacementSummary, MaterialEditorModel, .canPaste, .editingFunction (+41 more)
 
 ### Community 311 - "CapabilitiesTests"
-Cohesion: 0.15
-Nodes (5): Capabilities: `Capabilities.swift`, Capabilities, .summary, CapabilitiesTests, .none
+Cohesion: 0.21
+Nodes (6): Capabilities: `Capabilities.swift`, Capabilities: `Capabilities.swift`, Capabilities, .summary, CapabilitiesTests, .none
 
 ### Community 312 - "MatBlendMode"
-Cohesion: 0.11
-Nodes (18): MatBlendMode, add, colorBurn, colorDodge, copy, darken, difference, divide (+10 more)
+Cohesion: 0.12
+Nodes (17): MatBlendMode, add, colorBurn, colorDodge, copy, darken, difference, divide (+9 more)
 
-### Community 313 - "ModelingModel"
+### Community 314 - "pkgfix.py"
 Cohesion: 0.11
-Nodes (4): ModelingModel, .blenderTransform, .selectionMedian, BlenderAxes
-
-### Community 314 - "PlantTracingTests"
-Cohesion: 0.16
-Nodes (5): PlantKey, WindFrame, .plantKey, .poseKey, PlantTracingTests
+Nodes (15): main(), ours(), samples(), resolve(), main(), ours(), samples(), resolve() (+7 more)
 
 ### Community 316 - "liquidKernel"
-Cohesion: 0.20
-Nodes (6): frostedKernel(), liquidApplyKernel(), liquidFresnel(), liquidHighlights(), liquidKernel(), liquidMaterial()
+Cohesion: 0.19
+Nodes (7): Where things are, frostedKernel(), liquidApplyKernel(), liquidFresnel(), liquidHighlights(), liquidKernel(), liquidMaterial()
 
 ### Community 317 - "broad.py"
 Cohesion: 0.15
 Nodes (11): broad_phase(), bucket_bodies_count(), bucket_bodies_fill(), bucket_hash(), cell_of(), find_pairs(), keep_nearest(), link() (+3 more)
 
 ### Community 318 - ".check"
-Cohesion: 0.12
-Nodes (6): GPUNeuralBody, GPUNeuralParams, .normaliser, Normaliser, .identity, NeuralGPUStepperTests
+Cohesion: 0.08
+Nodes (12): MLXOptimizers, FeatureLayout, .neighbours, GraphTensors, .normaliser, Normaliser, .identity, arrays() (+4 more)
 
-### Community 319 - "WaterSystem"
-Cohesion: 0.06
-Nodes (11): Level, WaterMap, WaterSpectrum, WaterWaves, GPUWaterScene, WaterCausticParams, WaterFFTParams, WaterNearParams (+3 more)
+### Community 319 - "FrameEncoder"
+Cohesion: 0.05
+Nodes (13): Prove it: `scripts/switches.py`, Where things are, Prove it: `scripts/switches.py`, Level, WaterMap, WaterSpectrum, WaterWaves, FrameEncoder (+5 more)
 
 ### Community 320 - "PaintBakeArgs"
-Cohesion: 0.07
-Nodes (35): PaintBakeArgs, cellsX, cellsY, cellsZ, curvatureScale, gridOrigin, maxDistance, pad1 (+27 more)
+Cohesion: 0.08
+Nodes (25): PaintBakeArgs, cellsX, cellsY, cellsZ, curvatureScale, gridOrigin, maxDistance, pad1 (+17 more)
 
 ### Community 322 - "BuildingPlan"
-Cohesion: 0.21
-Nodes (3): BuildingPlan, DemoWalk, Point
+Cohesion: 0.08
+Nodes (18): BuildingPlan, RendererController, .buildingPlan, .buildingStats, .cameraPosition, .walker, RendererController, .destructionStatus (+10 more)
 
 ### Community 323 - "Viewport.metal"
 Cohesion: 0.27
 Nodes (14): biasedZ(), edgeIDVertex(), editEdgeVertex(), editPointVertex(), fullscreenVertex(), IDOut, lineCorner(), meshFragment() (+6 more)
-
-### Community 325 - "Map"
-Cohesion: 0.06
-Nodes (21): Still open, Map, Related tests only, Rules, Run them: `scripts/related.sh`, When the map misses, MaterialTextures, Maps (+13 more)
 
 ### Community 326 - "colour.py"
 Cohesion: 0.19
@@ -1833,156 +1838,156 @@ Cohesion: 0.08
 Nodes (18): _confirmed(), _estimate(), evaluate(), fetch(), finetune(), finetune_remote(), physics(), physics_remote() (+10 more)
 
 ### Community 328 - "ObjectInspectorRow"
-Cohesion: 0.22
-Nodes (10): ObjectInspectorNumberField, .body, ObjectInspectorRow, .body, .editor, ObjectInspectorTextField, .body, ObjectInspectorView (+2 more)
+Cohesion: 0.31
+Nodes (6): ObjectInspectorNumberField, .body, ObjectInspectorRow, .editor, ObjectInspectorTextField, .body
 
 ### Community 329 - "FloorPlanView"
-Cohesion: 0.18
-Nodes (8): FloorPlanView, .body, .help, .picked, .status, .storeys, .toolbar, Mapping
+Cohesion: 0.10
+Nodes (19): FloorPlanView, .body, .help, .picked, .status, .storeys, .toolbar, Mapping (+11 more)
+
+### Community 330 - "SceneData"
+Cohesion: 0.07
+Nodes (25): SceneData, cloudShadow, damage, emissive, extras, feedback, indices, instances (+17 more)
 
 ### Community 331 - "PainterPanel"
 Cohesion: 0.29
 Nodes (3): PainterPanel, .isVisible, .wasVisible
 
 ### Community 332 - "VoxelLOD"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (4): Entry, VoxelLOD, .megabytes, .megabytes
 
-### Community 333 - "AttributeClass"
-Cohesion: 0.09
-Nodes (20): ProcExprElements, .count, AttributeClass, detail, .id, point, primitive, .title (+12 more)
+### Community 333 - "Assembly"
+Cohesion: 0.20
+Nodes (8): Assembly, Finish, accent, alloy, frame, optic, shell, RobotBody
 
 ### Community 334 - ".knife"
-Cohesion: 0.29
-Nodes (5): EditMesh, KnifeEvent, crossing, inside, front
+Cohesion: 0.16
+Nodes (12): EditMesh, KnifeEvent, crossing, inside, AlignedView, back, bottom, front (+4 more)
 
 ### Community 335 - "float4"
 Cohesion: 0.12
 Nodes (16): Particle, info, position, velocity, ParticleEvent, a, b, particleField() (+8 more)
 
 ### Community 336 - "PhysicsTables"
-Cohesion: 0.09
-Nodes (22): PhysicsTables, flags, fracture, kicks, links, loose, masks, strikes (+14 more)
+Cohesion: 0.07
+Nodes (29): PhysicsFleshHeader, at, at2, counts, more, PhysicsTables, flags, fracture (+21 more)
 
 ### Community 337 - "lightBoundsKernel"
 Cohesion: 0.26
 Nodes (9): lightBoundsClearKernel(), lightBoundsKernel(), LightBoundsParams, tuning, lightDebugBasis(), lightDebugCircle(), lightDebugOutline(), lightDebugProject() (+1 more)
 
-### Community 339 - "Binary"
-Cohesion: 0.13
-Nodes (15): Binary, add, and, atan2, div, eq, ge, gt (+7 more)
+### Community 338 - "PaintLayerRecord"
+Cohesion: 0.08
+Nodes (23): PaintApplyArgs, colour, erase, size, stencil, value, PaintLayerRecord, colour (+15 more)
+
+### Community 339 - "Kind"
+Cohesion: 0.08
+Nodes (25): Kind, aggregate, attached, buildingStyle, character, effect, emits, folder (+17 more)
 
 ### Community 340 - "Key"
-Cohesion: 0.07
-Nodes (23): Keys, hi, lo, CodingKeys, motion, variant, Foliage.Curve, Key (+15 more)
+Cohesion: 0.11
+Nodes (18): Keys, hi, lo, CodingKeys, motion, variant, Key, whorled (+10 more)
 
-### Community 341 - ".grow"
-Cohesion: 0.17
-Nodes (4): .bounds, Scene, Scene, .bounds
-
-### Community 343 - "PlantNode"
-Cohesion: 0.03
-Nodes (76): A node's preview (2026-10-30), PlantEditorScript, .folder, Growth.Params, Foliage.SpeciesDef, .grownGraph, .info, GrowMore (+68 more)
-
-### Community 344 - "MatBits"
+### Community 341 - "VFXInterpreter"
 Cohesion: 0.21
-Nodes (8): MatBits, b16, b32, b8, inherit, .title, .swiftSource, MatSwift
+Nodes (4): GPUParticle, GPUParticleStep, VFXInterpreter, .current
+
+### Community 343 - "Int32"
+Cohesion: 0.04
+Nodes (52): A node's preview (2026-10-30), Int32, PlantEditorScript, .folder, EdgeInfo, Group, MeshSimplifier, Quadric (+44 more)
+
+### Community 344 - "GroundRelief"
+Cohesion: 0.15
+Nodes (4): Displacement (High), GroundRelief, Layer, Scene
 
 ### Community 345 - "SceneBuffers"
-Cohesion: 0.03
-Nodes (34): 3. Parallelism, 4. CPU↔GPU data layout, 5. Preprocessing and caches, 6. CPU tools, CPU (Swift) practices for MetalRenderer, Launch time, RendererError, .description (+26 more)
+Cohesion: 0.04
+Nodes (44): 2. Hot loops (BVH, MeshSimplifier, MeshClusterizer, VirtualGeometryBuilder, BlueNoise, FogNoise), 3. Parallelism, 4. CPU↔GPU data layout, 5. Preprocessing and caches, 6. CPU tools, CPU (Swift) practices for MetalRenderer, Done (commits on the branch), Material Designer: handoff (branch claude/graphify-update-746c89) (+36 more)
 
 ### Community 346 - "BuildingEditorModel"
-Cohesion: 0.05
-Nodes (27): BuildingEditorHost, BuildingEditorModel, .city, .currentRef, .def, .inWorkshop, .isBuiltIn, .isDirty (+19 more)
+Cohesion: 0.02
+Nodes (87): Where things are, BuildingMutate, BuildingCatalog, .fingerprint, .launch, BuildingStore, .encoder, Draft (+79 more)
 
 ### Community 347 - "FractureEditorModel"
 Cohesion: 0.11
-Nodes (12): FractureEditorHost, FractureEditorModel, .inScene, .selected, FractureEditorView, .body, .previewSection, .recipeSection (+4 more)
+Nodes (12): Section, FractureEditorHost, FractureEditorModel, .inScene, .selected, FractureEditorView, .body, .previewSection (+4 more)
+
+### Community 348 - ".body"
+Cohesion: 0.17
+Nodes (4): .canvasSize, PlantGraphLayout, PlantGraphView, .body
 
 ### Community 349 - "Renderer3D"
-Cohesion: 0.08
-Nodes (16): Material2DPanel, .body, Mat2DSettings, Mat2DView, Mat3DView, MatPreview, MatPreviewShaders, MatPreviewShape (+8 more)
+Cohesion: 0.09
+Nodes (13): Mat2DSettings, Mat2DView, Mat3DView, MatPreview, MatPreviewShaders, MatPreviewShape, cube, cylinder (+5 more)
 
 ### Community 350 - "ProceduralSession"
-Cohesion: 0.04
-Nodes (49): GraphCanvasStyle, .values, Clip, CookResult, Latest, LowerTab, curves, network (+41 more)
+Cohesion: 0.02
+Nodes (82): Where things are, GraphCanvasStyle, Clip, CookResult, Latest, LowerTab, curves, network (+74 more)
 
 ### Community 351 - "IndexRuns"
 Cohesion: 0.18
-Nodes (4): IndexRuns, .first, .isEmpty, .runs
+Nodes (5): IndexRuns, .first, .isEmpty, Node, .runs
 
 ### Community 352 - "ProjectGraphModel"
-Cohesion: 0.05
-Nodes (26): ProjectGraphStyle, ProjectGraphModel, .edgeKinds, .layout, .query, .scope, .showing, .unindexed (+18 more)
+Cohesion: 0.06
+Nodes (9): ProjectGraphHost, ProjectGraphModel, .edgeKinds, .layout, .query, .scope, .showing, .unindexed (+1 more)
 
-### Community 353 - "VFXBackdrop"
-Cohesion: 0.25
-Nodes (7): VFXBackdrop, black, dark, grey, night, outdoor, .title
+### Community 353 - "Surface"
+Cohesion: 0.08
+Nodes (25): Surface, albedo, anisotropy, backlit, cascadeReach, coat, emission, f0 (+17 more)
 
-### Community 354 - ".buildings"
-Cohesion: 0.12
-Nodes (6): Building editor: handoff (2026-10-08), Checked in the window (M1 Max, Oct 8), M1 Max numbers, Not checked anywhere, To do on the M4 Max, BuildingWorkshopTests
+### Community 354 - "Interior lighting (Oct 15)"
+Cohesion: 0.13
+Nodes (6): Building editor: handoff (2026-10-08), Checked in the window (M1 Max, Oct 8), Interior lighting (Oct 15), M1 Max numbers, Not checked anywhere, BuildingWorkshopTests
 
 ### Community 355 - "UVPack"
-Cohesion: 0.37
+Cohesion: 0.38
 Nodes (7): Outcome, fit, miss, Placed, Result, Shape, UVPack
 
 ### Community 356 - "XCTestCase"
 Cohesion: 0.04
-Nodes (39): median, PileBody, PileEvent, blast, shot, .step, PileGrabTrack, PileMix (+31 more)
-
-### Community 357 - "LabBooth"
-Cohesion: 0.14
-Nodes (9): Offscreen rendering in MetalRenderer, Recipes, Rules, LabBooth, LabCheck, denoise, direct, gi (+1 more)
+Nodes (40): PileBody, PileEvent, blast, shot, .step, PileGrabTrack, PileMix, all (+32 more)
 
 ### Community 358 - "CharacterBase"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (23): Character creator: handoff, Decisions (the user's), Deviations from the plan, and why, Open, Traps found, CharacterBase, Hand, Options (+15 more)
 
-### Community 359 - "ParticleFrames"
-Cohesion: 0.21
-Nodes (10): ParticleFrames, a, b, blend, particleLit(), particleMotionLayer(), particleSample(), particleSpline() (+2 more)
+### Community 361 - ".length"
+Cohesion: 0.14
+Nodes (5): MeshBlockLayout, MeshLight, MeshLightDraft, .byteCount, Scene
 
-### Community 361 - "CurveNodes.swift"
-Cohesion: 0.24
-Nodes (11): carve(), catmullRom(), frames(), lengths(), point(), resample(), rewrite(), Sample (+3 more)
+### Community 362 - "SectionFile"
+Cohesion: 0.05
+Nodes (19): CryptoKit, .hashValueForDraw, GeneratedCache, Hasher, SectionFile, Stored, .array, .count (+11 more)
 
-### Community 362 - "GeneratedCache"
-Cohesion: 0.07
-Nodes (11): 2. Hot loops (BVH, MeshSimplifier, MeshClusterizer, VirtualGeometryBuilder, BlueNoise, FogNoise), CryptoKit, .hashValueForDraw, GeneratedCache, Hasher, SectionFile, .array, Writer (+3 more)
-
-### Community 363 - "MatCanvasLayout"
-Cohesion: 0.04
-Nodes (47): GraphPinDot, Box, Checkerboard, .body, MatCanvasLayout, MatColors, MaterialCanvasView, .body (+39 more)
+### Community 363 - "MatShape"
+Cohesion: 0.25
+Nodes (7): MatShape, generator, global, neighbourhood, pointwise, resample, .shaderTaps
 
 ### Community 364 - "buildtime.sh"
 Cohesion: 0.33
 Nodes (7): idle(), phases(), run(), scratch_of(), buildtime.sh script, toggle(), usage()
 
-### Community 365 - "Unary"
-Cohesion: 0.17
-Nodes (12): Unary, abs, deg, floor, frac, int, log10, neg (+4 more)
-
-### Community 366 - "Host"
-Cohesion: 0.15
-Nodes (7): RendererController, .effectsStatus, .inScene, .showStats, Emitter, VFXStatus, Host
+### Community 365 - "CharacterParam"
+Cohesion: 0.12
+Nodes (10): CharacterParam, CharacterParams, .faceSections, Group, bones, face, hair, macro (+2 more)
 
 ### Community 368 - ".start"
-Cohesion: 0.10
+Cohesion: 0.13
 Nodes (5): SceneHUDView, Corner, bottomLeft, topLeft, SceneHUD
 
 ### Community 369 - "PhysicsConstraint"
 Cohesion: 0.40
 Nodes (5): PhysicsConstraint, a, b, compliance, rest
 
-### Community 371 - "ParticleRender"
-Cohesion: 0.15
-Nodes (12): ParticleRender, axis, centerRadius, color, info, keyDir, keyLight, radiance (+4 more)
-
-### Community 372 - "MaterialWorkshopSettings"
+### Community 371 - "ViewportScene"
 Cohesion: 0.14
-Nodes (15): .template, Backdrop, dark, outdoor, studio, .title, Layout, card (+7 more)
+Nodes (3): ViewportScene, ModelingEditorTests, .cube
+
+### Community 372 - "HumanoidProportions"
+Cohesion: 0.13
+Nodes (16): HumanoidProportions, .footSize, .handSize, .headSize, .hipWidth, .left, .neckLength, .right (+8 more)
 
 ### Community 373 - "Build the graph when it's missing"
 Cohesion: 0.50
@@ -1994,51 +1999,51 @@ Nodes (20): particleBeginKernel(), particleChildSeed(), particleColor(), particl
 
 ### Community 375 - "neuralrender/modal_app.py"
 Cohesion: 0.07
-Nodes (30): samples(), resolve(), bench(), bench_remote(), time_steps(), step(), _code(), compile_modes_remote() (+22 more)
+Nodes (28): bench(), bench_remote(), time_steps(), step(), _code(), compile_modes_remote(), _confirmed(), convergence() (+20 more)
 
-### Community 376 - "NSObject"
-Cohesion: 0.17
-Nodes (5): MenuBuilder, Target, TerrainEditorPanel, .isVisible, .wasVisible
+### Community 376 - "TerrainEditorPanel"
+Cohesion: 0.29
+Nodes (3): TerrainEditorPanel, .isVisible, .wasVisible
 
 ### Community 377 - "RendererController"
-Cohesion: 0.08
-Nodes (6): RendererController, .debugActive, .debugInfo, .displacementSummary, .metalDevice, .profilePasses
+Cohesion: 0.07
+Nodes (7): RendererController, .debugActive, .debugInfo, .displacementSummary, .metalDevice, .profilePasses, MaterialPick
 
-### Community 378 - "Tab"
-Cohesion: 0.25
-Nodes (8): Tab, facade, floors, furnish, look, massing, rooms, site
+### Community 378 - "MeshSubdivider"
+Cohesion: 0.16
+Nodes (6): .middles, MeshSubdivider, .longestEdge, .triangleCount, Welds, MaterialDisplacementTests
 
 ### Community 380 - "Benchmark"
 Cohesion: 0.03
-Nodes (27): M4 Max results (2026-10-07, after main was merged in at `0d1cc14`), To do on the M4 Max, in order (1, 2, 3 and 6 done on 2026-10-07: see above), Where the M4 Max's frame goes (2026-10-17, main at `b229576`), Verified, Render something: `scripts/render.sh`, What headless changes, and what it doesn't, 6. Math, Modes (+19 more)
+Nodes (11): Benchmark, .fixedDt, .framesInConfig, .framesLeftInConfig, .isFinished, .isLastFrame, .isMeasuring, .progressInConfig (+3 more)
 
 ### Community 381 - "devflags.sh"
 Cohesion: 0.33
 Nodes (3): build.sh script, devflags.sh script, hotreload.sh script
 
-### Community 382 - "Path"
-Cohesion: 0.13
-Nodes (11): UVView, .body, VFXCurveEditor, .body, .range, VFXGradientEditor, .body, Path (+3 more)
+### Community 382 - ".bevel"
+Cohesion: 0.20
+Nodes (4): EditMesh, face, EditMesh, acos
 
 ### Community 383 - "MatDisplaceArgs"
 Cohesion: 0.22
 Nodes (9): MatDisplaceArgs, amount, count, first, lod, members, mid, records (+1 more)
 
 ### Community 385 - "MaterialAssignments"
-Cohesion: 0.14
-Nodes (6): .sceneAssignments, MaterialAssignments, .url, File, MaterialStore, MirelandTests
+Cohesion: 0.09
+Nodes (12): .key, .sceneAssignments, MaterialAssignButton, .body, PickedMaterial, .body, MaterialAssignments, .url (+4 more)
 
 ### Community 387 - "BuildingEditorPanel"
 Cohesion: 0.20
 Nodes (3): BuildingEditorPanel, .isVisible, .wasVisible
 
 ### Community 388 - "RealismTests"
-Cohesion: 0.13
-Nodes (3): AutoExposure, .current, RealismTests
+Cohesion: 0.09
+Nodes (4): AutoExposure, .current, FilmLookTests, RealismTests
 
 ### Community 390 - "Uniforms"
 Cohesion: 0.02
-Nodes (139): EmissiveTriangle, e1, e2, uv12, v0, FogParams, albedo, counts (+131 more)
+Nodes (140): EmissiveTriangle, e1, e2, uv12, v0, FogParams, albedo, counts (+132 more)
 
 ### Community 391 - "ViewUniforms"
 Cohesion: 0.17
@@ -2046,14 +2051,14 @@ Nodes (11): ViewUniforms, background, eye, flags, gridScale, invViewProj, pixelS
 
 ### Community 392 - "rooms.py"
 Cohesion: 0.03
-Nodes (93): camera_to_world(), directions(), jittered(), _black(), _bsdf(), build_shard(), default_variant(), _frame() (+85 more)
+Nodes (97): detail_masks_torch(), device_rays(), DeviceSamples, sample_batch_device(), camera_to_world(), directions(), jittered(), _black() (+89 more)
 
-### Community 394 - "PlantThumbnails"
-Cohesion: 0.19
-Nodes (7): PlantNodeThumbnail, .body, PlantThumbnails, Request, Line, PlantSketch, .bounds
+### Community 394 - "PaintBake.metal"
+Cohesion: 0.23
+Nodes (10): paintBakeCurvature(), paintBakeMaps(), paintBakeOcclusion(), paintCosineDirection(), paintFbm3(), paintGenerate(), paintHash(), paintHash3() (+2 more)
 
 ### Community 395 - "EditMesh"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (14): Keyed, keyed, none, onKey, Draft, .faceCount, EditMesh, .bounds (+6 more)
 
 ### Community 397 - "SkyImage"
@@ -2061,32 +2066,28 @@ Cohesion: 0.17
 Nodes (4): Atmosphere, LoadError, unreadable, SkyImage
 
 ### Community 398 - "Kind"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (14): Kind, cavityDirt, curvature, dust, edgeWear, fill, graph, height (+6 more)
 
-### Community 403 - "SplitMix64"
-Cohesion: 0.28
-Nodes (3): .kernel, BlueNoise, SplitMix64
+### Community 403 - "Measuring MetalRenderer"
+Cohesion: 0.10
+Nodes (15): A/B protocol, Kernel variants, Measuring MetalRenderer, Narrowing and overriding, Reading the table, Before declaring done, Checklist: offline builders (BVH, simplifier, clusterizer, VG pages, textures), Checklist: per-frame CPU / encoding (details: [references/cpu-swift.md](references/cpu-swift.md)) (+7 more)
 
 ### Community 404 - "ProjectGraphPanel"
-Cohesion: 0.15
+Cohesion: 0.18
 Nodes (3): ProjectGraphPanel, .isVisible, .wasVisible
 
 ### Community 405 - "ViewportCamera"
 Cohesion: 0.07
-Nodes (26): EditMesh, Kind, rotate, scale, .title, translate, TransformOperation, .constraintFrame (+18 more)
+Nodes (20): .blenderTransform, .selectionMedian, BlenderAxes, Constraint, none, plane, EditMesh, TransformOperation (+12 more)
 
-### Community 406 - "Slot"
+### Community 407 - "RobotLimbPart"
 Cohesion: 0.10
-Nodes (18): Slot, accent, base, blind, dark, floor, frame, glass (+10 more)
+Nodes (15): .limbField, RobotLimbPart, footSize, forearmLength, .group, handSize, .joint, shinLength (+7 more)
 
-### Community 407 - "CrowdHairParams"
-Cohesion: 0.15
-Nodes (13): CrowdHairParams, curveBase, firstOffset, firstStrand, followsHead, pad0, pad1, palette (+5 more)
-
-### Community 408 - "EditorTarget"
-Cohesion: 0.18
-Nodes (8): EditorTarget, building, character, effect, material, painter, plant, .title
+### Community 408 - ".content"
+Cohesion: 0.07
+Nodes (23): ProjectGraphStyle, EditorTarget, building, character, effect, material, painter, plant (+15 more)
 
 ### Community 410 - "fragment"
 Cohesion: 0.22
@@ -2104,64 +2105,76 @@ Nodes (13): Primitive, circle, cone, cube, cylinder, grid, head, icoSphere (+5 m
 Cohesion: 0.18
 Nodes (11): PhysWheelNow, axis, brake, brakeDw, dw, flags, inverse, load (+3 more)
 
-### Community 416 - "MSL Essentials"
-Cohesion: 0.18
-Nodes (11): 1. Function qualifiers, 2. Address spaces, 3. Types, 4. Struct layout and CPU/GPU sharing, 5. Built-in input attributes, 6. Textures and samplers, 7. Function constants, 8. Argument buffers and bindless (+3 more)
+### Community 416 - "CarPlayer"
+Cohesion: 0.14
+Nodes (6): Phase 4: cameras, slow motion, directed demos (branch `claude/car-cameras-replay`, from main), CarPlayer, .hud, .player, .speedTitle, .timeScale
 
-### Community 417 - "RenderSettings"
-Cohesion: 0.04
-Nodes (23): The preview stage (Unreal's tree preview), The setting, Layouts shared with the shaders: `GPUTypes.swift` ↔ `Shaders/*.metal`, Scene kinds: `SceneKind` in `Settings.swift`, Settings: `SettingsTable.swift`, Things that are not structures yet, Where new code belongs, What stays fixed (+15 more)
+### Community 417 - "SettingsTableTests"
+Cohesion: 0.05
+Nodes (26): 1. Data layout first, Layouts shared with the shaders: `GPUTypes.swift` ↔ `Shaders/*.metal`, Settings: `SettingsTable.swift`, Things that are not structures yet, Where new code belongs, The pass, The pass after a feature, The report and the commit message (+18 more)
 
 ### Community 418 - ".draw"
-Cohesion: 0.17
+Cohesion: 0.14
 Nodes (7): Drag, box, node, pan, ProjectGraphCanvas, .body, .gesture
 
 ### Community 419 - "TraversalStats"
-Cohesion: 0.12
-Nodes (11): VGReport, DebugInfo, VirtualGeometry, blas, off, .triangles, GPUVGProbe, TraversalStats (+3 more)
+Cohesion: 0.27
+Nodes (4): TraversalStats, .description, .line, .rays
 
 ### Community 420 - "PhysPush"
-Cohesion: 0.16
-Nodes (11): PhysKickPart, kicked, v, w, physKickShare(), PhysPush, impulse, lambda (+3 more)
+Cohesion: 0.33
+Nodes (6): PhysPush, impulse, lambda, ra, rb, speed
 
 ### Community 421 - "PhysicsMuscle"
 Cohesion: 0.25
 Nodes (8): PhysicsMuscle, axisA, axisB, bodyA, bodyB, pad0, pad1, range
 
-### Community 422 - "contacts.py"
-Cohesion: 0.22
-Nodes (8): _Buffers, collect(), Collected, copy_flags(), flag_entries(), to_numpy(), world_starts(), write_pairs()
+### Community 422 - "write_pairs"
+Cohesion: 0.32
+Nodes (4): copy_flags(), flag_entries(), world_starts(), write_pairs()
 
 ### Community 423 - "ParticleCounts"
 Cohesion: 0.15
 Nodes (12): ParticleCounts, alive, dead, deadTop, emitBase, emitCount, emitFirst, emits (+4 more)
 
-### Community 427 - "SculptBrushKind"
+### Community 424 - "StepContacts"
 Cohesion: 0.08
-Nodes (30): sculptAreaSums(), SculptBrushKind, clayStrips, .code, crease, draw, drawFaceSets, flatten (+22 more)
+Nodes (6): StepContacts, Episode, prepare(), ContactProbeTests, Stats, LoaderTests
+
+### Community 425 - "Assets"
+Cohesion: 0.12
+Nodes (10): .folder, .directory, Assets, .folder, finger, .folder, BotConceptArticulationTests, BotConceptBlockoutTests (+2 more)
+
+### Community 426 - "Float"
+Cohesion: 0.19
+Nodes (9): Hand, .size, Head, Neck, Pelvis, Shoulders, Thigh, .length (+1 more)
+
+### Community 427 - "SculptBrushKind"
+Cohesion: 0.12
+Nodes (16): SculptBrushKind, clayStrips, .code, crease, draw, drawFaceSets, flatten, grab (+8 more)
 
 ### Community 428 - "LightTable"
-Cohesion: 0.35
-Nodes (4): GPULightTableEntry, GPUTriangleInfo, LightTable, .byteCount
+Cohesion: 0.27
+Nodes (5): .triangles, GPULightTableEntry, GPUTriangleInfo, LightTable, .byteCount
 
-### Community 429 - "TerrainTool"
+### Community 429 - "Identifiable"
+Cohesion: 0.04
+Nodes (49): PropertiesTab, data, .id, material, modifiers, object, .symbol, .title (+41 more)
+
+### Community 430 - ".buildForest"
+Cohesion: 0.10
+Nodes (11): Scene, LabGroup, counts, gi, materials, shadows, .title, yard (+3 more)
+
+### Community 431 - "GPUMaterial"
+Cohesion: 0.20
+Nodes (13): GPUEmissiveTriangle, GPUFogVolume, GPULightBoundsParams, GPUMaterial, GPUMaterialExtra, GPUMegaLightsParams, GPUSampledLightParams, GPUSDFNode (+5 more)
+
+### Community 432 - "NSObject"
 Cohesion: 0.09
-Nodes (22): TerrainTool, .actsOnRelease, crumble, erase, erode, flatten, .id, lower (+14 more)
-
-### Community 430 - ".buildMireland"
-Cohesion: 0.16
-Nodes (3): Scene, Terrain, .cell
-
-### Community 431 - "Float"
-Cohesion: 0.09
-Nodes (17): MeshBlockLayout, GPUEmissiveTriangle, GPUFogVolume, GPULightBoundsParams, GPUMaterialExtra, GPUMegaLightsParams, GPUSampledLightParams, GPUSDFNode (+9 more)
-
-### Community 432 - "CharacterEditorPanel"
-Cohesion: 0.13
-Nodes (6): CharacterEditorPanel, .isVisible, .wasVisible, MaterialEditorPanel, .isVisible, .wasVisible
+Nodes (9): CharacterEditorPanel, .isVisible, .wasVisible, MaterialEditorPanel, .isVisible, .wasVisible, PlantEditorPanel, .isVisible (+1 more)
 
 ### Community 433 - "MultiresData"
-Cohesion: 0.19
+Cohesion: 0.16
 Nodes (4): ModelingModel, Multires, MultiresData, .levels
 
 ### Community 434 - "FullOut"
@@ -2176,9 +2189,9 @@ Nodes (7): lineIDFragment(), LineOut, across, along, color, dashed, halfWidth
 Cohesion: 0.29
 Nodes (7): MeshOut, faceSetColor, hasFaceSet, mask, normal, viewNormal, world
 
-### Community 437 - "Kind"
-Cohesion: 0.18
-Nodes (11): Kind, array, bevel, boolean, mirror, solidify, subdivision, .symbol (+3 more)
+### Community 437 - "ModelingDynTopoTests"
+Cohesion: 0.22
+Nodes (3): Not done / next, ModelingDynTopoTests, State
 
 ### Community 439 - "ViewVertex"
 Cohesion: 0.33
@@ -2192,13 +2205,13 @@ Nodes (61): PhysCarFrame, centre, forward, left, up, velocity, PhysicsCar, beamC
 Cohesion: 0.31
 Nodes (5): mat_ambientOcclusion(), mat_curvature(), mat_normal(), matCurvatureFrom(), matNormalFromSlope()
 
-### Community 443 - "Rendering Patterns"
-Cohesion: 0.20
-Nodes (10): 1. Vertex fetch, 2. Lit vertex/fragment pair, 3. Instancing, 4. Shadow mapping with PCF, 5. Programmable blending and single-pass deferred (Apple GPUs), 6. Tile shaders and imageblocks (Apple4+), 7. Mesh shaders (Metal 3, Apple7+/M1+), 8. SwiftUI shader effects (iOS 17+/macOS 14+) (+2 more)
+### Community 443 - "WorldCacheGrid"
+Cohesion: 0.18
+Nodes (3): WorldCacheGrid, WorldCacheParams, WorldCacheGridTests
 
-### Community 444 - "ProcGeo"
-Cohesion: 0.07
-Nodes (15): Column, .id, ProcSpreadsheet, .body, GeoBuilder, .pointCount, ProcGeo, .byteSize (+7 more)
+### Community 444 - ".service"
+Cohesion: 0.08
+Nodes (5): RobotCrowdAttachment, RobotCrowdRig, AsymmetricRobotTests, BotConceptHeadTests, ProceduralHumanTests
 
 ### Community 445 - "float4"
 Cohesion: 0.33
@@ -2210,31 +2223,31 @@ Nodes (6): particleCurl(), particleGradient(), particleMeshTransform(), particle
 
 ### Community 447 - "Lights.metal"
 Cohesion: 0.07
-Nodes (64): cascadeLitNear(), cascadeLitReach(), cascadeLitWhole(), clipSegment(), ggxFromDirection(), glassShadowTint(), lightShadowTarget(), lightSheen() (+56 more)
+Nodes (61): cascadeLitNear(), cascadeLitReach(), cascadeLitWhole(), clipSegment(), glassShadowTint(), isVisible(), lightShadowTarget(), lightSheen() (+53 more)
 
-### Community 448 - "Op"
-Cohesion: 0.22
-Nodes (9): Op, addDoor, flipDoor, merge, moveDoor, moveWall, removeDoor, setType (+1 more)
+### Community 450 - ".centre"
+Cohesion: 0.16
+Nodes (4): .prev, EditMesh, EditMesh.Draft, .selectedFaceMask
 
-### Community 451 - ".init"
-Cohesion: 0.06
-Nodes (12): Displacement (High), GPUMesh, GroundRelief, Layer, CurveMesh, Scene, .hasCurves, .hasDeformingMeshes (+4 more)
+### Community 451 - "Scene"
+Cohesion: 0.08
+Nodes (8): GPUMesh, CurveMesh, Scene, .hasCurves, .hasDeformingMeshes, BorrowedMesh, Scene, .borrowed
 
-### Community 452 - ".buildWorld"
-Cohesion: 0.04
-Nodes (26): Scene, Scene, GroundLook, GroundRows, Layer, ShapedTerrainBase, .fingerprint, .grid (+18 more)
+### Community 452 - "GroundLook"
+Cohesion: 0.33
+Nodes (3): GroundLook, GroundRows, Layer
 
 ### Community 453 - "EditEdge"
 Cohesion: 0.40
 Nodes (5): EditEdge, a, b, flags, pad
 
-### Community 454 - "PhysPoints"
-Cohesion: 0.20
-Nodes (10): PhysicsContact, anchorA, anchorB, lambda, normal, PhysPoints, pa, pb (+2 more)
+### Community 454 - "PhysicsContact"
+Cohesion: 0.40
+Nodes (5): PhysicsContact, anchorA, anchorB, lambda, normal
 
-### Community 455 - "RendererModelingHost"
-Cohesion: 0.22
-Nodes (3): done, RendererModelingHost, .metalDevice
+### Community 455 - ".pieces"
+Cohesion: 0.36
+Nodes (3): Piece, SkeletonAtlas, Solid
 
 ### Community 456 - "ModelingPanel"
 Cohesion: 0.24
@@ -2245,40 +2258,40 @@ Cohesion: 0.22
 Nodes (9): ParticleInject, parity, perSlot, proxies0, proxies1, proxies2, proxies3, slots (+1 more)
 
 ### Community 458 - "RunFolder"
-Cohesion: 0.06
-Nodes (24): explosionCheck(), export(), finetune(), FinetuneConfig, finetuneRun(), PoolEntry, Prefetch, RunFolder (+16 more)
+Cohesion: 0.05
+Nodes (28): export(), cross3(), finetune(), finetuneArrays(), FinetuneConfig, finetuneRun(), finetuneTensors(), PoolEntry (+20 more)
 
-### Community 459 - "UInt32"
-Cohesion: 0.28
-Nodes (5): GPUNeuralOp, GPUPathTraceParams, GPURegirReservoir, GPUSolidParams, GPUVGDebug
+### Community 459 - "FramePlan"
+Cohesion: 0.05
+Nodes (25): 3. Bind and dispatch it, 1. The frame loop (`Renderer.draw`), The frame: `Renderer.swift`, 3. Bind and dispatch it, 1. The frame loop (`Renderer.draw`), The frame: `Renderer.swift`, ComputeStage, GPUFogParams (+17 more)
 
 ### Community 460 - "VFXEmitterInfo"
 Cohesion: 0.22
 Nodes (9): VFXEmitterInfo, attributes, hooks, pad0, pad1, pad2, params, program (+1 more)
 
-### Community 461 - "FractureEditorPanel"
-Cohesion: 0.36
+### Community 461 - "NSWindowDelegate"
+Cohesion: 0.27
 Nodes (3): FractureEditorPanel, .isVisible, .wasVisible
 
-### Community 462 - "DemolitionTool"
-Cohesion: 0.25
-Nodes (8): .hud, DemolitionTool, grab, .help, machineGun, rocket, .title, tnt
+### Community 462 - "DemolitionPlayer"
+Cohesion: 0.11
+Nodes (10): DemolitionPlayer, .captured, .hud, DemolitionTool, grab, .help, machineGun, rocket (+2 more)
 
-### Community 463 - "PaintAssignments"
-Cohesion: 0.36
-Nodes (3): Entry, PaintAssignments, .url
+### Community 463 - ".init"
+Cohesion: 0.16
+Nodes (4): CharacterEditorHost, RendererController, .characterStats, .workshopControls
 
-### Community 464 - "PaintTool"
-Cohesion: 0.25
-Nodes (8): PaintTool, brush, fillIsland, fillMaterial, fillObject, fillPolygon, .id, .title
+### Community 464 - "PlantParam"
+Cohesion: 0.22
+Nodes (6): ParamRow, .body, .body, .body, PlantParam, .isInteger
 
-### Community 466 - "Where things are"
-Cohesion: 0.10
-Nodes (15): Where things are, EdgeSlide, Item, SurfaceNetsBridge, TriangleTree, .isEmpty, VoxelRemesh, Constraint (+7 more)
+### Community 466 - "TriangleTree"
+Cohesion: 0.18
+Nodes (8): SurfaceNetsBridge, TriangleTree, .isEmpty, VoxelRemesh, PileKind, drop, spill, stack
 
-### Community 467 - "Ternary"
-Cohesion: 0.25
-Nodes (8): Ternary, clamp, fit01, fit10, fit11, lerp, select, smooth
+### Community 467 - "Habitat"
+Cohesion: 0.24
+Nodes (5): Cover, Habitat, Ramp, TreePicker, .isEmpty
 
 ### Community 468 - "implementer.md"
 Cohesion: 0.40
@@ -2290,23 +2303,23 @@ Nodes (4): Checks, Never, Report, The step
 
 ### Community 470 - "Codable"
 Cohesion: 0.02
-Nodes (147): BuildingSceneSettings, CitySettings, Layout, mutate, single, street, .title, Sides (+139 more)
+Nodes (136): The setting, BuildingSceneSettings, CitySettings, Layout, mutate, single, street, .title (+128 more)
 
 ### Community 471 - "Stage"
 Cohesion: 0.25
 Nodes (8): Stage, crypt, forge, neon, sanctum, studio, underwater, workshop
 
-### Community 472 - "CityPlan"
-Cohesion: 0.05
-Nodes (37): Core, .all, .stairPlan, Mode, backCore, centre, frontCore, none (+29 more)
-
 ### Community 473 - "PaintBlend"
 Cohesion: 0.17
 Nodes (12): PaintBlend, add, darken, .id, lighten, multiply, normal, overlay (+4 more)
 
-### Community 474 - "LightLabVariant"
-Cohesion: 0.25
-Nodes (7): LightLabVariant, normal, overLimit, table, threeSuns, .title, .envName
+### Community 474 - ".weights"
+Cohesion: 0.14
+Nodes (9): CodingKeys, erosion, format, generator, layers, name, scatter, water (+1 more)
+
+### Community 475 - ".run"
+Cohesion: 0.23
+Nodes (6): ModifierOps, Kind, rotate, scale, .title, translate
 
 ### Community 476 - "PhysicsFleshPin"
 Cohesion: 0.29
@@ -2321,24 +2334,24 @@ Cohesion: 0.29
 Nodes (7): PhysicsGrab, anchor, body, pad0, pad1, pad2, target
 
 ### Community 481 - "CarGPUTests"
-Cohesion: 0.26
+Cohesion: 0.25
 Nodes (3): CarGPUTests, GPU, .telemetry
 
 ### Community 482 - "MeshBuilder"
-Cohesion: 0.09
-Nodes (8): Faces, MeshBuilder, .bounds, .geometry, .isEmpty, .triangleCount, MeshShapes, MaterialDisplacementTests
+Cohesion: 0.15
+Nodes (6): Faces, MeshBuilder, .bounds, .geometry, .isEmpty, .triangleCount
 
-### Community 483 - ".uvLines"
-Cohesion: 0.33
-Nodes (4): EditMesh, UnwrapMethod, seams, smart
+### Community 483 - "DestructionTool"
+Cohesion: 0.16
+Nodes (9): DestructionPlayer, .grabs, .hud, DestructionTool, blast, grab, .help, shoot (+1 more)
 
-### Community 484 - "AssetKey"
-Cohesion: 0.05
-Nodes (28): What it is, Scene, Scene, AssetKey, Kind, aggregate, attached, buildingStyle (+20 more)
+### Community 484 - ".grow"
+Cohesion: 0.06
+Nodes (11): What it is, Scene, Scene, .assetsDirectory, PlacedFile, Scene, Scene, .name (+3 more)
 
-### Community 485 - "Falloff"
-Cohesion: 0.25
-Nodes (8): Falloff, constant, linear, root, sharp, sine, smooth, sphere
+### Community 485 - "Size"
+Cohesion: 0.14
+Nodes (12): Base, flat, hills, .title, Size, .cell, km1, km2 (+4 more)
 
 ### Community 486 - "PhysicsCarPane"
 Cohesion: 0.20
@@ -2356,141 +2369,193 @@ Nodes (6): PhysicsFleshFibre, compliance, g, muscle, pad0, pad1
 Cohesion: 0.40
 Nodes (5): Tab, body, face, proportions, skin
 
-### Community 490 - "PhysicsCarPair"
-Cohesion: 0.40
-Nodes (5): PhysicsCarPair, a, b, colour, pad
+### Community 491 - "ViewportMesh"
+Cohesion: 0.26
+Nodes (3): CageKey, FacesKey, ViewportMesh
 
-### Community 491 - "DestructionStatus"
-Cohesion: 0.67
-Nodes (3): RendererController, .destructionStatus, DestructionStatus
+### Community 493 - "VGMeshArrays"
+Cohesion: 0.17
+Nodes (3): VGMeshArrays, .triangleCount, Scene
 
 ### Community 494 - "VFXEditorPanel"
 Cohesion: 0.18
 Nodes (5): VFXEditorPanel, .isVisible, .wasVisible, VFXEditorScript, .folder
 
-### Community 496 - "FaceExpression"
-Cohesion: 0.29
-Nodes (7): FaceExpression, cycle, frown, smile, surprise, talk, .title
+### Community 496 - "WorldPlace"
+Cohesion: 0.26
+Nodes (6): city, World, .anchorTile, .start, WorldPlace, .anchor
 
 ### Community 497 - "PhysicsCarPart"
 Cohesion: 0.22
 Nodes (9): PhysicsCarPart, attachments, firstNode, flags, holding, inverseMass, kind, nodeCount (+1 more)
 
-### Community 498 - "traceKernel"
-Cohesion: 0.04
-Nodes (47): 2. Write the kernel, Review checklist, 3. Occupancy and registers: the default suspect for big kernels, Before declaring done, Checklist: GPU kernels (details: [references/gpu-metal.md](references/gpu-metal.md)), Checklist: offline builders (BVH, simplifier, clusterizer, VG pages, textures), Checklist: per-frame CPU / encoding (details: [references/cpu-swift.md](references/cpu-swift.md)), Performance in MetalRenderer (+39 more)
+### Community 498 - "pcgHash"
+Cohesion: 0.07
+Nodes (27): 9. Shader helpers: use them, don't copy, 9. Shader helpers: use them, don't copy, atrousKernel(), depthGradient(), geometryWeights(), readNoisy(), temporalKernel(), plantKeep() (+19 more)
 
-### Community 500 - "GraphLayout"
-Cohesion: 0.29
-Nodes (7): GraphLayout, cone, force, .id, radial, .title, tree
+### Community 501 - "Compute Patterns"
+Cohesion: 0.15
+Nodes (13): 1. Element-wise (1D), 2. Separable Gaussian blur (horizontal pass; vertical is symmetric), 3. Parallel reduction (sum), 4. Threadgroup prefix sum (exclusive scan), 5. Histogram with atomics, 6. Matrix multiply, 7. Atomics reference, 8. MLX custom Metal kernels (+5 more)
 
-### Community 501 - "ToneMap"
-Cohesion: 0.29
-Nodes (7): ToneMap, aces, agx, film, none, reinhard, .title
+### Community 504 - ".dabOnce"
+Cohesion: 0.48
+Nodes (5): sculptAreaSums(), sculptCopyRange(), SculptDab, sculptDabKernel(), sculptSmoothTargets()
 
-### Community 504 - "Particles"
-Cohesion: 0.33
-Nodes (6): Particles, bubbles, dust, embers, none, runes
-
-### Community 505 - "ReferenceMode"
-Cohesion: 0.33
-Nodes (6): ReferenceMode, accumulated, off, pathTraced, .title, .envName
+### Community 505 - "UpperArm"
+Cohesion: 0.25
+Nodes (4): Forearm, .length, UpperArm, .length
 
 ### Community 506 - "ParticleTrailPose"
 Cohesion: 0.33
 Nodes (6): ParticleTrailPose, camera, emitters, points, step, trails
 
 ### Community 507 - ".addRocks"
-Cohesion: 0.13
-Nodes (7): Ground, Lighting and post, Meadows and rocks, Terrain shader, What exists, Scene, Scene
+Cohesion: 0.09
+Nodes (7): Meadows and rocks, .kernel, Scene, BlueNoise, .cacheURL, SplitMix64, Scene
 
-### Community 508 - "ParticleFragment"
-Cohesion: 0.40
-Nodes (6): ParticleFragment, alpha, rgb, t, particleInsert(), particleOver()
+### Community 508 - ".twig"
+Cohesion: 0.25
+Nodes (3): .spread, TwigTests, .def
 
-### Community 509 - "ParticleScatter"
-Cohesion: 0.33
-Nodes (6): ParticleScatter, albedo, emission, emissive, hit, t
+### Community 509 - "Content"
+Cohesion: 0.24
+Nodes (4): FlowRow, .body, Content, TraceSceneArgs
 
 ### Community 510 - "AppKit"
-Cohesion: 0.08
-Nodes (6): AppKit, Combine, Darwin, MetalKit, QuartzCore, NSView
+Cohesion: 0.07
+Nodes (6): AppKit, Combine, MetalKit, QuartzCore, NSView, Headless
 
 ### Community 511 - "MergeKind"
 Cohesion: 0.33
 Nodes (6): MergeKind, byDistance, center, collapse, cursor, .title
 
-### Community 512 - "Destruction (Chaos-style fracture): handoff"
-Cohesion: 0.40
-Nodes (4): Destruction (Chaos-style fracture): handoff, Heaps that sleep (branch `claude/island-sleep`), Next, Not done / not checked
+### Community 512 - ".testTheBuildingSettles"
+Cohesion: 0.25
+Nodes (6): Big worlds on the GPU, and sleepers that follow their supports (branch `claude/gpu-physics-wide`), Destruction (Chaos-style fracture): handoff, Heaps that sleep (branch `claude/island-sleep`), Next, Not done / not checked, Tuning knobs that mattered
 
-### Community 513 - "Metal-only tracer: handoff to the M4 Max (2026-10-06)"
-Cohesion: 0.40
-Nodes (4): M1 Max numbers (whole frame ms, `METALRENDERER_BENCH_SPLIT=0`), Metal-only tracer: handoff to the M4 Max (2026-10-06), Traps, Where things are
+### Community 513 - "PostSettings"
+Cohesion: 0.07
+Nodes (12): M1 Max numbers (whole frame ms, `METALRENDERER_BENCH_SPLIT=0`), Metal-only tracer: handoff to the M4 Max (2026-10-06), Traps, Where the M4 Max's frame goes (2026-10-17, main at `b229576`), Where things are, PostSettings, .grades, .isOn (+4 more)
 
-### Community 515 - "Op"
-Cohesion: 0.40
-Nodes (5): Op, attribute, lifetime, position, velocity
+### Community 514 - ".updateLayer"
+Cohesion: 0.19
+Nodes (10): .body, ChannelToggles, .body, colourBinding(), .body, MaskEditor, .body, Row (+2 more)
 
-### Community 516 - "PaintedObject"
-Cohesion: 0.30
-Nodes (3): PaintedObject, .cornerOffset, Scene
+### Community 515 - "PhysCandidate"
+Cohesion: 0.18
+Nodes (11): PhysCandidate, n, pa, pb, ra, rb, separation, PhysManifold (+3 more)
 
-### Community 517 - "PixelType"
-Cohesion: 0.40
-Nodes (5): PixelType, float, half, .size, uint
+### Community 516 - "ProportionalFalloff"
+Cohesion: 0.22
+Nodes (9): sculptFalloffTable(), ProportionalFalloff, constant, inverseSquare, linear, root, sharp, smooth (+1 more)
 
-### Community 518 - "Model"
-Cohesion: 0.40
-Nodes (5): Model, bench, golem, maiden, owl
+### Community 518 - "CarDirector"
+Cohesion: 0.27
+Nodes (6): CarDirector, .timeScale, Stage, done, runUp, slow
 
 ### Community 519 - "SelectMode"
 Cohesion: 0.17
-Nodes (9): EditMesh, .hasSelection, .selectedEdges, .selectedFaces, .selectedVertices, SelectMode, edge, face (+1 more)
-
-### Community 521 - "FrameInterpolation"
-Cohesion: 0.40
-Nodes (5): FrameInterpolation, auto, off, on, .title
+Nodes (8): EditMesh, .hasSelection, .selectedEdges, .selectedFaces, .selectedVertices, SelectMode, edge, vertex
 
 ### Community 522 - "PhysicsFractureState"
 Cohesion: 0.40
 Nodes (5): PhysicsFractureState, direction, hold, impact, strain
 
-### Community 523 - "VFXEditKind"
+### Community 524 - "Metal 4 and MSL Tensors"
+Cohesion: 0.22
+Nodes (8): 1. What changes for shader authors, 2. Host-side model (summary), 3. Minimal Metal 4 compute dispatch (Swift sketch), 4. MSL tensors and TensorOps, 5. When to use what for ML math, Contents, In MetalRenderer, Metal 4 and MSL Tensors
+
+### Community 525 - "Launch"
+Cohesion: 0.31
+Nodes (3): Launch time, Launch time, Launch
+
+### Community 526 - "Metal 4 and MSL Tensors"
+Cohesion: 0.22
+Nodes (8): 1. What changes for shader authors, 2. Host-side model (summary), 3. Minimal Metal 4 compute dispatch (Swift sketch), 4. MSL tensors and TensorOps, 5. When to use what for ML math, Contents, In MetalRenderer, Metal 4 and MSL Tensors
+
+### Community 528 - "FurniturePreset"
+Cohesion: 0.22
+Nodes (4): FurniturePreset, .asset, .prefabName, GameScenes
+
+### Community 556 - "PlantCompileStatus"
+Cohesion: 0.22
+Nodes (8): Failure, PlantCompileStatus, compiled, compiling, failed, idle, incomplete, waiting
+
+### Community 557 - "EdgeSlide"
+Cohesion: 0.33
+Nodes (3): EdgeSlide, Item, axis
+
+### Community 558 - "Key"
+Cohesion: 0.22
+Nodes (5): Foliage.Curve, Key, linear, points, taper
+
+### Community 564 - "BotConceptGesture"
+Cohesion: 0.39
+Nodes (4): BotConceptGesture, grasp, pinch, BotConceptHandPose
+
+### Community 565 - "Shin"
+Cohesion: 0.36
+Nodes (4): Foot, .size, Shin, .length
+
+### Community 566 - "Mode"
+Cohesion: 0.29
+Nodes (7): Mode, backCore, centre, frontCore, none, sideLeft, sideRight
+
+### Community 567 - "GraphNodeSearch"
+Cohesion: 0.33
+Nodes (6): GraphNodeSearch, .body, .shown, Item, MatNodeSearch, .body
+
+### Community 568 - "Kind"
+Cohesion: 0.29
+Nodes (7): Kind, comment, identifier, newline, number, punctuation, string
+
+### Community 571 - ".agents/skills/tests/scripts/related.sh"
+Cohesion: 0.73
+Nodes (5): add(), by_folder(), by_name(), related.sh script, usage()
+
+### Community 572 - "physKick"
+Cohesion: 0.33
+Nodes (6): physKick(), impulse, ra, rb, twist, valid
+
+### Community 574 - ".agents/skills/performance/scripts/ab.sh"
+Cohesion: 0.70
+Nodes (4): check_bin(), run(), ab.sh script, usage()
+
+### Community 577 - "Zone"
 Cohesion: 0.40
-Nodes (4): VFXEditKind, code, rebuild, values
+Nodes (5): Zone, factory, garage, office, warehouse
 
-### Community 524 - "Solvers"
+### Community 578 - "PhysicsHairVertex"
 Cohesion: 0.40
-Nodes (5): Solvers, auto, mpm, pbf, .title
+Nodes (5): PhysicsHairVertex, position, previous, rest, velocity
 
-### Community 525 - "CrowdBodies"
+### Community 579 - "Build the graph when it's missing"
 Cohesion: 0.50
-Nodes (4): CrowdBodies, generated, library, .title
+Nodes (3): Build the graph when it's missing, Rules, Run it: `scripts/ensure-graph.sh`
 
-### Community 526 - "PivotMode"
-Cohesion: 0.50
-Nodes (4): PivotMode, active, cursor, .title
+### Community 580 - ".agents/skills/refactor/scripts/same.sh"
+Cohesion: 0.83
+Nodes (3): run(), same.sh script, usage()
 
 ## Knowledge Gaps
-- **4226 isolated node(s):** `python3`, `PackageDescription`, `.width`, `.center`, `.uvScale` (+4221 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 6640 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **84 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **4417 isolated node(s):** `python3`, `PackageDescription`, `.width`, `.center`, `.uvScale` (+4412 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7158 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **164 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Int` connect `Int` to `SoftModel`, `Op`, `PaintedObject`, `Renderer`, `PixelType`, `Kernel`, `ScriptRun`, `View`, `ModellerStep`, `Pipelines`, `Span`, `CrowdBodies`, `CarBlueprint`, `TerrainModel`, `PainterSession`, `FrameInterpolation`, `.xyz`, `Solvers`, `PainterModel`, `.advance`, `CGFloat`, `Growth`, `GPUMaterial`, `PlantEditorModel`, `SculptMesh`, `ProcParam`, `FleshFigure`, `SceneTerrain`, `ViewportRenderer`, `MatParam`, `Foliage`, `VFXEditorModel`, `Binding`, `Float`, `SDFShape`, `PhysicsSettings`, `FaceSculpt`, `Rect`, `MatFnKind`, `ScatterNodes`, `SettingsTable.swift`, `.of`, `SelectMode`, `.write`, `Image`, `PainterStatus`, `Float`, `ModelingModel`, `MatPlan`, `.undo`, `Double`, `Scene`, `ObjectInspectorModel`, `VFXEffect`, `MuscleAtlas`, `Flora`, `RoomType`, `.compile`, `SettingsTable`, `ProcCook`, `DemolitionBlueprint`, `TerrainIO`, `ColliderGrid`, `ProjectGraph`, `Interior`, `NeighbourMLP`, `ProjectGraphTests`, `Kind`, `LayoutTree`, `Config`, `VFXBlock`, `Scene`, `ProcExpr`, `MLX`, `String`, `.partners`, `CharacterEditorModel`, `ConeTreeView`, `SceneChange`, `ContactSource`, `ProcGraph`, `MaterialLibraryList`, `.buildVGLab`, `SIMD3`, `AttributeValues`, `PlantSwiftParser`, `.finishTerrainScatter`, `ModelingAction`, `WorldWater`, `MeshTopology`, `Crowd`, `SculptController`, `GraphTensors`, `Role`, `VFXParam`, `MaterialGraph`, `SceneOutline`, `Key`, `GLTFLoader`, `DayBar`, `SpinModal`, `PaintDocument`, `ParticleTextures`, `.library`, `.writeGraphs`, `BuildingAssembler`, `DebugPanel`, `PlantEditorTests`, `ModelingModel`, `SculptStroke`, `MatError`, `BVHNode`, `WaterBody`, `CharacterLibrary`, `AABB`, `Species`, `TerrainSnapshot`, `VirtualBLAS`, `.perform`, `ModelingModel`, `SurfaceKind`, `VoxelGrids`, `Camera`, `TerrainBrush`, `ModelingDocument`, `TextureSet`, `SceneBuffersTests`, `TerrainLayer`, `Lift`, `MeshSubdivider`, `VFXGizmos`, `VGMeshArrays`, `WrangleContext`, `.init`, `PaintMesh`, `LightTree`, `SceneKind`, `.call`, `PhysicsWorld`, `ParticleSystem`, `VirtualMesh`, `RendererStatus`, `TerrainWaterField`, `ProceduralStep`, `TerrainDocument`, `.mesh`, `CharacterKit`, `SceneFile`, `FBXFile`, `PaintBake`, `GraphCanvasModel`, `CarBuffers`, `runEvaluation`, `BuildingCatalog`, `ScriptCompiler`, `SourceTree`, `ProcNode`, `MaterialCatalog`, `BatchLoader`, `PileShape`, `.body`, `SkinnedCharacter`, `PaintBrush`, `SkinTextures`, `NoiseTerrainBase`, `CurveEditor`, `SmartMaterial`, `PointGrid`, `.decode`, `RagdollTests`, `.addMaterial`, `LoadingOverlay`, `Upscaler`, `.init`, `MuscleTests`, `SettingsPanel`, `VFXCompiler`, `EnvVariable`, `Bool`, `FluidTests`, `ConvexCell`, `SearchField`, `.node`, `CharacterMorphs`, `ViewportMesh`, `GNNInference`, `Metal4Frame`, `WorldRadianceCache`, `MatCompiler`, `PlantTracing`, `.place`, `.buildStress`, `WrangleFunctions.swift`, `PainterTests`, `Identifiable`, `MixamoLibrary`, `Int32`, `FractureMaterial`, `.buildLightLab`, `GNNWeightPack`, `UInt8`, `MaterialEditorModel`, `ModelingModel`, `PlantTracingTests`, `VGInstanceTable`, `.check`, `WaterSystem`, `BuildingPlan`, `Map`, `FloorPlanView`, `VoxelLOD`, `AttributeClass`, `.knife`, `asin`, `.grow`, `SplitMix64`, `SceneBuffers`, `BuildingEditorModel`, `FractureEditorModel`, `.time`, `Renderer3D`, `ProceduralSession`, `IndexRuns`, `ProjectGraphModel`, `.buildings`, `UVPack`, `XCTestCase`, `LabBooth`, `CharacterBase`, `MipKernelTests`, `CurveNodes.swift`, `GeneratedCache`, `MatCanvasLayout`, `Host`, `TAATests`, `RendererController`, `Benchmark`, `Path`, `MaterialAssignments`, `StressSceneTests`, `RealismTests`, `PlantThumbnails`, `EditMesh`, `SkyImage`, `SplitMix64`, `ViewportCamera`, `Slot`, `.read`, `.check`, `RenderSettings`, `.draw`, `TraversalStats`, `StepContacts`, `BuildingPlanTests`, `MaterialPick`, `SculptBrushKind`, `LightTable`, `.buildMireland`, `Float`, `MultiresData`, `.check`, `ProcGeo`, `.vglabCold`, `.addFace`, `.init`, `.buildWorld`, `RunFolder`, `DemolitionTool`, `PaintAssignments`, `Where things are`, `Codable`, `CityPlan`, `PaintBlend`, `LightLabVariant`, `.clusterize`, `MatCaps`, `CarGPUTests`, `MeshBuilder`, `AssetKey`, `.addVirtualMesh`, `FaceExpression`, `ToneMap`, `ReferenceMode`, `.addRocks`?**
-  _High betweenness centrality (0.288) - this node is a cross-community bridge._
-- **Why does `String` connect `String` to `MatOpKind`, `PaintedObject`, `Renderer`, `Model`, `Kernel`, `ScriptRun`, `View`, `ModellerStep`, `Pipelines`, `Span`, `CrowdBodies`, `PivotMode`, `TerrainModel`, `CarBlueprint`, `PainterSession`, `FrameInterpolation`, `Solvers`, `VFXBlockKind`, `ProcNodeKind`, `PainterModel`, `.advance`, `CGFloat`, `Growth`, `GPUMaterial`, `PlantEditorModel`, `FleshFigure`, `ProcParam`, `Foliage`, `SceneTerrain`, `ViewportRenderer`, `MatParam`, `VFXEditorModel`, `Binding`, `Float`, `SDFShape`, `FaceSculpt`, `Rect`, `MatFnKind`, `SettingsTable.swift`, `.write`, `Image`, `PainterStatus`, `ModelingModel`, `MatPlan`, `.undo`, `Double`, `Scene`, `ObjectInspectorModel`, `VFXEffect`, `MuscleAtlas`, `Flora`, `RoomType`, `.compile`, `SettingsTable`, `ProcCook`, `DemolitionBlueprint`, `TerrainIO`, `VFXLayout`, `ProjectGraph`, `NeighbourMLP`, `ProjectGraphTests`, `Kind`, `Config`, `VFXBlock`, `ProcExpr`, `CharacterEditorModel`, `ConeTreeView`, `SceneChange`, `ContactSource`, `ProcGraph`, `MaterialLibraryList`, `.buildVGLab`, `SIMD3`, `AttributeValues`, `PlantSwiftParser`, `.finishTerrainScatter`, `ModelingAction`, `MeshTopology`, `SculptController`, `VFXParam`, `MaterialGraph`, `SceneOutline`, `Key`, `Int`, `GLTFLoader`, `DayBar`, `SpinModal`, `PaintDocument`, `.library`, `.writeGraphs`, `DebugPanel`, `PlantEditorTests`, `SculptStroke`, `MatError`, `BVHNode`, `CodingKeys`, `SourceWatcher`, `WaterBody`, `CharacterLibrary`, `AABB`, `Species`, `TerrainSnapshot`, `VirtualBLAS`, `.perform`, `ModelingModel`, `SurfaceKind`, `VoxelGrids`, `Camera`, `TerrainBrush`, `ModelingDocument`, `TextureSet`, `VFXOpKind`, `SceneBuffersTests`, `TerrainLayer`, `Kind`, `Lift`, `MeshSubdivider`, `VFXGizmos`, `VGMeshArrays`, `WrangleContext`, `.init`, `PaintMesh`, `SceneKind`, `.call`, `PhysicsWorld`, `ParticleSystem`, `VirtualMesh`, `PlantWorkshopTests`, `RendererStatus`, `ProceduralStep`, `TerrainDocument`, `CharacterKit`, `SceneFile`, `FBXFile`, `GraphCanvasModel`, `runEvaluation`, `BuildingCatalog`, `ScriptCompiler`, `ProcNode`, `MaterialCatalog`, `BatchLoader`, `PileShape`, `.body`, `SkinnedCharacter`, `PaintBrush`, `SkinTextures`, `NoiseTerrainBase`, `CurveEditor`, `SmartMaterial`, `PointGrid`, `.decode`, `.addMaterial`, `LoadingOverlay`, `Upscaler`, `PropertiesTab`, `.init`, `SettingsPanel`, `CaseIterable`, `VFXCompiler`, `EnvVariable`, `MatNoise.metal`, `Bool`, `FluidTests`, `ConvexCell`, `SearchField`, `PlantGoldenTests`, `.node`, `CharacterMorphs`, `.buildPlantWorkshop`, `GNNInference`, `Metal4Frame`, `MatCompiler`, `PlantTracing`, `PlantEditorPanel`, `.place`, `PainterTests`, `Identifiable`, `MixamoLibrary`, `Int32`, `FractureMaterial`, `.load`, `GNNWeightPack`, `.serve`, `Kind`, `MaterialEditorModel`, `CapabilitiesTests`, `MatBlendMode`, `ModelingModel`, `WaterSystem`, `BuildingPlan`, `Map`, `ObjectInspectorRow`, `FloorPlanView`, `AttributeClass`, `asin`, `Key`, `.grow`, `PlantNode`, `MatBits`, `SceneBuffers`, `BuildingEditorModel`, `FractureEditorModel`, `.time`, `Renderer3D`, `ProceduralSession`, `ProjectGraphModel`, `VFXBackdrop`, `XCTestCase`, `LabBooth`, `CurveNodes.swift`, `GeneratedCache`, `MatCanvasLayout`, `Host`, `.start`, `AppDelegate`, `MaterialWorkshopSettings`, `RendererController`, `Tab`, `Benchmark`, `Path`, `MaterialAssignments`, `PlantThumbnails`, `SkyImage`, `Kind`, `ViewportCamera`, `EditorTarget`, `.read`, `Primitive`, `RenderSettings`, `.draw`, `TraversalStats`, `BuildingPlanTests`, `MaterialPick`, `SculptBrushKind`, `TerrainTool`, `Kind`, `ProcGeo`, `Op`, `.vglabCold`, `.init`, `.buildWorld`, `RendererModelingHost`, `RunFolder`, `DemolitionTool`, `PaintAssignments`, `PaintTool`, `Where things are`, `Codable`, `CityPlan`, `PaintBlend`, `LightLabVariant`, `ObjectInspectorPanel`, `AssetKey`, `Falloff`, `Tab`, `.addVirtualMesh`, `FaceExpression`, `GraphLayout`, `ToneMap`, `.apply`, `ReferenceMode`, `MergeKind`?**
-  _High betweenness centrality (0.286) - this node is a cross-community bridge._
-- **Why does `Bool` connect `Bool` to `SoftModel`, `PaintedObject`, `Renderer`, `ScriptRun`, `SelectMode`, `SculptMesh`, `View`, `ModellerStep`, `Pipelines`, `Span`, `CarBlueprint`, `PainterSession`, `TerrainModel`, `.xyz`, `VFXBlockKind`, `ProcNodeKind`, `PainterModel`, `.advance`, `CGFloat`, `Growth`, `GPUMaterial`, `PlantEditorModel`, `FleshFigure`, `ProcParam`, `Foliage`, `SceneTerrain`, `ViewportRenderer`, `MatParam`, `VFXEditorModel`, `Binding`, `Float`, `SDFShape`, `PhysicsSettings`, `FaceSculpt`, `Rect`, `MatFnKind`, `ScatterNodes`, `SettingsTable.swift`, `.of`, `.write`, `Image`, `PainterStatus`, `Float`, `ModelingModel`, `MatPlan`, `.undo`, `Double`, `Scene`, `ObjectInspectorModel`, `VFXEffect`, `MuscleAtlas`, `Flora`, `RoomType`, `.compile`, `SettingsTable`, `ProcCook`, `DemolitionBlueprint`, `TerrainIO`, `VFXLayout`, `ColliderGrid`, `ProjectGraph`, `Interior`, `ProjectGraphTests`, `Kind`, `LayoutTree`, `Config`, `VFXBlock`, `Scene`, `ProcExpr`, `String`, `.partners`, `CharacterEditorModel`, `ConeTreeView`, `SceneChange`, `ContactSource`, `ProcGraph`, `MaterialLibraryList`, `SIMD3`, `AttributeValues`, `PlantSwiftParser`, `.finishTerrainScatter`, `ModelingAction`, `WorldWater`, `MeshTopology`, `Crowd`, `SculptController`, `Role`, `VFXParam`, `MaterialGraph`, `SceneOutline`, `Key`, `Int`, `GLTFLoader`, `DayBar`, `SpinModal`, `PaintDocument`, `ParticleTextures`, `RenderView`, `.library`, `.writeGraphs`, `BuildingAssembler`, `Curve`, `DebugPanel`, `PlantEditorTests`, `ModelingModel`, `SculptStroke`, `MatError`, `BVHNode`, `SourceWatcher`, `WaterBody`, `CharacterLibrary`, `AABB`, `Species`, `TerrainSnapshot`, `VirtualBLAS`, `.perform`, `ModelingModel`, `SurfaceKind`, `VoxelGrids`, `Camera`, `TerrainBrush`, `ModelingDocument`, `TextureSet`, `SceneBuffersTests`, `TerrainLayer`, `Lift`, `MeshSubdivider`, `VFXGizmos`, `VGMeshArrays`, `WrangleContext`, `.init`, `PaintMesh`, `LightTree`, `SceneKind`, `PhysicsWorld`, `ParticleSystem`, `VirtualMesh`, `PlantWorkshopTests`, `RendererStatus`, `TerrainWaterField`, `ProceduralStep`, `TerrainDocument`, `.mesh`, `CharacterKit`, `SceneFile`, `FBXFile`, `ModelingViewportView`, `GraphCanvasModel`, `CarBuffers`, `runEvaluation`, `BuildingCatalog`, `ScriptCompiler`, `ProcNode`, `MaterialCatalog`, `BatchLoader`, `PileShape`, `.body`, `SkinnedCharacter`, `PaintBrush`, `SkinTextures`, `NoiseTerrainBase`, `PointGrid`, `RagdollTests`, `.addMaterial`, `LoadingOverlay`, `Upscaler`, `.init`, `MuscleTests`, `SettingsPanel`, `VFXCompiler`, `EnvVariable`, `ConvexCell`, `SearchField`, `.node`, `.buildPlantWorkshop`, `ViewportMesh`, `GNNInference`, `Metal4Frame`, `WorldRadianceCache`, `MatCompiler`, `PlantTracing`, `PlantEditorPanel`, `BooleanOps`, `.buildStress`, `Identifiable`, `MixamoLibrary`, `Int32`, `.buildLightLab`, `.load`, `UInt8`, `Kind`, `MaterialEditorModel`, `ModelingModel`, `PlantTracingTests`, `.check`, `WaterSystem`, `BuildingPlan`, `Map`, `ObjectInspectorRow`, `PainterPanel`, `VoxelLOD`, `AttributeClass`, `.knife`, `PlantNode`, `SceneBuffers`, `BuildingEditorModel`, `FractureEditorModel`, `Renderer3D`, `ProceduralSession`, `IndexRuns`, `ProjectGraphModel`, `.buildings`, `XCTestCase`, `LabBooth`, `CharacterBase`, `CurveNodes.swift`, `MatCanvasLayout`, `Host`, `TAATests`, `.start`, `AppDelegate`, `NSObject`, `RendererController`, `Benchmark`, `Path`, `BuildingEditorPanel`, `RealismTests`, `PlantThumbnails`, `EditMesh`, `ProjectGraphPanel`, `ViewportCamera`, `Slot`, `.check`, `RenderSettings`, `.draw`, `TraversalStats`, `StepContacts`, `BuildingPlanTests`, `SculptBrushKind`, `TerrainTool`, `Float`, `CharacterEditorPanel`, `MultiresData`, `.check`, `ProcGeo`, `.vglabCold`, `.init`, `.buildWorld`, `ModelingPanel`, `FractureEditorPanel`, `Where things are`, `Codable`, `CityPlan`, `LightLabVariant`, `.clusterize`, `ObjectInspectorPanel`, `CarGPUTests`, `MeshBuilder`, `.uvLines`, `AssetKey`, `.addVirtualMesh`, `VFXEditorPanel`, `.apply`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
-- **Are the 213 inferred relationships involving `SIMD3` (e.g. with `run()` and `.furnish()`) actually correct?**
-  _`SIMD3` has 213 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `String` connect `String` to `PostSettings`, `.updateLayer`, `MatOpKind`, `ScriptRun`, `Renderer`, `ProportionalFalloff`, `Kernel`, `.footRing`, `View`, `ScriptModeller`, `Pipelines`, `.span`, `Launch`, `CarBlueprint`, `TerrainModel`, `FurniturePreset`, `PainterSession`, `.xyz`, `VFXBlockKind`, `ProcNodeKind`, `PainterModel`, `.advance`, `ProcCurveEditor`, `WorldTile`, `PlantEditorModel`, `FleshFigure`, `ProcMeshBuilder`, `PlantContext`, `.addTerrain`, `ViewportRenderer`, `MatNode`, `VFXEditorModel`, `Button`, `Float`, `SceneSettings`, `CharacterEditorTests`, `PlantCompileStatus`, `SDFShape`, `Key`, `Bool`, `MatFnKind`, `nodes`, `SettingsTable.swift`, `FileStamps`, `Foliage`, `BotConceptGesture`, `Modifier`, `GraphNodeSearch`, `.turn`, `Growth`, `ModelingModel`, `MatPlan`, `.undo`, `.assertBoxes`, `World`, `Scene`, `ObjectInspectorModel`, `VFXEffect`, `MuscleAtlas`, `TextureStreamer`, `RoomType`, `SettingsTable`, `ProcGeo`, `Int`, `TerrainIO`, `VFXFamily`, `ProjectGraph`, `.buildWorld`, `Surrogate`, `ProjectGraphTests`, `Blend`, `Config`, `Metal3Pass`, `Scene`, `ProcExpr`, `CharacterEditorModel`, `ConeTreeView`, `SceneBehaviour`, `ContactSource`, `ProcParam`, `.read`, `.buildVGLab`, `FluidSystem`, `AttributeValues`, `PlantSwiftParser`, `TerrainLayer`, `ModelingAction`, `.rings`, `MeshTopology`, `SculptController`, `TerrainBrush`, `MaterialGraph`, `SceneOutline`, `Key`, `LoadActivity`, `Decodable`, `DayBar`, `SpinModal`, `PaintDocument`, `.twig`, `.writeGraphs`, `BuildingAssembler`, `DebugPanel`, `PlantProgram`, `ModelingModel`, `MatError`, `BVHNode`, `CodingKeys`, `SourceWatcher`, `WaterBody`, `FBXError`, `AABB`, `.library`, `TerrainSnapshot`, `VirtualBLAS`, `.perform`, `FrameInput`, `VoxelGrids`, `Camera`, `SceneTerrain`, `ModelingDocument`, `TextureSet`, `VFXOpKind`, `SceneBuffersTests`, `.draw`, `Kind`, `InteriorControls`, `.displacedCopy`, `VFXGizmos`, `VGLabShapes`, `WrangleContext`, `OutlineStore`, `PaintMesh`, `SceneKind`, `ProcExprContext`, `PhysicsWorld`, `ParticleSystem`, `VirtualMesh`, `PlantWorkshopTests`, `ProceduralStep`, `TerrainDocument`, `CharacterKit`, `SceneFile`, `SkinnedCharacter`, `CGFloat`, `runEvaluation`, `.merge`, `SceneCommand`, `FaceSculpt`, `ProcCooker`, `MaterialCatalog`, `BatchLoader`, `PileShape`, `Where things are`, `.skin`, `PaintBrush`, `SkinTextures`, `TerrainBase`, `CurveEditor`, `PhysicsGPU`, `ParticlesGPU`, `.addMaterial`, `LoadingOverlay`, `Upscaler`, `.constants`, `CaseIterable`, `SettingsPanel`, `.scenes`, `ModelAsset`, `VFXCompiler`, `EnvVariable`, `MatNoise.metal`, `NeuralPilePlayer`, `PlantEditorTests`, `SIMD3`, `SearchField`, `.build`, `.node`, `.d`, `Scene`, `TerrainShapes`, `GNNInference`, `Metal4Frame`, `MatCompiler`, `PlantTracing`, `PrimitiveRefit`, `BotConceptControl`, `PlantNodeKind`, `ModellerStep`, `MixamoLibrary`, `FluidGPU`, `LayerSurface`, `LabBooth`, `traceKernel`, `GNNWeightPack`, `CharacterDNA`, `SculptDrawing`, `Kind`, `MaterialEditorModel`, `CapabilitiesTests`, `MatBlendMode`, `ModelingModel`, `FrameEncoder`, `BuildingPlan`, `VirtualTracing`, `ObjectInspectorRow`, `FloorPlanView`, `Assembly`, `.knife`, `Kind`, `Key`, `Int32`, `GroundRelief`, `SceneBuffers`, `BuildingEditorModel`, `FractureEditorModel`, `.body`, `Renderer3D`, `ProceduralSession`, `IndexRuns`, `ProjectGraphModel`, `XCTestCase`, `.lightlabq`, `CharacterBase`, `VFXTests`, `SectionFile`, `CharacterParam`, `Host`, `.start`, `AppDelegate`, `ViewportScene`, `HumanoidProportions`, `RendererController`, `Benchmark`, `MaterialAssignments`, `SkyImage`, `Kind`, `ViewportCamera`, `FrameTarget`, `RobotLimbPart`, `.content`, `.read`, `Primitive`, `CarPlayer`, `SettingsTableTests`, `.draw`, `TraversalStats`, `StepContacts`, `Assets`, `SculptBrushKind`, `Identifiable`, `.buildForest`, `ModelingDynTopoTests`, `.service`, `.vglabCold`, `Scene`, `GroundLook`, `.pieces`, `RunFolder`, `FramePlan`, `DemolitionPlayer`, `PlantParam`, `TriangleTree`, `Codable`, `PaintBlend`, `.weights`, `.run`, `ObjectInspectorPanel`, `DestructionTool`, `.grow`, `Size`, `Tab`, `SceneWater`, `VGMeshArrays`, `.testClosedShapesCutsStayClosedAndFacingOut`, `Content`, `MergeKind`?**
+  _High betweenness centrality (0.328) - this node is a cross-community bridge._
+- **Why does `Bool` connect `Bool` to `SoftModel`, `PostSettings`, `ScriptRun`, `Renderer`, `CarDirector`, `SelectMode`, `SculptMesh`, `View`, `ScriptModeller`, `Pipelines`, `ProportionalFalloff`, `CarBlueprint`, `PainterSession`, `TerrainModel`, `.xyz`, `VFXBlockKind`, `ProcNodeKind`, `PainterModel`, `.advance`, `ProcCurveEditor`, `Params`, `WorldTile`, `PlantEditorModel`, `FleshFigure`, `ProcMeshBuilder`, `PlantContext`, `.addTerrain`, `ViewportRenderer`, `MatNode`, `VFXEditorModel`, `Button`, `Float`, `SceneSettings`, `SDFShape`, `.buildHair`, `FaceSculpt`, `MatFnKind`, `nodes`, `FileStamps`, `SettingsTable.swift`, `Foliage`, `.of`, `Modifier`, `GraphNodeSearch`, `Growth`, `.qrot`, `ModelingModel`, `MatPlan`, `.undo`, `World`, `Scene`, `ObjectInspectorModel`, `VFXEffect`, `MuscleAtlas`, `TextureStreamer`, `RoomType`, `.key`, `SettingsTable`, `ProcGeo`, `Int`, `TerrainIO`, `ColliderGrid`, `ProjectGraph`, `.buildWorld`, `ProjectGraphTests`, `Blend`, `LayoutTree`, `Config`, `Scene`, `ProcExpr`, `String`, `PhysicsStepper`, `CharacterEditorModel`, `ConeTreeView`, `SceneBehaviour`, `ContactSource`, `ProcParam`, `FluidSystem`, `AttributeValues`, `PlantSwiftParser`, `TerrainLayer`, `ModelingAction`, `.rings`, `MeshTopology`, `Crowd`, `SculptController`, `TerrainBrush`, `MaterialGraph`, `SceneOutline`, `LoadActivity`, `Decodable`, `DayBar`, `SpinModal`, `PaintDocument`, `ParticleTextures`, `RenderView`, `.twig`, `.writeGraphs`, `BuildingAssembler`, `Curve`, `DebugPanel`, `PlantProgram`, `ModelingModel`, `SculptStroke`, `MatError`, `BVHNode`, `SourceWatcher`, `WaterBody`, `FBXError`, `AABB`, `.library`, `TerrainSnapshot`, `VirtualBLAS`, `.perform`, `FrameInput`, `VoxelGrids`, `Camera`, `SceneTerrain`, `ModelingDocument`, `TextureSet`, `SceneBuffersTests`, `InteriorControls`, `.displacedCopy`, `VFXGizmos`, `VGLabShapes`, `WrangleContext`, `OutlineStore`, `PaintMesh`, `LightTree`, `SceneKind`, `ProcExprContext`, `PhysicsWorld`, `ParticleSystem`, `VirtualMesh`, `PlantWorkshopTests`, `TerrainWaterField`, `ProceduralStep`, `TerrainDocument`, `.mesh`, `CharacterKit`, `SceneFile`, `SkinnedCharacter`, `ModelingViewportView`, `CGFloat`, `CarBuffers`, `runEvaluation`, `SceneCommand`, `ProcCooker`, `MaterialCatalog`, `BatchLoader`, `PileShape`, `Where things are`, `PaintBrush`, `SkinTextures`, `TerrainBase`, `PhysicsGPU`, `ParticlesGPU`, `ParticleMath`, `RagdollTests`, `.addMaterial`, `LoadingOverlay`, `Upscaler`, `.constants`, `CaseIterable`, `Float`, `SettingsPanel`, `ModelAsset`, `VFXCompiler`, `EnvVariable`, `NeuralPilePlayer`, `SIMD3`, `SearchField`, `.build`, `.node`, `Scene`, `ViewportGPUTypes.swift`, `TerrainShapes`, `GNNInference`, `Metal4Frame`, `PlantTracing`, `PrimitiveRefit`, `BooleanOps`, `Float`, `PlantNodeKind`, `MixamoLibrary`, `LayerSurface`, `LabBooth`, `traceKernel`, `Kind`, `MaterialEditorModel`, `ModelingModel`, `.check`, `FrameEncoder`, `BuildingPlan`, `VirtualTracing`, `ObjectInspectorRow`, `PainterPanel`, `VoxelLOD`, `.knife`, `Kind`, `VFXInterpreter`, `Int32`, `SceneBuffers`, `BuildingEditorModel`, `FractureEditorModel`, `.body`, `Renderer3D`, `ProceduralSession`, `IndexRuns`, `ProjectGraphModel`, `Interior lighting (Oct 15)`, `XCTestCase`, `.lightlabq`, `CharacterBase`, `.length`, `SectionFile`, `Host`, `TAATests`, `.start`, `AppDelegate`, `ViewportScene`, `TerrainEditorPanel`, `RendererController`, `Benchmark`, `.bevel`, `BuildingEditorPanel`, `RealismTests`, `EditMesh`, `Kind`, `ProjectGraphPanel`, `ViewportCamera`, `RobotLimbPart`, `.content`, `.check`, `CarPlayer`, `SettingsTableTests`, `.draw`, `StepContacts`, `Identifiable`, `NSObject`, `MultiresData`, `ModelingDynTopoTests`, `.check`, `WorldCacheGrid`, `.service`, `.vglabCold`, `.centre`, `Scene`, `ModelingPanel`, `RunFolder`, `FramePlan`, `NSWindowDelegate`, `DemolitionPlayer`, `.init`, `PlantParam`, `TriangleTree`, `Habitat`, `Codable`, `CityTests`, `.run`, `ObjectInspectorPanel`, `CarGPUTests`, `MeshBuilder`, `DestructionTool`, `.grow`, `Size`, `ViewportMesh`, `VGMeshArrays`, `VFXEditorPanel`, `SceneLoadQueue`, `.dabOnce`, `.twig`?**
+  _High betweenness centrality (0.216) - this node is a cross-community bridge._
+- **Why does `SIMD3` connect `SIMD3` to `SoftModel`, `PostSettings`, `.updateLayer`, `ScriptRun`, `Renderer`, `CarDirector`, `SelectMode`, `SculptMesh`, `View`, `ScriptModeller`, `ProportionalFalloff`, `.footRing`, `CarBlueprint`, `PainterSession`, `TerrainModel`, `.xyz`, `.advance`, `Params`, `WorldTile`, `FleshFigure`, `ProcMeshBuilder`, `PlantContext`, `.addTerrain`, `ViewportRenderer`, `VFXEditorModel`, `Button`, `Float`, `SDFShape`, `.buildHair`, `FaceSculpt`, `EdgeSlide`, `Bool`, `.icosphere`, `nodes`, `SettingsTable.swift`, `.of`, `Foliage`, `.changedTriangles`, `Modifier`, `SceneFileTests`, `.turn`, `Growth`, `.qrot`, `ModelingModel`, `MatPlan`, `World`, `Scene`, `VFXEffect`, `MuscleAtlas`, `RoomType`, `ProcGeo`, `Int`, `ColliderGrid`, `.buildWorld`, `LayoutTree`, `Config`, `Metal3Pass`, `Scene`, `PhysicsGPUTypes.swift`, `String`, `PhysicsStepper`, `ConeTreeView`, `SceneBehaviour`, `ContactSource`, `ProcParam`, `.buildVGLab`, `FluidSystem`, `AttributeValues`, `TerrainLayer`, `.rings`, `MeshTopology`, `Crowd`, `SculptController`, `FurnitureItem`, `MaterialGraph`, `SceneOutline`, `Decodable`, `SpinModal`, `PaintDocument`, `ParticleTextures`, `.writeGraphs`, `BuildingAssembler`, `ModelingModel`, `SculptStroke`, `BVHNode`, `WaterBody`, `FBXError`, `AABB`, `.library`, `TerrainSnapshot`, `VirtualBLAS`, `.perform`, `FrameInput`, `VoxelGrids`, `Camera`, `SceneTerrain`, `ModelingDocument`, `TextureSet`, `VFXOpKind`, `SceneBuffersTests`, `.draw`, `InteriorControls`, `.displacedCopy`, `VFXGizmos`, `VGLabShapes`, `exp`, `WrangleContext`, `PaintMesh`, `LightTree`, `ProcExprContext`, `PhysicsWorld`, `ParticleSystem`, `VirtualMesh`, `PlantWorkshopTests`, `ProceduralStep`, `TerrainDocument`, `.mesh`, `CharacterKit`, `SceneFile`, `SkinnedCharacter`, `PaintBake`, `CarBuffers`, `runEvaluation`, `SceneCommand`, `ProcCooker`, `MaterialCatalog`, `BatchLoader`, `PileShape`, `.skin`, `PaintBrush`, `SkinTextures`, `TerrainBase`, `ParticleMath`, `RagdollTests`, `.addMaterial`, `.constants`, `CaseIterable`, `Float`, `ModelAsset`, `NeuralPilePlayer`, `.build`, `.node`, `.d`, `Scene`, `ViewportGPUTypes.swift`, `TerrainShapes`, `PlantTracing`, `BooleanOps`, `Float`, `WrangleFunctions.swift`, `ModellerStep`, `LabBooth`, `SculptDrawing`, `ModelingModel`, `FrameEncoder`, `BuildingPlan`, `ObjectInspectorRow`, `VoxelLOD`, `.knife`, `VFXInterpreter`, `Int32`, `GroundRelief`, `SceneBuffers`, `BuildingEditorModel`, `Renderer3D`, `ProceduralSession`, `ProjectGraphModel`, `Interior lighting (Oct 15)`, `XCTestCase`, `CharacterBase`, `.length`, `SectionFile`, `Host`, `TAATests`, `RendererController`, `MeshSubdivider`, `Benchmark`, `.bevel`, `MaterialAssignments`, `RealismTests`, `EditMesh`, `SkyImage`, `ViewportCamera`, `RobotLimbPart`, `StepContacts`, `Assets`, `LightTable`, `.buildForest`, `MultiresData`, `ModelingDynTopoTests`, `WorldCacheGrid`, `.service`, `.buildStress`, `.centre`, `Scene`, `GroundLook`, `.pieces`, `FramePlan`, `DemolitionPlayer`, `TriangleTree`, `Codable`, `.run`, `MatCaps`, `MeshBuilder`, `DestructionTool`, `.grow`, `SceneWater`, `.cached`, `VGMeshArrays`, `WorldPlace`, `.testClosedShapesCutsStayClosedAndFacingOut`, `.dabOnce`, `.addRocks`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Are the 217 inferred relationships involving `SIMD3` (e.g. with `run()` and `.furnish()`) actually correct?**
+  _`SIMD3` has 217 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `python3`, `PackageDescription`, `.width` to the rest of the system?**
-  _4226 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _4417 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `SoftModel` be split into smaller, more focused modules?**
-  _Cohesion score 0.05093632958801498 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08633879781420765 - nodes in this community are weakly interconnected._
 - **Should `MetalGI Real-Time Ray Tracer` be split into smaller, more focused modules?**
   _Cohesion score 0.0519774011299435 - nodes in this community are weakly interconnected._

@@ -170,7 +170,7 @@ extension Renderer {
     package func editPlaced(save: Bool = true, _ edit: (inout SceneFile) -> Void) {
         let kind = settings.scene.kind
         let live = kind == scene.settings.kind && loading == nil && placedPending == nil ? scene.placed : nil
-        let before = placedPending ?? live?.file ?? SceneFile(kind) ?? SceneFile()
+        let before = placedPending ?? live?.file ?? SceneFile.placements(for: kind) ?? SceneFile()
         var file = before
         edit(&file)
         guard !file.matches(before) else { return }

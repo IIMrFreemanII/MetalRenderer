@@ -1,0 +1,3189 @@
+{
+  "format" : 1,
+  "graph" : {
+    "interface" : [
+      {
+        "name" : "shoulder_width",
+        "span" : [
+          0.5,
+          1.2
+        ],
+        "targets" : [
+
+        ],
+        "title" : "shoulder_width",
+        "value" : {
+          "float" : 0.72
+        }
+      },
+      {
+        "name" : "leg_length",
+        "span" : [
+          0.5,
+          1.4
+        ],
+        "targets" : [
+
+        ],
+        "title" : "leg_length",
+        "value" : {
+          "float" : 0.92
+        }
+      }
+    ],
+    "links" : [
+      {
+        "from" : "n1",
+        "input" : 0,
+        "to" : "n2"
+      },
+      {
+        "from" : "n2",
+        "input" : 0,
+        "to" : "n3"
+      },
+      {
+        "from" : "n4",
+        "input" : 0,
+        "to" : "n5"
+      },
+      {
+        "from" : "n6",
+        "input" : 0,
+        "to" : "n7"
+      },
+      {
+        "from" : "n7",
+        "input" : 0,
+        "to" : "n8"
+      },
+      {
+        "from" : "n9",
+        "input" : 0,
+        "to" : "n10"
+      },
+      {
+        "from" : "n10",
+        "input" : 0,
+        "to" : "n11"
+      },
+      {
+        "from" : "n12",
+        "input" : 0,
+        "to" : "n13"
+      },
+      {
+        "from" : "n14",
+        "input" : 0,
+        "to" : "n15"
+      },
+      {
+        "from" : "n16",
+        "input" : 0,
+        "to" : "n17"
+      },
+      {
+        "from" : "n18",
+        "input" : 0,
+        "to" : "n19"
+      },
+      {
+        "from" : "n20",
+        "input" : 0,
+        "to" : "n21"
+      },
+      {
+        "from" : "n22",
+        "input" : 0,
+        "to" : "n23"
+      },
+      {
+        "from" : "n23",
+        "input" : 0,
+        "to" : "n24"
+      },
+      {
+        "from" : "n25",
+        "input" : 0,
+        "to" : "n26"
+      },
+      {
+        "from" : "n26",
+        "input" : 0,
+        "to" : "n27"
+      },
+      {
+        "from" : "n28",
+        "input" : 0,
+        "to" : "n29"
+      },
+      {
+        "from" : "n29",
+        "input" : 0,
+        "to" : "n30"
+      },
+      {
+        "from" : "n31",
+        "input" : 0,
+        "to" : "n32"
+      },
+      {
+        "from" : "n32",
+        "input" : 0,
+        "to" : "n33"
+      },
+      {
+        "from" : "n34",
+        "input" : 0,
+        "to" : "n35"
+      },
+      {
+        "from" : "n35",
+        "input" : 0,
+        "to" : "n36"
+      },
+      {
+        "from" : "n37",
+        "input" : 0,
+        "to" : "n38"
+      },
+      {
+        "from" : "n39",
+        "input" : 0,
+        "to" : "n40"
+      },
+      {
+        "from" : "n41",
+        "input" : 0,
+        "to" : "n42"
+      },
+      {
+        "from" : "n43",
+        "input" : 0,
+        "to" : "n44"
+      },
+      {
+        "from" : "n44",
+        "input" : 0,
+        "to" : "n45"
+      },
+      {
+        "from" : "n46",
+        "input" : 0,
+        "to" : "n47"
+      },
+      {
+        "from" : "n48",
+        "input" : 0,
+        "to" : "n49"
+      },
+      {
+        "from" : "n50",
+        "input" : 0,
+        "to" : "n51"
+      },
+      {
+        "from" : "n52",
+        "input" : 0,
+        "to" : "n53"
+      },
+      {
+        "from" : "n54",
+        "input" : 0,
+        "to" : "n55"
+      },
+      {
+        "from" : "n55",
+        "input" : 0,
+        "to" : "n56"
+      },
+      {
+        "from" : "n57",
+        "input" : 0,
+        "to" : "n58"
+      },
+      {
+        "from" : "n58",
+        "input" : 0,
+        "to" : "n59"
+      },
+      {
+        "from" : "n60",
+        "input" : 0,
+        "to" : "n61"
+      },
+      {
+        "from" : "n61",
+        "input" : 0,
+        "to" : "n62"
+      },
+      {
+        "from" : "n63",
+        "input" : 0,
+        "to" : "n64"
+      },
+      {
+        "from" : "n64",
+        "input" : 0,
+        "to" : "n65"
+      },
+      {
+        "from" : "n66",
+        "input" : 0,
+        "to" : "n67"
+      },
+      {
+        "from" : "n68",
+        "input" : 0,
+        "to" : "n69"
+      },
+      {
+        "from" : "n69",
+        "input" : 0,
+        "to" : "n70"
+      },
+      {
+        "from" : "n71",
+        "input" : 0,
+        "to" : "n72"
+      },
+      {
+        "from" : "n72",
+        "input" : 0,
+        "to" : "n73"
+      },
+      {
+        "from" : "n74",
+        "input" : 0,
+        "to" : "n75"
+      },
+      {
+        "from" : "n76",
+        "input" : 0,
+        "to" : "n77"
+      },
+      {
+        "from" : "n78",
+        "input" : 0,
+        "to" : "n79"
+      },
+      {
+        "from" : "n80",
+        "input" : 0,
+        "to" : "n81"
+      },
+      {
+        "from" : "n81",
+        "input" : 0,
+        "to" : "n82"
+      },
+      {
+        "from" : "n83",
+        "input" : 0,
+        "to" : "n84"
+      },
+      {
+        "from" : "n85",
+        "input" : 0,
+        "to" : "n86"
+      },
+      {
+        "from" : "n87",
+        "input" : 0,
+        "to" : "n88"
+      },
+      {
+        "from" : "n89",
+        "input" : 0,
+        "to" : "n90"
+      },
+      {
+        "from" : "n91",
+        "input" : 0,
+        "to" : "n92"
+      },
+      {
+        "from" : "n92",
+        "input" : 0,
+        "to" : "n93"
+      },
+      {
+        "from" : "n94",
+        "input" : 0,
+        "to" : "n95"
+      },
+      {
+        "from" : "n95",
+        "input" : 0,
+        "to" : "n96"
+      },
+      {
+        "from" : "n97",
+        "input" : 0,
+        "to" : "n98"
+      },
+      {
+        "from" : "n98",
+        "input" : 0,
+        "to" : "n99"
+      },
+      {
+        "from" : "n100",
+        "input" : 0,
+        "to" : "n101"
+      },
+      {
+        "from" : "n101",
+        "input" : 0,
+        "to" : "n102"
+      },
+      {
+        "from" : "n103",
+        "input" : 0,
+        "to" : "n104"
+      },
+      {
+        "from" : "n8",
+        "input" : 0,
+        "to" : "n105"
+      },
+      {
+        "from" : "n24",
+        "input" : 1,
+        "to" : "n105"
+      },
+      {
+        "from" : "n45",
+        "input" : 2,
+        "to" : "n105"
+      },
+      {
+        "from" : "n56",
+        "input" : 3,
+        "to" : "n105"
+      },
+      {
+        "from" : "n82",
+        "input" : 4,
+        "to" : "n105"
+      },
+      {
+        "from" : "n93",
+        "input" : 5,
+        "to" : "n105"
+      },
+      {
+        "from" : "n105",
+        "input" : 0,
+        "to" : "n106"
+      },
+      {
+        "from" : "n3",
+        "input" : 0,
+        "to" : "n107"
+      },
+      {
+        "from" : "n11",
+        "input" : 1,
+        "to" : "n107"
+      },
+      {
+        "from" : "n27",
+        "input" : 2,
+        "to" : "n107"
+      },
+      {
+        "from" : "n33",
+        "input" : 3,
+        "to" : "n107"
+      },
+      {
+        "from" : "n40",
+        "input" : 4,
+        "to" : "n107"
+      },
+      {
+        "from" : "n49",
+        "input" : 5,
+        "to" : "n107"
+      },
+      {
+        "from" : "n53",
+        "input" : 6,
+        "to" : "n107"
+      },
+      {
+        "from" : "n59",
+        "input" : 7,
+        "to" : "n107"
+      },
+      {
+        "from" : "n70",
+        "input" : 8,
+        "to" : "n107"
+      },
+      {
+        "from" : "n77",
+        "input" : 9,
+        "to" : "n107"
+      },
+      {
+        "from" : "n86",
+        "input" : 10,
+        "to" : "n107"
+      },
+      {
+        "from" : "n90",
+        "input" : 11,
+        "to" : "n107"
+      },
+      {
+        "from" : "n96",
+        "input" : 12,
+        "to" : "n107"
+      },
+      {
+        "from" : "n107",
+        "input" : 0,
+        "to" : "n108"
+      },
+      {
+        "from" : "n5",
+        "input" : 0,
+        "to" : "n109"
+      },
+      {
+        "from" : "n13",
+        "input" : 1,
+        "to" : "n109"
+      },
+      {
+        "from" : "n15",
+        "input" : 2,
+        "to" : "n109"
+      },
+      {
+        "from" : "n17",
+        "input" : 3,
+        "to" : "n109"
+      },
+      {
+        "from" : "n21",
+        "input" : 4,
+        "to" : "n109"
+      },
+      {
+        "from" : "n38",
+        "input" : 5,
+        "to" : "n109"
+      },
+      {
+        "from" : "n42",
+        "input" : 6,
+        "to" : "n109"
+      },
+      {
+        "from" : "n51",
+        "input" : 7,
+        "to" : "n109"
+      },
+      {
+        "from" : "n62",
+        "input" : 8,
+        "to" : "n109"
+      },
+      {
+        "from" : "n65",
+        "input" : 9,
+        "to" : "n109"
+      },
+      {
+        "from" : "n75",
+        "input" : 10,
+        "to" : "n109"
+      },
+      {
+        "from" : "n79",
+        "input" : 11,
+        "to" : "n109"
+      },
+      {
+        "from" : "n88",
+        "input" : 12,
+        "to" : "n109"
+      },
+      {
+        "from" : "n99",
+        "input" : 13,
+        "to" : "n109"
+      },
+      {
+        "from" : "n102",
+        "input" : 14,
+        "to" : "n109"
+      },
+      {
+        "from" : "n109",
+        "input" : 0,
+        "to" : "n110"
+      },
+      {
+        "from" : "n30",
+        "input" : 0,
+        "to" : "n111"
+      },
+      {
+        "from" : "n36",
+        "input" : 1,
+        "to" : "n111"
+      },
+      {
+        "from" : "n47",
+        "input" : 2,
+        "to" : "n111"
+      },
+      {
+        "from" : "n73",
+        "input" : 3,
+        "to" : "n111"
+      },
+      {
+        "from" : "n84",
+        "input" : 4,
+        "to" : "n111"
+      },
+      {
+        "from" : "n111",
+        "input" : 0,
+        "to" : "n112"
+      },
+      {
+        "from" : "n19",
+        "input" : 0,
+        "to" : "n113"
+      },
+      {
+        "from" : "n67",
+        "input" : 1,
+        "to" : "n113"
+      },
+      {
+        "from" : "n104",
+        "input" : 2,
+        "to" : "n113"
+      },
+      {
+        "from" : "n113",
+        "input" : 0,
+        "to" : "n114"
+      },
+      {
+        "from" : "n106",
+        "input" : 0,
+        "to" : "n115"
+      },
+      {
+        "from" : "n108",
+        "input" : 1,
+        "to" : "n115"
+      },
+      {
+        "from" : "n110",
+        "input" : 2,
+        "to" : "n115"
+      },
+      {
+        "from" : "n112",
+        "input" : 3,
+        "to" : "n115"
+      },
+      {
+        "from" : "n114",
+        "input" : 4,
+        "to" : "n115"
+      }
+    ],
+    "nodes" : [
+      {
+        "at" : [
+          0,
+          0
+        ],
+        "expressions" : {
+          "sizex" : "(ch(\"..\/shoulder_width\") * 0.72)",
+          "ty" : "ch(\"..\/leg_length\")"
+        },
+        "id" : "n1",
+        "kind" : "box",
+        "name" : "pelvis",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.5184,
+              0.16,
+              0.25
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              0.92,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          0,
+          64
+        ],
+        "id" : "n2",
+        "kind" : "polybevel",
+        "name" : "bevel_pelvis",
+        "params" : {
+          "dist" : {
+            "float" : 0.025
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          0,
+          128
+        ],
+        "id" : "n3",
+        "kind" : "groupcreate",
+        "name" : "group_pelvis",
+        "params" : {
+          "groupname" : {
+            "string" : "pelvis"
+          }
+        }
+      },
+      {
+        "at" : [
+          170,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n1\/tx\")",
+          "ty" : "(ch(\"..\/n1\/ty\") + ((ch(\"..\/n1\/sizey\") \/ 2.0) + 0.04))",
+          "tz" : "ch(\"..\/n1\/tz\")"
+        },
+        "id" : "n4",
+        "kind" : "tube",
+        "name" : "waist_bearing",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.16
+          },
+          "rad" : {
+            "vec2" : [
+              0.15,
+              0.16
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.04,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          170,
+          64
+        ],
+        "id" : "n5",
+        "kind" : "groupcreate",
+        "name" : "group_waist_bearing",
+        "params" : {
+          "groupname" : {
+            "string" : "waist_bearing"
+          }
+        }
+      },
+      {
+        "at" : [
+          340,
+          0
+        ],
+        "expressions" : {
+          "sizex" : "ch(\"..\/shoulder_width\")",
+          "tx" : "ch(\"..\/n4\/tx\")",
+          "ty" : "(ch(\"..\/n4\/ty\") + ((ch(\"..\/n4\/height\") \/ 2.0) + 0.2))",
+          "tz" : "ch(\"..\/n4\/tz\")"
+        },
+        "id" : "n6",
+        "kind" : "box",
+        "name" : "torso",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.72,
+              0.47,
+              0.38
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.3199999,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          340,
+          64
+        ],
+        "id" : "n7",
+        "kind" : "polybevel",
+        "name" : "bevel_torso",
+        "params" : {
+          "dist" : {
+            "float" : 0.055
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          170,
+          128
+        ],
+        "id" : "n8",
+        "kind" : "groupcreate",
+        "name" : "group_torso",
+        "params" : {
+          "groupname" : {
+            "string" : "torso"
+          }
+        }
+      },
+      {
+        "at" : [
+          510,
+          0
+        ],
+        "expressions" : {
+          "sizex" : "(ch(\"..\/shoulder_width\") * 0.62)",
+          "tx" : "ch(\"..\/n6\/tx\")",
+          "ty" : "ch(\"..\/n6\/ty\")",
+          "tz" : "(ch(\"..\/n6\/tz\") + 0.19)"
+        },
+        "id" : "n9",
+        "kind" : "box",
+        "name" : "chest_panel",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.44640002,
+              0.22,
+              0.025
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.3199999,
+              0.19
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          510,
+          64
+        ],
+        "id" : "n10",
+        "kind" : "polybevel",
+        "name" : "bevel_chest_panel",
+        "params" : {
+          "dist" : {
+            "float" : 0.012
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          340,
+          128
+        ],
+        "id" : "n11",
+        "kind" : "groupcreate",
+        "name" : "group_chest_panel",
+        "params" : {
+          "groupname" : {
+            "string" : "chest_panel"
+          }
+        }
+      },
+      {
+        "at" : [
+          680,
+          0
+        ],
+        "expressions" : {
+          "sizex" : "(ch(\"..\/shoulder_width\") * 0.27)",
+          "tx" : "(ch(\"..\/n9\/tx\") + (ch(\"..\/shoulder_width\") * -0.09))",
+          "ty" : "(ch(\"..\/n9\/ty\") + -0.04)",
+          "tz" : "(ch(\"..\/n9\/tz\") + 0.019)"
+        },
+        "id" : "n12",
+        "kind" : "box",
+        "name" : "grille_0",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.19440001,
+              0.012,
+              0.018
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.0648,
+              1.28,
+              0.20899999
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          680,
+          64
+        ],
+        "id" : "n13",
+        "kind" : "groupcreate",
+        "name" : "group_grille_0",
+        "params" : {
+          "groupname" : {
+            "string" : "grille_0"
+          }
+        }
+      },
+      {
+        "at" : [
+          850,
+          0
+        ],
+        "expressions" : {
+          "sizex" : "(ch(\"..\/shoulder_width\") * 0.27)",
+          "tx" : "(ch(\"..\/n9\/tx\") + (ch(\"..\/shoulder_width\") * -0.09))",
+          "ty" : "(ch(\"..\/n9\/ty\") + 0.0)",
+          "tz" : "(ch(\"..\/n9\/tz\") + 0.019)"
+        },
+        "id" : "n14",
+        "kind" : "box",
+        "name" : "grille_1",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.19440001,
+              0.012,
+              0.018
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.0648,
+              1.3199999,
+              0.20899999
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          850,
+          64
+        ],
+        "id" : "n15",
+        "kind" : "groupcreate",
+        "name" : "group_grille_1",
+        "params" : {
+          "groupname" : {
+            "string" : "grille_1"
+          }
+        }
+      },
+      {
+        "at" : [
+          1020,
+          0
+        ],
+        "expressions" : {
+          "sizex" : "(ch(\"..\/shoulder_width\") * 0.27)",
+          "tx" : "(ch(\"..\/n9\/tx\") + (ch(\"..\/shoulder_width\") * -0.09))",
+          "ty" : "(ch(\"..\/n9\/ty\") + 0.04)",
+          "tz" : "(ch(\"..\/n9\/tz\") + 0.019)"
+        },
+        "id" : "n16",
+        "kind" : "box",
+        "name" : "grille_2",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.19440001,
+              0.012,
+              0.018
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.0648,
+              1.3599999,
+              0.20899999
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          1020,
+          64
+        ],
+        "id" : "n17",
+        "kind" : "groupcreate",
+        "name" : "group_grille_2",
+        "params" : {
+          "groupname" : {
+            "string" : "grille_2"
+          }
+        }
+      },
+      {
+        "at" : [
+          1190,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n9\/tx\") + (ch(\"..\/shoulder_width\") * 0.19))",
+          "ty" : "ch(\"..\/n9\/ty\")",
+          "tz" : "(ch(\"..\/n9\/tz\") + 0.023)"
+        },
+        "id" : "n18",
+        "kind" : "sphere",
+        "name" : "status_lamp",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.024,
+              0.024,
+              0.012
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              0.1368,
+              1.3199999,
+              0.213
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          1190,
+          64
+        ],
+        "id" : "n19",
+        "kind" : "groupcreate",
+        "name" : "group_status_lamp",
+        "params" : {
+          "groupname" : {
+            "string" : "status_lamp"
+          }
+        }
+      },
+      {
+        "at" : [
+          1360,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n6\/tx\")",
+          "ty" : "(ch(\"..\/n6\/ty\") + ((ch(\"..\/n6\/sizey\") \/ 2.0) + 0.035))",
+          "tz" : "ch(\"..\/n6\/tz\")"
+        },
+        "id" : "n20",
+        "kind" : "tube",
+        "name" : "neck",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.14
+          },
+          "rad" : {
+            "vec2" : [
+              0.09,
+              0.11
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.5899999,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          1360,
+          64
+        ],
+        "id" : "n21",
+        "kind" : "groupcreate",
+        "name" : "group_neck",
+        "params" : {
+          "groupname" : {
+            "string" : "neck"
+          }
+        }
+      },
+      {
+        "at" : [
+          1530,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n20\/tx\")",
+          "ty" : "(ch(\"..\/n20\/ty\") + ((ch(\"..\/n20\/height\") \/ 2.0) + 0.12))",
+          "tz" : "(ch(\"..\/n20\/tz\") + 0.005)"
+        },
+        "id" : "n22",
+        "kind" : "box",
+        "name" : "head",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.45,
+              0.27,
+              0.31
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.78,
+              0.005
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          1530,
+          64
+        ],
+        "id" : "n23",
+        "kind" : "polybevel",
+        "name" : "bevel_head",
+        "params" : {
+          "dist" : {
+            "float" : 0.055
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          510,
+          128
+        ],
+        "id" : "n24",
+        "kind" : "groupcreate",
+        "name" : "group_head",
+        "params" : {
+          "groupname" : {
+            "string" : "head"
+          }
+        }
+      },
+      {
+        "at" : [
+          1700,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n22\/tx\")",
+          "ty" : "ch(\"..\/n22\/ty\")",
+          "tz" : "(ch(\"..\/n22\/tz\") + 0.15)"
+        },
+        "id" : "n25",
+        "kind" : "box",
+        "name" : "visor",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.38,
+              0.15,
+              0.035
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.78,
+              0.155
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          1700,
+          64
+        ],
+        "id" : "n26",
+        "kind" : "polybevel",
+        "name" : "bevel_visor",
+        "params" : {
+          "dist" : {
+            "float" : 0.016
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          680,
+          128
+        ],
+        "id" : "n27",
+        "kind" : "groupcreate",
+        "name" : "group_visor",
+        "params" : {
+          "groupname" : {
+            "string" : "visor"
+          }
+        }
+      },
+      {
+        "at" : [
+          1870,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n22\/tx\")",
+          "ty" : "(ch(\"..\/n22\/ty\") + -0.1)",
+          "tz" : "(ch(\"..\/n22\/tz\") + 0.133)"
+        },
+        "id" : "n28",
+        "kind" : "box",
+        "name" : "chin_guard",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.26,
+              0.027,
+              0.04
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0,
+              1.68,
+              0.138
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          1870,
+          64
+        ],
+        "id" : "n29",
+        "kind" : "polybevel",
+        "name" : "bevel_chin_guard",
+        "params" : {
+          "dist" : {
+            "float" : 0.01
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          850,
+          128
+        ],
+        "id" : "n30",
+        "kind" : "groupcreate",
+        "name" : "group_chin_guard",
+        "params" : {
+          "groupname" : {
+            "string" : "chin_guard"
+          }
+        }
+      },
+      {
+        "at" : [
+          2040,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n1\/tx\") + ((-1.0 * ch(\"..\/shoulder_width\")) * 0.245))",
+          "tz" : "(ch(\"..\/n1\/tz\") + 0.048)"
+        },
+        "id" : "n31",
+        "kind" : "box",
+        "name" : "left_boot",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.2,
+              0.15,
+              0.32
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.075,
+              0.048
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          2040,
+          64
+        ],
+        "id" : "n32",
+        "kind" : "polybevel",
+        "name" : "bevel_left_boot",
+        "params" : {
+          "dist" : {
+            "float" : 0.026
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          1020,
+          128
+        ],
+        "id" : "n33",
+        "kind" : "groupcreate",
+        "name" : "group_left_boot",
+        "params" : {
+          "groupname" : {
+            "string" : "left_boot"
+          }
+        }
+      },
+      {
+        "at" : [
+          2210,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n31\/tx\")",
+          "ty" : "(ch(\"..\/n31\/ty\") + 0.027)",
+          "tz" : "(ch(\"..\/n31\/tz\") + 0.092)"
+        },
+        "id" : "n34",
+        "kind" : "box",
+        "name" : "left_toe_cap",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.187,
+              0.055,
+              0.12
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.102000006,
+              0.14
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          2210,
+          64
+        ],
+        "id" : "n35",
+        "kind" : "polybevel",
+        "name" : "bevel_left_toe_cap",
+        "params" : {
+          "dist" : {
+            "float" : 0.017
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          1190,
+          128
+        ],
+        "id" : "n36",
+        "kind" : "groupcreate",
+        "name" : "group_left_toe_cap",
+        "params" : {
+          "groupname" : {
+            "string" : "left_toe_cap"
+          }
+        }
+      },
+      {
+        "at" : [
+          2380,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n31\/tx\")",
+          "ty" : "(ch(\"..\/n31\/ty\") + (ch(\"..\/n31\/sizey\") \/ 2.0))",
+          "tz" : "(ch(\"..\/n31\/tz\") + -0.048)"
+        },
+        "id" : "n37",
+        "kind" : "sphere",
+        "name" : "left_ankle",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.072,
+              0.071,
+              0.07
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.15,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          2380,
+          64
+        ],
+        "id" : "n38",
+        "kind" : "groupcreate",
+        "name" : "group_left_ankle",
+        "params" : {
+          "groupname" : {
+            "string" : "left_ankle"
+          }
+        }
+      },
+      {
+        "at" : [
+          2550,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n1\/tx\") + ((-1.0 * ch(\"..\/shoulder_width\")) * 0.245))",
+          "ty" : "((ch(\"..\/n1\/ty\") + ch(\"..\/n37\/ty\")) \/ 2.0)",
+          "tz" : "ch(\"..\/n1\/tz\")"
+        },
+        "id" : "n39",
+        "kind" : "sphere",
+        "name" : "left_knee",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.09,
+              0.083,
+              0.092
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.535,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          2550,
+          64
+        ],
+        "id" : "n40",
+        "kind" : "groupcreate",
+        "name" : "group_left_knee",
+        "params" : {
+          "groupname" : {
+            "string" : "left_knee"
+          }
+        }
+      },
+      {
+        "at" : [
+          2720,
+          0
+        ],
+        "expressions" : {
+          "height" : "(ch(\"..\/n39\/ty\") - ch(\"..\/n37\/ty\"))",
+          "tx" : "ch(\"..\/n39\/tx\")",
+          "ty" : "((ch(\"..\/n39\/ty\") + ch(\"..\/n37\/ty\")) \/ 2.0)",
+          "tz" : "ch(\"..\/n39\/tz\")"
+        },
+        "id" : "n41",
+        "kind" : "tube",
+        "name" : "left_leg",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.38500002
+          },
+          "rad" : {
+            "vec2" : [
+              0.082,
+              0.057
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.34250003,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          2720,
+          64
+        ],
+        "id" : "n42",
+        "kind" : "groupcreate",
+        "name" : "group_left_leg",
+        "params" : {
+          "groupname" : {
+            "string" : "left_leg"
+          }
+        }
+      },
+      {
+        "at" : [
+          2890,
+          0
+        ],
+        "expressions" : {
+          "sizey" : "(ch(\"..\/n41\/height\") * 0.76)",
+          "tx" : "ch(\"..\/n41\/tx\")",
+          "ty" : "ch(\"..\/n41\/ty\")",
+          "tz" : "(ch(\"..\/n41\/tz\") + 0.035)"
+        },
+        "id" : "n43",
+        "kind" : "box",
+        "name" : "left_shin_cover",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.165,
+              0.2926,
+              0.115
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.34250003,
+              0.035
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          2890,
+          64
+        ],
+        "id" : "n44",
+        "kind" : "polybevel",
+        "name" : "bevel_left_shin_cover",
+        "params" : {
+          "dist" : {
+            "float" : 0.017
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          1360,
+          128
+        ],
+        "id" : "n45",
+        "kind" : "groupcreate",
+        "name" : "group_left_shin_cover",
+        "params" : {
+          "groupname" : {
+            "string" : "left_shin_cover"
+          }
+        }
+      },
+      {
+        "at" : [
+          3060,
+          0
+        ],
+        "expressions" : {
+          "height" : "(ch(\"..\/n1\/ty\") - ch(\"..\/n39\/ty\"))",
+          "tx" : "(ch(\"..\/n1\/tx\") + ((-1.0 * ch(\"..\/shoulder_width\")) * 0.245))",
+          "ty" : "((ch(\"..\/n1\/ty\") + ch(\"..\/n39\/ty\")) \/ 2.0)",
+          "tz" : "ch(\"..\/n1\/tz\")"
+        },
+        "id" : "n46",
+        "kind" : "tube",
+        "name" : "left_thigh",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.385
+          },
+          "rad" : {
+            "vec2" : [
+              0.1,
+              0.069
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.1764,
+              0.7275,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          3060,
+          64
+        ],
+        "id" : "n47",
+        "kind" : "groupcreate",
+        "name" : "group_left_thigh",
+        "params" : {
+          "groupname" : {
+            "string" : "left_thigh"
+          }
+        }
+      },
+      {
+        "at" : [
+          3230,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n6\/tx\") + (-1.0 * ((ch(\"..\/shoulder_width\") \/ 2.0) + 0.075)))",
+          "ty" : "(ch(\"..\/n6\/ty\") + 0.1)",
+          "tz" : "ch(\"..\/n6\/tz\")"
+        },
+        "id" : "n48",
+        "kind" : "sphere",
+        "name" : "left_shoulder",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.112,
+              0.108,
+              0.11
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              1.42,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          3230,
+          64
+        ],
+        "id" : "n49",
+        "kind" : "groupcreate",
+        "name" : "group_left_shoulder",
+        "params" : {
+          "groupname" : {
+            "string" : "left_shoulder"
+          }
+        }
+      },
+      {
+        "at" : [
+          3400,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n48\/tx\")",
+          "ty" : "(ch(\"..\/n48\/ty\") + -0.12)",
+          "tz" : "ch(\"..\/n48\/tz\")"
+        },
+        "id" : "n50",
+        "kind" : "tube",
+        "name" : "left_arm",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.23
+          },
+          "rad" : {
+            "vec2" : [
+              0.068,
+              0.054
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              1.3,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          3400,
+          64
+        ],
+        "id" : "n51",
+        "kind" : "groupcreate",
+        "name" : "group_left_arm",
+        "params" : {
+          "groupname" : {
+            "string" : "left_arm"
+          }
+        }
+      },
+      {
+        "at" : [
+          3570,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n50\/tx\")",
+          "ty" : "(ch(\"..\/n50\/ty\") + ((ch(\"..\/n50\/height\") \/ -2.0) - 0.01))",
+          "tz" : "ch(\"..\/n50\/tz\")"
+        },
+        "id" : "n52",
+        "kind" : "sphere",
+        "name" : "left_elbow",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.074,
+              0.067,
+              0.076
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              1.175,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          3570,
+          64
+        ],
+        "id" : "n53",
+        "kind" : "groupcreate",
+        "name" : "group_left_elbow",
+        "params" : {
+          "groupname" : {
+            "string" : "left_elbow"
+          }
+        }
+      },
+      {
+        "at" : [
+          3740,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n52\/tx\")",
+          "ty" : "(ch(\"..\/n52\/ty\") + -0.125)",
+          "tz" : "ch(\"..\/n52\/tz\")"
+        },
+        "id" : "n54",
+        "kind" : "box",
+        "name" : "left_forearm",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.146,
+              0.2,
+              0.15
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              1.05,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          3740,
+          64
+        ],
+        "id" : "n55",
+        "kind" : "polybevel",
+        "name" : "bevel_left_forearm",
+        "params" : {
+          "dist" : {
+            "float" : 0.027
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          1530,
+          128
+        ],
+        "id" : "n56",
+        "kind" : "groupcreate",
+        "name" : "group_left_forearm",
+        "params" : {
+          "groupname" : {
+            "string" : "left_forearm"
+          }
+        }
+      },
+      {
+        "at" : [
+          3910,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n54\/tx\")",
+          "ty" : "(ch(\"..\/n54\/ty\") + ((ch(\"..\/n54\/sizey\") \/ -2.0) - 0.025))",
+          "tz" : "(ch(\"..\/n54\/tz\") + 0.003)"
+        },
+        "id" : "n57",
+        "kind" : "box",
+        "name" : "left_hand",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.138,
+              0.088,
+              0.145
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              0.92499995,
+              0.003
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          3910,
+          64
+        ],
+        "id" : "n58",
+        "kind" : "polybevel",
+        "name" : "bevel_left_hand",
+        "params" : {
+          "dist" : {
+            "float" : 0.015
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          1700,
+          128
+        ],
+        "id" : "n59",
+        "kind" : "groupcreate",
+        "name" : "group_left_hand",
+        "params" : {
+          "groupname" : {
+            "string" : "left_hand"
+          }
+        }
+      },
+      {
+        "at" : [
+          4080,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n57\/tx\")",
+          "ty" : "(ch(\"..\/n57\/ty\") + ((ch(\"..\/n57\/sizey\") \/ -2.0) - 0.016))",
+          "tz" : "(ch(\"..\/n57\/tz\") + 0.047)"
+        },
+        "id" : "n60",
+        "kind" : "box",
+        "name" : "left_front_jaw",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.095,
+              0.08,
+              0.035
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              0.86499995,
+              0.049999997
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          4080,
+          64
+        ],
+        "id" : "n61",
+        "kind" : "polybevel",
+        "name" : "bevel_left_front_jaw",
+        "params" : {
+          "dist" : {
+            "float" : 0.009
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          1870,
+          128
+        ],
+        "id" : "n62",
+        "kind" : "groupcreate",
+        "name" : "group_left_front_jaw",
+        "params" : {
+          "groupname" : {
+            "string" : "left_front_jaw"
+          }
+        }
+      },
+      {
+        "at" : [
+          4250,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n57\/tx\")",
+          "ty" : "(ch(\"..\/n57\/ty\") + ((ch(\"..\/n57\/sizey\") \/ -2.0) - 0.016))",
+          "tz" : "(ch(\"..\/n57\/tz\") + -0.053)"
+        },
+        "id" : "n63",
+        "kind" : "box",
+        "name" : "left_rear_jaw",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.095,
+              0.08,
+              0.035
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              -0.435,
+              0.86499995,
+              -0.05
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          4250,
+          64
+        ],
+        "id" : "n64",
+        "kind" : "polybevel",
+        "name" : "bevel_left_rear_jaw",
+        "params" : {
+          "dist" : {
+            "float" : 0.009
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          2040,
+          128
+        ],
+        "id" : "n65",
+        "kind" : "groupcreate",
+        "name" : "group_left_rear_jaw",
+        "params" : {
+          "groupname" : {
+            "string" : "left_rear_jaw"
+          }
+        }
+      },
+      {
+        "at" : [
+          4420,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n25\/tx\") + -0.104)",
+          "ty" : "ch(\"..\/n25\/ty\")",
+          "tz" : "(ch(\"..\/n25\/tz\") + 0.022)"
+        },
+        "id" : "n66",
+        "kind" : "sphere",
+        "name" : "left_optic",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.044,
+              0.045,
+              0.011
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              -0.104,
+              1.78,
+              0.177
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          4420,
+          64
+        ],
+        "id" : "n67",
+        "kind" : "groupcreate",
+        "name" : "group_left_optic",
+        "params" : {
+          "groupname" : {
+            "string" : "left_optic"
+          }
+        }
+      },
+      {
+        "at" : [
+          4590,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n1\/tx\") + ((1.0 * ch(\"..\/shoulder_width\")) * 0.245))",
+          "tz" : "(ch(\"..\/n1\/tz\") + 0.048)"
+        },
+        "id" : "n68",
+        "kind" : "box",
+        "name" : "right_boot",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.2,
+              0.15,
+              0.32
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.075,
+              0.048
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          4590,
+          64
+        ],
+        "id" : "n69",
+        "kind" : "polybevel",
+        "name" : "bevel_right_boot",
+        "params" : {
+          "dist" : {
+            "float" : 0.026
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          2210,
+          128
+        ],
+        "id" : "n70",
+        "kind" : "groupcreate",
+        "name" : "group_right_boot",
+        "params" : {
+          "groupname" : {
+            "string" : "right_boot"
+          }
+        }
+      },
+      {
+        "at" : [
+          4760,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n68\/tx\")",
+          "ty" : "(ch(\"..\/n68\/ty\") + 0.027)",
+          "tz" : "(ch(\"..\/n68\/tz\") + 0.092)"
+        },
+        "id" : "n71",
+        "kind" : "box",
+        "name" : "right_toe_cap",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.187,
+              0.055,
+              0.12
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.102000006,
+              0.14
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          4760,
+          64
+        ],
+        "id" : "n72",
+        "kind" : "polybevel",
+        "name" : "bevel_right_toe_cap",
+        "params" : {
+          "dist" : {
+            "float" : 0.017
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          2380,
+          128
+        ],
+        "id" : "n73",
+        "kind" : "groupcreate",
+        "name" : "group_right_toe_cap",
+        "params" : {
+          "groupname" : {
+            "string" : "right_toe_cap"
+          }
+        }
+      },
+      {
+        "at" : [
+          4930,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n68\/tx\")",
+          "ty" : "(ch(\"..\/n68\/ty\") + (ch(\"..\/n68\/sizey\") \/ 2.0))",
+          "tz" : "(ch(\"..\/n68\/tz\") + -0.048)"
+        },
+        "id" : "n74",
+        "kind" : "sphere",
+        "name" : "right_ankle",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.072,
+              0.071,
+              0.07
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.15,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          4930,
+          64
+        ],
+        "id" : "n75",
+        "kind" : "groupcreate",
+        "name" : "group_right_ankle",
+        "params" : {
+          "groupname" : {
+            "string" : "right_ankle"
+          }
+        }
+      },
+      {
+        "at" : [
+          5100,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n1\/tx\") + ((1.0 * ch(\"..\/shoulder_width\")) * 0.245))",
+          "ty" : "((ch(\"..\/n1\/ty\") + ch(\"..\/n74\/ty\")) \/ 2.0)",
+          "tz" : "ch(\"..\/n1\/tz\")"
+        },
+        "id" : "n76",
+        "kind" : "sphere",
+        "name" : "right_knee",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.09,
+              0.083,
+              0.092
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.535,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          5100,
+          64
+        ],
+        "id" : "n77",
+        "kind" : "groupcreate",
+        "name" : "group_right_knee",
+        "params" : {
+          "groupname" : {
+            "string" : "right_knee"
+          }
+        }
+      },
+      {
+        "at" : [
+          5270,
+          0
+        ],
+        "expressions" : {
+          "height" : "(ch(\"..\/n76\/ty\") - ch(\"..\/n74\/ty\"))",
+          "tx" : "ch(\"..\/n76\/tx\")",
+          "ty" : "((ch(\"..\/n76\/ty\") + ch(\"..\/n74\/ty\")) \/ 2.0)",
+          "tz" : "ch(\"..\/n76\/tz\")"
+        },
+        "id" : "n78",
+        "kind" : "tube",
+        "name" : "right_leg",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.38500002
+          },
+          "rad" : {
+            "vec2" : [
+              0.082,
+              0.057
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.34250003,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          5270,
+          64
+        ],
+        "id" : "n79",
+        "kind" : "groupcreate",
+        "name" : "group_right_leg",
+        "params" : {
+          "groupname" : {
+            "string" : "right_leg"
+          }
+        }
+      },
+      {
+        "at" : [
+          5440,
+          0
+        ],
+        "expressions" : {
+          "sizey" : "(ch(\"..\/n78\/height\") * 0.76)",
+          "tx" : "ch(\"..\/n78\/tx\")",
+          "ty" : "ch(\"..\/n78\/ty\")",
+          "tz" : "(ch(\"..\/n78\/tz\") + 0.035)"
+        },
+        "id" : "n80",
+        "kind" : "box",
+        "name" : "right_shin_cover",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.165,
+              0.2926,
+              0.115
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.34250003,
+              0.035
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          5440,
+          64
+        ],
+        "id" : "n81",
+        "kind" : "polybevel",
+        "name" : "bevel_right_shin_cover",
+        "params" : {
+          "dist" : {
+            "float" : 0.017
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          2550,
+          128
+        ],
+        "id" : "n82",
+        "kind" : "groupcreate",
+        "name" : "group_right_shin_cover",
+        "params" : {
+          "groupname" : {
+            "string" : "right_shin_cover"
+          }
+        }
+      },
+      {
+        "at" : [
+          5610,
+          0
+        ],
+        "expressions" : {
+          "height" : "(ch(\"..\/n1\/ty\") - ch(\"..\/n76\/ty\"))",
+          "tx" : "(ch(\"..\/n1\/tx\") + ((1.0 * ch(\"..\/shoulder_width\")) * 0.245))",
+          "ty" : "((ch(\"..\/n1\/ty\") + ch(\"..\/n76\/ty\")) \/ 2.0)",
+          "tz" : "ch(\"..\/n1\/tz\")"
+        },
+        "id" : "n83",
+        "kind" : "tube",
+        "name" : "right_thigh",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.385
+          },
+          "rad" : {
+            "vec2" : [
+              0.1,
+              0.069
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.1764,
+              0.7275,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          5610,
+          64
+        ],
+        "id" : "n84",
+        "kind" : "groupcreate",
+        "name" : "group_right_thigh",
+        "params" : {
+          "groupname" : {
+            "string" : "right_thigh"
+          }
+        }
+      },
+      {
+        "at" : [
+          5780,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n6\/tx\") + (1.0 * ((ch(\"..\/shoulder_width\") \/ 2.0) + 0.075)))",
+          "ty" : "(ch(\"..\/n6\/ty\") + 0.1)",
+          "tz" : "ch(\"..\/n6\/tz\")"
+        },
+        "id" : "n85",
+        "kind" : "sphere",
+        "name" : "right_shoulder",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.112,
+              0.108,
+              0.11
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              1.42,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          5780,
+          64
+        ],
+        "id" : "n86",
+        "kind" : "groupcreate",
+        "name" : "group_right_shoulder",
+        "params" : {
+          "groupname" : {
+            "string" : "right_shoulder"
+          }
+        }
+      },
+      {
+        "at" : [
+          5950,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n85\/tx\")",
+          "ty" : "(ch(\"..\/n85\/ty\") + -0.12)",
+          "tz" : "ch(\"..\/n85\/tz\")"
+        },
+        "id" : "n87",
+        "kind" : "tube",
+        "name" : "right_arm",
+        "params" : {
+          "caps" : {
+            "bool" : true
+          },
+          "cols" : {
+            "int" : 16
+          },
+          "height" : {
+            "float" : 0.23
+          },
+          "rad" : {
+            "vec2" : [
+              0.068,
+              0.054
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              1.3,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          5950,
+          64
+        ],
+        "id" : "n88",
+        "kind" : "groupcreate",
+        "name" : "group_right_arm",
+        "params" : {
+          "groupname" : {
+            "string" : "right_arm"
+          }
+        }
+      },
+      {
+        "at" : [
+          6120,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n87\/tx\")",
+          "ty" : "(ch(\"..\/n87\/ty\") + ((ch(\"..\/n87\/height\") \/ -2.0) - 0.01))",
+          "tz" : "ch(\"..\/n87\/tz\")"
+        },
+        "id" : "n89",
+        "kind" : "sphere",
+        "name" : "right_elbow",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.074,
+              0.067,
+              0.076
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              1.175,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          6120,
+          64
+        ],
+        "id" : "n90",
+        "kind" : "groupcreate",
+        "name" : "group_right_elbow",
+        "params" : {
+          "groupname" : {
+            "string" : "right_elbow"
+          }
+        }
+      },
+      {
+        "at" : [
+          6290,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n89\/tx\")",
+          "ty" : "(ch(\"..\/n89\/ty\") + -0.125)",
+          "tz" : "ch(\"..\/n89\/tz\")"
+        },
+        "id" : "n91",
+        "kind" : "box",
+        "name" : "right_forearm",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.146,
+              0.2,
+              0.15
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              1.05,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          6290,
+          64
+        ],
+        "id" : "n92",
+        "kind" : "polybevel",
+        "name" : "bevel_right_forearm",
+        "params" : {
+          "dist" : {
+            "float" : 0.027
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          2720,
+          128
+        ],
+        "id" : "n93",
+        "kind" : "groupcreate",
+        "name" : "group_right_forearm",
+        "params" : {
+          "groupname" : {
+            "string" : "right_forearm"
+          }
+        }
+      },
+      {
+        "at" : [
+          6460,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n91\/tx\")",
+          "ty" : "(ch(\"..\/n91\/ty\") + ((ch(\"..\/n91\/sizey\") \/ -2.0) - 0.025))",
+          "tz" : "(ch(\"..\/n91\/tz\") + 0.003)"
+        },
+        "id" : "n94",
+        "kind" : "box",
+        "name" : "right_hand",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.138,
+              0.088,
+              0.145
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              0.92499995,
+              0.003
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          6460,
+          64
+        ],
+        "id" : "n95",
+        "kind" : "polybevel",
+        "name" : "bevel_right_hand",
+        "params" : {
+          "dist" : {
+            "float" : 0.015
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          2890,
+          128
+        ],
+        "id" : "n96",
+        "kind" : "groupcreate",
+        "name" : "group_right_hand",
+        "params" : {
+          "groupname" : {
+            "string" : "right_hand"
+          }
+        }
+      },
+      {
+        "at" : [
+          6630,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n94\/tx\")",
+          "ty" : "(ch(\"..\/n94\/ty\") + ((ch(\"..\/n94\/sizey\") \/ -2.0) - 0.016))",
+          "tz" : "(ch(\"..\/n94\/tz\") + 0.047)"
+        },
+        "id" : "n97",
+        "kind" : "box",
+        "name" : "right_front_jaw",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.095,
+              0.08,
+              0.035
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              0.86499995,
+              0.049999997
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          6630,
+          64
+        ],
+        "id" : "n98",
+        "kind" : "polybevel",
+        "name" : "bevel_right_front_jaw",
+        "params" : {
+          "dist" : {
+            "float" : 0.009
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          3060,
+          128
+        ],
+        "id" : "n99",
+        "kind" : "groupcreate",
+        "name" : "group_right_front_jaw",
+        "params" : {
+          "groupname" : {
+            "string" : "right_front_jaw"
+          }
+        }
+      },
+      {
+        "at" : [
+          6800,
+          0
+        ],
+        "expressions" : {
+          "tx" : "ch(\"..\/n94\/tx\")",
+          "ty" : "(ch(\"..\/n94\/ty\") + ((ch(\"..\/n94\/sizey\") \/ -2.0) - 0.016))",
+          "tz" : "(ch(\"..\/n94\/tz\") + -0.053)"
+        },
+        "id" : "n100",
+        "kind" : "box",
+        "name" : "right_rear_jaw",
+        "params" : {
+          "size" : {
+            "vec3" : [
+              0.095,
+              0.08,
+              0.035
+            ]
+          },
+          "t" : {
+            "vec3" : [
+              0.435,
+              0.86499995,
+              -0.05
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          6800,
+          64
+        ],
+        "id" : "n101",
+        "kind" : "polybevel",
+        "name" : "bevel_right_rear_jaw",
+        "params" : {
+          "dist" : {
+            "float" : 0.009
+          },
+          "divs" : {
+            "int" : 2
+          }
+        }
+      },
+      {
+        "at" : [
+          3230,
+          128
+        ],
+        "id" : "n102",
+        "kind" : "groupcreate",
+        "name" : "group_right_rear_jaw",
+        "params" : {
+          "groupname" : {
+            "string" : "right_rear_jaw"
+          }
+        }
+      },
+      {
+        "at" : [
+          6970,
+          0
+        ],
+        "expressions" : {
+          "tx" : "(ch(\"..\/n25\/tx\") + 0.104)",
+          "ty" : "ch(\"..\/n25\/ty\")",
+          "tz" : "(ch(\"..\/n25\/tz\") + 0.022)"
+        },
+        "id" : "n103",
+        "kind" : "sphere",
+        "name" : "right_optic",
+        "params" : {
+          "cols" : {
+            "int" : 16
+          },
+          "rad" : {
+            "vec3" : [
+              0.044,
+              0.045,
+              0.011
+            ]
+          },
+          "rows" : {
+            "int" : 9
+          },
+          "t" : {
+            "vec3" : [
+              0.104,
+              1.78,
+              0.177
+            ]
+          }
+        }
+      },
+      {
+        "at" : [
+          6970,
+          64
+        ],
+        "id" : "n104",
+        "kind" : "groupcreate",
+        "name" : "group_right_optic",
+        "params" : {
+          "groupname" : {
+            "string" : "right_optic"
+          }
+        }
+      },
+      {
+        "at" : [
+          0,
+          192
+        ],
+        "id" : "n105",
+        "kind" : "merge",
+        "name" : "pieces_shell"
+      },
+      {
+        "at" : [
+          0,
+          256
+        ],
+        "id" : "n106",
+        "kind" : "attribcreate",
+        "name" : "paint_shell",
+        "params" : {
+          "class" : {
+            "string" : "primitive"
+          },
+          "name" : {
+            "string" : "material"
+          },
+          "string" : {
+            "string" : "shell"
+          },
+          "type" : {
+            "string" : "string"
+          }
+        }
+      },
+      {
+        "at" : [
+          170,
+          192
+        ],
+        "id" : "n107",
+        "kind" : "merge",
+        "name" : "pieces_frame"
+      },
+      {
+        "at" : [
+          170,
+          256
+        ],
+        "id" : "n108",
+        "kind" : "attribcreate",
+        "name" : "paint_frame",
+        "params" : {
+          "class" : {
+            "string" : "primitive"
+          },
+          "name" : {
+            "string" : "material"
+          },
+          "string" : {
+            "string" : "frame"
+          },
+          "type" : {
+            "string" : "string"
+          }
+        }
+      },
+      {
+        "at" : [
+          340,
+          192
+        ],
+        "id" : "n109",
+        "kind" : "merge",
+        "name" : "pieces_alloy"
+      },
+      {
+        "at" : [
+          340,
+          256
+        ],
+        "id" : "n110",
+        "kind" : "attribcreate",
+        "name" : "paint_alloy",
+        "params" : {
+          "class" : {
+            "string" : "primitive"
+          },
+          "name" : {
+            "string" : "material"
+          },
+          "string" : {
+            "string" : "alloy"
+          },
+          "type" : {
+            "string" : "string"
+          }
+        }
+      },
+      {
+        "at" : [
+          510,
+          192
+        ],
+        "id" : "n111",
+        "kind" : "merge",
+        "name" : "pieces_accent"
+      },
+      {
+        "at" : [
+          510,
+          256
+        ],
+        "id" : "n112",
+        "kind" : "attribcreate",
+        "name" : "paint_accent",
+        "params" : {
+          "class" : {
+            "string" : "primitive"
+          },
+          "name" : {
+            "string" : "material"
+          },
+          "string" : {
+            "string" : "accent"
+          },
+          "type" : {
+            "string" : "string"
+          }
+        }
+      },
+      {
+        "at" : [
+          3400,
+          128
+        ],
+        "id" : "n113",
+        "kind" : "merge",
+        "name" : "pieces_optic"
+      },
+      {
+        "at" : [
+          680,
+          192
+        ],
+        "id" : "n114",
+        "kind" : "attribcreate",
+        "name" : "paint_optic",
+        "params" : {
+          "class" : {
+            "string" : "primitive"
+          },
+          "name" : {
+            "string" : "material"
+          },
+          "string" : {
+            "string" : "optic"
+          },
+          "type" : {
+            "string" : "string"
+          }
+        }
+      },
+      {
+        "at" : [
+          0,
+          320
+        ],
+        "display" : true,
+        "id" : "n115",
+        "kind" : "merge",
+        "name" : "service_robot",
+        "render" : true
+      }
+    ]
+  },
+  "materials" : [
+    {
+      "baseColor" : [
+        0.93,
+        0.46,
+        0.055,
+        1
+      ],
+      "emission" : [
+        0,
+        0,
+        0
+      ],
+      "metallic" : 0.32,
+      "name" : "shell",
+      "roughness" : 0.38
+    },
+    {
+      "baseColor" : [
+        0.035,
+        0.05,
+        0.065,
+        1
+      ],
+      "emission" : [
+        0,
+        0,
+        0
+      ],
+      "metallic" : 0.52,
+      "name" : "frame",
+      "roughness" : 0.44
+    },
+    {
+      "baseColor" : [
+        0.48,
+        0.54,
+        0.57,
+        1
+      ],
+      "emission" : [
+        0,
+        0,
+        0
+      ],
+      "metallic" : 0.85,
+      "name" : "alloy",
+      "roughness" : 0.3
+    },
+    {
+      "baseColor" : [
+        0.9,
+        0.85,
+        0.63,
+        1
+      ],
+      "emission" : [
+        0,
+        0,
+        0
+      ],
+      "metallic" : 0.22,
+      "name" : "accent",
+      "roughness" : 0.4
+    },
+    {
+      "baseColor" : [
+        0.35,
+        0.95,
+        0.8,
+        1
+      ],
+      "emission" : [
+        0.56,
+        1.52,
+        1.2800001
+      ],
+      "metallic" : 0.1,
+      "name" : "optic",
+      "roughness" : 0.22
+    }
+  ],
+  "name" : "Service Robot"
+}

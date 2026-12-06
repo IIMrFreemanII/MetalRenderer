@@ -189,6 +189,11 @@ package struct SceneFile {
     /// Scene `kind`'s file, if it has one.
     package init?(_ kind: SceneKind) { self.init(url: SceneFile.url(for: kind)) }
 
+    /// The saved layout takes precedence, including when the last object was removed.
+    package static func placements(for kind: SceneKind) -> SceneFile? {
+        SceneFile(kind) ?? kind.definition.defaultPlacements?()
+    }
+
     /// Writes the file (to a temporary one first, then moved into place: a reader never sees half of it).
     package func write(to url: URL) throws {
         SceneFile.validateLayouts()

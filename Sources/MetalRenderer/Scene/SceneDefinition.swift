@@ -104,6 +104,9 @@ package final class SceneDefinition {
     /// Fills the scene, as `scene.settings` says (Scene.init).
     package let build: (Scene) -> Void
 
+    /// Initial editable objects for a scene that has no saved placement file yet.
+    package var defaultPlacements: (() -> SceneFile)?
+
     // What it is.
     /// The physics steps it (Physics.swift): it shares the physics' settings.
     package var simulates = false

@@ -1,3 +1,4 @@
+import Characters
 import EngineCore
 import Foundation
 import Modeling
@@ -34,7 +35,12 @@ package struct ProcAsset: Codable, Equatable {
             let numbers = s.split(separator: ",").compactMap { Float($0.trimmingCharacters(in: .whitespaces)) }
             switch p.value {
             case .float: if let v = numbers.first { out[p.name] = .float(v) }
-            case .int: if let v = numbers.first { out[p.name] = .int(Int(v)) }
+            case .int:
+                if let integer = Int(s.trimmingCharacters(in: .whitespaces)) {
+                    out[p.name] = .int(integer)
+                } else if let v = numbers.first, let integer = Int(exactly: v.rounded(.towardZero)) {
+                    out[p.name] = .int(integer)
+                }
             case .bool: out[p.name] = .bool(s == "1" || s.lowercased() == "true")
             case .vec2: if numbers.count == 2 { out[p.name] = .vec2(SIMD2(numbers[0], numbers[1])) }
             case .vec3: if numbers.count == 3 { out[p.name] = .vec3(SIMD3(numbers[0], numbers[1], numbers[2])) }
@@ -64,7 +70,7 @@ package struct ProcAsset: Codable, Equatable {
     }
 
     /// The asset cooked with `values`: its output node's geometry as a scene's mesh, and the instances it asks for.
-    package func cook(_ values: [String: ProcParam], environment: ProcEnvironment = .assets) -> Result<Cooked, ProcCookError> {
+    package func cook(_ values: [String: ProcParam] = [:], environment: ProcEnvironment = .assets) -> Result<Cooked, ProcCookError> {
         let a = synced(environment)
         let g = a.graph.applying(values)
         guard let out = g.outputNode else { return .failure(ProcCookError("\(name): an empty network")) }
@@ -137,9 +143,12 @@ package struct ProcAsset: Codable, Equatable {
             h.add("\(k)=\(p.value)")
         }
         a.graph.walk { n, _ in
-            guard n.kind == .file else { return }
-            let f = n.param("file").string
-            h.add("\(f)@\(environment.stamp(f))")
+            if n.kind == .file {
+                let f = n.param("file").string
+                h.add("\(f)@\(environment.stamp(f))")
+            } else if n.kind == .humanrest || n.kind == .humanskin || n.kind == .robotbody {
+                h.add(CharacterKit.sharedSourceKey)
+            }
         }
         h.add("frame=\(environment.frame)")
         return "proc-" + h.name()

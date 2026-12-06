@@ -138,14 +138,7 @@ extension Scene {
     private func procMesh(_ key: String, _ r: ModelAsset.Rendered, slug: String) -> (mesh: Int, material: Int)? {
         guard r.triangleCount > 0 else { return nil }
         if let m = proceduralMeshes[key] { return m }
-        let first = materials.count
-        for slot in r.materials {
-            materials.append(GPUMaterial(albedo: SIMD4(SIMD3(slot.baseColor.x, slot.baseColor.y, slot.baseColor.z), slot.metallic),
-                                         emission: SIMD4(slot.emission, slot.roughness),
-                                         params: SIMD4(1, 1, 0, 0),
-                                         textures: SIMD4(repeating: .max)))
-        }
-        if r.materials.isEmpty { _ = addMaterial(albedo: [0.7, 0.7, 0.7]) }
+        let first = addMaterialSlots(r.materials)
         let several = Set(r.triangleMaterial).count > 1
         let offsets: [UInt8]? = several ? r.triangleMaterial.map { UInt8(min(255, Int($0))) } : nil
         // Named by the cook's cache name (the asset, its values, the frame): the same name is the same triangles.

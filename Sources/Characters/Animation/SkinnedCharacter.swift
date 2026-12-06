@@ -65,6 +65,25 @@ package struct SkinnedCharacter: Equatable {
     }
 }
 
+extension GPUSkinVertex {
+    package init(rigidJoint: Int) {
+        self.init(joints: UInt32(rigidJoint), w0: 1, w1: 0, w2: 0)
+    }
+}
+
+extension SkinnedCharacter {
+    /// Cook-time mesh levels for a rigid assembly. UV/normal splits can share a topology ID, but
+    /// independently moving parts and material boundaries must have separate IDs.
+    package mutating func prepareRigidMesh(positionIDs: [Int32], vertexMaterials: [UInt8]) {
+        coarser = CharacterImporter.coarser(self, levels: CharacterLibrary.coarserLevels, positionIDs: positionIDs)
+        for k in coarser.indices {
+            let level = coarser[k]
+            coarser[k].materials = CharacterBase.triangleMaterials(level.indices, vertexMaterials, source: level.source)
+        }
+        (boundsMin, boundsMax) = CharacterImporter.bounds(of: self)
+    }
+}
+
 // MARK: - Posing on the CPU
 
 extension SkinnedCharacter {
@@ -721,10 +740,10 @@ enum CharacterImporter {
     /// Coarser levels of `character`'s mesh: each from the one before, with half its triangles (MeshSimplifier: edge
     /// collapses onto existing vertices, so a level's vertices are some of the full mesh's, with their weights).
     /// It stops where the simplifier does (at the mesh's borders and seams).
-    static func coarser(_ character: SkinnedCharacter, levels: Int) -> [SkinnedCharacter.Level] {
+    static func coarser(_ character: SkinnedCharacter, levels: Int, positionIDs: [Int32]? = nil) -> [SkinnedCharacter.Level] {
         // Topology by position: vertices split by a normal or a UV seam share one.
         var welded: [SIMD3<Float>: Int32] = [:]
-        let positionID = character.positions.map { p -> Int32 in
+        let positionID = positionIDs ?? character.positions.map { p -> Int32 in
             if let id = welded[p] { return id }
             welded[p] = Int32(welded.count)
             return Int32(welded.count - 1)

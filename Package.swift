@@ -120,11 +120,11 @@ let package = Package(
         ),
         // Procedural modelling: Houdini's geometry (points, vertices, primitives and the detail, with attributes of any
         // name and groups), the node networks that make it, their nodes and cooker, and procedural assets. On the
-        // modeller: its meshes and operations are what some nodes run. Putting an asset in a scene is the engine's,
+        // modeller for mesh operations and Characters for the joint rig and weighted human surface. Putting an asset in a scene is the engine's,
         // its network editor the Modeller's.
         .target(
             name: "Procedural",
-            dependencies: ["EngineCore", "Physics", "Modeling"],
+            dependencies: ["EngineCore", "Physics", "Modeling", "Characters"],
             path: "Sources/Procedural",
             swiftSettings: engineSettings
         ),

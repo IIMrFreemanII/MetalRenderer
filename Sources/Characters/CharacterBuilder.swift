@@ -106,9 +106,29 @@ enum MacroRig {
 /// moved toward the X Bot's), the skin carried by the joints it hangs on, normals made again, and the clips with their
 /// root's travel scaled to the new hips.
 package enum CharacterBuilder {
+    /// Names in the same order as the material indices of the character kit's triangles.
+    package static let surfaceNames = FaceParts.Material.allCases.map { String(describing: $0) }
+
+    /// An edited rest skeleton in model space. Each joint's scale acts on its own skin and on the
+    /// offsets to its children. The procedural modeller supplies the arrays in the kit's joint order.
+    package static func reshape(_ kit: CharacterKit, jointPositions: [SIMD3<Float>], scales: [SIMD3<Float>])
+        -> (joints: [SIMD3<Float>], positions: [SIMD3<Float>], normals: [SIMD3<Float>]) {
+        let (shape, joints) = reshapeRig(kit, jointPositions: jointPositions, scales: scales)
+        let surface = mesh(shape, base: kit.base.character, morphs: kit.morphs, bind: joints)
+        return (joints, surface.positions, surface.normals)
+    }
+
+    /// The same parent-first joint positions drive weighted skin and rigid mechanical assemblies.
+    package static func reshapeRig(_ kit: CharacterKit, jointPositions: [SIMD3<Float>], scales: [SIMD3<Float>])
+        -> (CharacterShape, [SIMD3<Float>]) {
+        let shape = CharacterShape(scales: scales.map { simd_float3x3(diagonal: $0) })
+        return (shape, bind(shape, base: kit.base.character, morphs: kit.morphs, rest: jointPositions))
+    }
+
     /// The new bind positions of every joint for `shape`.
-    package static func bind(_ shape: CharacterShape, base c: SkinnedCharacter, morphs: CharacterMorphs) -> [SIMD3<Float>] {
-        let old = CharacterBase.bindPositions(c)
+    package static func bind(_ shape: CharacterShape, base c: SkinnedCharacter, morphs: CharacterMorphs,
+                             rest: [SIMD3<Float>]? = nil) -> [SIMD3<Float>] {
+        let old = rest ?? CharacterBase.bindPositions(c)
         var out = old
         for (j, joint) in c.joints.enumerated() where joint.parent >= 0 {
             let p = joint.parent
@@ -330,16 +350,23 @@ package final class CharacterKit {
     package static let version: UInt32 = 16
     private static let magic: UInt32 = 0x4B43_474D   // "MGCK"
 
+    /// Disk caches of geometry derived from the shared rig follow the same source files and kit version.
+    package static let sharedSourceKey = cacheURL(in: CharacterLibrary.directory, options: .init()).lastPathComponent
+
+    private static func cacheURL(in directory: URL, options: CharacterBase.Options) -> URL {
+        let files = ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension.lowercased() == "fbx" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return CharacterLibrary.cacheURL(for: files, in: directory, prefix: "character-kit-\(Int(options.cell * 10000))",
+                                         version: version)
+    }
+
     package static func load(_ directory: URL = CharacterLibrary.directory, cache: Bool = true, options: CharacterBase.Options = .init()) -> CharacterKit? {
         let library = CharacterLibrary.load(directory, cache: cache)
         guard let male = library.characters.first(where: { $0.name == "Y Bot" }) ?? library.characters.first else { return nil }
         let female = library.characters.first { $0.name == "X Bot" }
         let clips = poseClips(male) + male.clips
         let start = CFAbsoluteTimeGetCurrent()
-        let files = ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [])
-            .filter { $0.pathExtension.lowercased() == "fbx" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
-        let url = CharacterLibrary.cacheURL(for: files, in: directory, prefix: "character-kit-\(Int(options.cell * 10000))",
-                                            version: version)
+        let url = cacheURL(in: directory, options: options)
         if cache, let (base, morphs, face) = try? read(url), base.character.joints.count == male.joints.count {
             print(String(format: "Character kit: from the cache in %.1f ms", (CFAbsoluteTimeGetCurrent() - start) * 1000))
             return CharacterKit(base: base, morphs: morphs, face: face, clips: clips)

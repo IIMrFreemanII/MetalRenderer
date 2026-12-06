@@ -15,7 +15,7 @@ below were measured on an M1 Max, which it ran on until October 2026; they say s
   * a **Misty hall** for the volumetric fog (see "Volumetric fog" below);
   * an **Open valley** for the sky and clouds (see "Sky and clouds" below);
   * a **Forest** of generated trees, bushes, ferns and grass on rolling ground (see "Generated plants" below);
-  * a **Crowd**: a square with thousands of animated characters, skinned on the GPU (see "Animated characters" below);
+  * a **Crowd**: a square with thousands of walking humanoid robots, skinned on the GPU (see "Animated characters" below);
   * a generated **City**, by day and at night: blocks of procedural buildings with glass windows and rooms behind them (see "Procedural city" below);
   * an **Open world**: hills, forest and cities without end, made around the camera as it moves, under a day that goes through dusk into a moonlit night (see "Open world" below).
 * **Glass:** window panes the camera sees through and sees reflections in, and that light passes tinted (see "Glass" below); solid glass that refracts.
@@ -404,9 +404,9 @@ I or ⌘I shows it (it reopens at launch if it was open at quit). Everything ref
 | Scene | Cornell room | Cornell room (5 objects, 2 moving, 3 lights), the stress test, the Gallery of glTF models in `Assets/`, or one of the light demos, the Misty hall and the Light lab (see below). Switching rebuilds the geometry and acceleration structures in the background, and picks that scene's fog and sky defaults (and resets the GI method to radiance cascades). Reset to Defaults also uses the current scene's. The gallery's first load builds its geometry and texture caches (about a minute for 11 models); later loads take seconds. |
 | Objects | 400 | Stress test: props in the building, about 60% of them moving at 400 (see "The stress test" below). Applied when you release the slider. |
 | Lights | 32 | Stress test: ceiling fixtures and lights that travel, 1 to 16384. Their total power stays the same, so the brightness barely changes; above 256 they also shrink. Night market: festoon bulbs, 4096 by default. |
-| Characters | 2048 | Crowd: how many characters stand, walk and run in the square, 1 to 131072. Applied when you release the slider. |
+| Characters | 2048 | Crowd: how many characters appear in the square, 1 to 131072. Applied when you release the slider. |
 | Poses | 64 | Crowd: how many poses the GPU animates each frame; every character shows one of them. More poses, fewer characters in step with each other. |
-| Detail level | 3 | Crowd: the mesh the poses are skinned at. 0 is the full mesh (about 50k triangles), each level has half the triangles of the one before (level 3: about 6.5k). |
+| Detail level | 3 | Crowd: the mesh the poses are skinned at. 0 uses the full mesh. At level 3 the service robot has 602 triangles and the articulated robot has 1,518. |
 | City seed | 1 | City: which city is built, 0 to 999 (the same setting as the plants' seed, `seed`). Applied when you release the slider, as the others below. |
 | City blocks | 4 × 4 | City: blocks along each side of the street grid, 1 to 10. |
 | Building style | Mixed districts | City: every style by district, or one of them everywhere (old town, residential blocks, warehouses, office towers, modern mid-rise). |
@@ -1288,7 +1288,10 @@ Before, on an M4 Max, the forest moving, 640×400 upscaled to 1920×1200 (`METAL
 
 ### Animated characters
 
-The **Crowd** scene fills a square with the characters in `Assets/Characters`: every `.fbx` file there is a character, and every `.fbx` in `Assets/Characters/Animations` is a clip all of them can play. The repository's are Mixamo's X Bot and Y Bot with two idles, a walk, a run and the muscles figure's dances, plus any clips a run asks for from the Mixamo library (below). Rows of characters walk and run along lanes at their clip's own speed, and others stand around.
+The **Crowd** scene defaults to the service robot and the articulated humanoid from `Assets/Procedural/builder-character.proc.json` and `builder-human.proc.json`. Each robot uses its builder’s armor, joints and material palette. At scene load, the robot’s cooked proportions determine its joint pivots and stride length. Both designs play `Assets/Characters/Animations/Walking.fbx` in shared pose slots with staggered phases. Lanes alternate between the two models.
+
+The **Characters** cast menu also offers the catalog’s generated people and the FBX mannequins. Set `cast=robots`, `cast=generated`, or `cast=library` in `METALRENDERER_SCENE` to select a cast. The mannequins load the characters in `Assets/Characters` and play the clips in its `Animations` folder, including idle, walk and run.
+
 
 * **Poses are animated, not characters.** Everything here is ray traced, so a deformed mesh is not something a vertex shader does to an instance: it needs vertices of its own and an acceleration structure around them. The crowd keeps a pool of *pose slots* (`Crowd.swift`). A slot is one character playing one clip, or a cross-fade of two, from some point of its loop. Each frame the GPU animates every slot once, and every character in the square is an ordinary instance of one slot's mesh. A frame's cost follows the number of slots, not of characters: 131072 characters on 64 slots cost what 64 poses cost, plus a larger top-level tree. Characters on the same slot move in step, which a few dozen slots per clip hide well; a character that must move on its own takes a slot to itself.
 * **A frame's work, all in compute** (`Shaders/Crowd.metal`, `CrowdSkinner.swift`):
@@ -1303,7 +1306,7 @@ The **Crowd** scene fills a square with the characters in `Assets/Characters`: e
   * The skeleton is matched by joint name (the files list the joints in different orders). Clips are retargeted to each character by its joints' rotations away from the bind pose, so X Bot, whose joint axes and bone lengths differ from Y Bot's, plays Y Bot's clips. A clip's travel is taken out and kept as its speed.
   * Coarser levels of the mesh come from `MeshSimplifier`, whose collapses keep a subset of the vertices, so skin weights carry over.
   * On this M1 Max the six files (12.6 MB) are read in 26 ms and retargeted in 2 ms; the levels of detail take 320 ms. All of it is then kept in one cache file, which loads in 3 ms.
-* **What it costs** (`METALRENDERER_BENCH=crowd`: M1 Max, 640×400 upscaled 3×, cascades GI, 2048 characters, 64 poses and detail level 3 unless the row says otherwise, the animation running; ms):
+* **What it costs** (`METALRENDERER_BENCH=crowd`: M1 Max, 640×400 upscaled 3×, cascades GI, 2048 FBX mannequins (`cast=library`), 64 poses and detail level 3 unless the row says otherwise, the animation running; ms):
 
   | Custom tracer (since removed) | skin | blas | tlas | trace | frame (Metal 3) | frame (Metal 4) |
   |---|---|---|---|---|---|---|
@@ -2572,6 +2575,192 @@ network of nodes makes, and every node can be changed at any time. The tab is la
 its look: the viewport (or the **Geometry Spreadsheet**) on the left; the **parameter pane** over the **network view**
 on the right.
 
+#### Building a mesh in Swift
+
+Use `ProcMeshBuilder` from `import Procedural` in a Swift script. A part is a handle to a named operation. Calling
+`then` adds the next operation, and using the same handle twice makes two branches. For example, this pair of blocks
+stays edge-to-edge when you change the width:
+
+```swift
+let mesh = ProcMeshBuilder()
+try mesh.control("width", value: .float(1), span: 0.2...3)
+let block = try mesh.node(.box, named: "block")
+    .expression("sizex", #"ch("../width")"#)
+let neighbour = try block.then(.transform, named: "neighbour")
+    .expression("tx", #"ch("../block/sizex")"#)
+let pair = try mesh.node(.merge, named: "pair", inputs: [block, neighbour])
+let graph = try mesh.build(output: pair)
+```
+
+`build(output:)` returns an editable `ProcGraph` snapshot. To revise an earlier step in Swift, call `set` or
+`expression` on its handle and build again. To change a saved instance, adjust an exposed control in the Object
+inspector. The cooker reuses unaffected branches. Use a Group Create node before a merge to keep a part selectable
+by name in later operations.
+
+For a drilled plate, use scalar controls directly as dimensions. Both expressions are evaluated whenever the graph cooks.
+
+```swift
+let mesh = ProcMeshBuilder()
+let thickness = try mesh.scalar("thickness", default: 0.35, span: 0.1...0.8)
+let diameter = try mesh.scalar("bore_diameter", default: 0.55, span: 0.2...1)
+let plate = try mesh.box("plate", width: 2, height: thickness, depth: 1.4)
+let bore = try mesh.cylinder("bore", radius: diameter / 2, height: thickness + 0.2)
+let drilled = try plate.subtracting(bore, named: "drill_plate")
+
+try thickness.set(0.6)
+try diameter.set(0.8)
+let graph = try mesh.build(output: drilled)
+```
+
+Use `merge(named:)` to collect parts in source order, including parts yielded by `for` and `if`.
+The [fence recipe](Tests/MetalRendererTests/Procedural/ProceduralAssetTests.swift) resamples one path for posts
+and sweeps two offset copies of the original path for rails. Changing `spacing` on a placed fence
+(for example, `proc:fence?spacing=0.75`) redistributes the posts. Editing the path moves all three branches.
+Regenerate the fence with `PROCEDURAL_DEMO=fence Tools/build.sh test --filter ProceduralAssetTests/testWriteDemo`.
+
+The [BotConcept blueprint](Assets/Characters/BotConcept/bot-dimensions.json) supplies the robot's neutral
+sections, assembly registration and joint centers. The [elevation profiles](Assets/Characters/BotConcept/blockout-elevations.json)
+locate its exterior edges in the front and side drawings. `ProcMeshBuilder.loft(_:sections:capped:)` joins
+corresponding points around successive sections. Start every section at the same landmark and wind it
+counterclockwise looking from the last section toward the first. Select **BotConcept blockout** in
+**Procedural showcase** to inspect the result. Its **height** control scales the shells and joint centers together.
+
+For a close-up, turn on **headOnly** in **Object Inspector** (⌥⌘I) and press **F** to frame the
+selection. Drag **headExplode** from 0 to 1 to lift the crown, pull the visor and sensor bar
+forward and slide the temple fittings outward along their shafts. Return it to 0 for the installed
+assembly. **headTurn** and **neckTilt** also work in the isolated view. The head includes all
+15 definitions from the part schedule, with paired pieces mirrored on their common head pivot.
+The visible light follows the curved stripe in the registered front and side drawings. Its slot
+rises toward each temple, and the crown lip follows the drawn brow above it. The four optics
+behind the visor stay at their dimensioned height of 1684 mm. The internal mounting tabs use
+the dimensioned crown-to-visor interface.
+The front of the collar skirt sits 2 mm above the installed shoulder deck. Its rear edge
+reaches the lower mounting height from the part schedule.
+
+Select the robot and open **Object Inspector** (⌥⌘I). Starting from neutral, drag **leftPinch** or
+**rightGrasp** from 0 to 1 to follow a measured gesture. Each side also exposes elbow, wrist, hip,
+knee, ankle and toe angles, three flexion angles per digit, and thumb opposition. The following
+Swift pose bends the left elbow, turns one finger segment, and closes the other hand.
+
+```swift
+let graph = try asset.botConceptPose(
+    [.limb(.left, .elbow): 70, .finger(.left, .index, .second): 40],
+    hands: [.right: .init(.grasp, progress: 1)])
+```
+
+Zero all manual finger angles and start with both gesture sliders at zero to reproduce the hand
+fixtures. The checker follows one gesture at a time. Independent angles can reach intersecting
+poses, including when all finger joints are set to their maxima. The toe-off floor fixture fixes
+the forefoot and lifts the heel. The inspector's toe control turns the toe relative to the foot.
+
+To regenerate the asset and check its front and side silhouettes, run the following from the repository root.
+The drawing checker uses Python with NumPy and Pillow.
+
+```sh
+mkdir -p /tmp/botconcept-blockout
+PROCEDURAL_DEMO=botconcept-blockout BOTCONCEPT_MESH=/tmp/botconcept-blockout/mesh.json \
+  Tools/build.sh test --filter BotConceptBlockoutTests
+python3 Tools/characters/check_botconcept.py --mesh /tmp/botconcept-blockout/mesh.json \
+  --blueprint Assets/Characters/BotConcept/bot-dimensions.json --out /tmp/botconcept-blockout --require-pass
+python3 Tools/characters/check_botconcept_head.py --mesh /tmp/botconcept-blockout/mesh.json \
+  --blueprint Assets/Characters/BotConcept/bot-dimensions.json --out /tmp/botconcept-blockout/head
+```
+
+Use the same neutral mesh to check joint travel and grip contacts. The motion checker builds its
+triangle-distance helper with a C++17 compiler. It bounds external shell separation between sampled
+positions and records the physical bearing seats at the sampled positions. The second checker
+measures fingertip contact and clearance against a 35 mm diameter cylinder.
+
+```sh
+python3 Tools/characters/check_botconcept_motion.py --mesh /tmp/botconcept-blockout/mesh.json \
+  --out /tmp/botconcept-blockout/motion.json --require-pass
+python3 Tools/characters/check_botconcept_hand.py --mesh /tmp/botconcept-blockout/mesh.json \
+  --preset-angles Assets/Characters/BotConcept/hand-poses.json \
+  --out /tmp/botconcept-blockout/contacts.json --require-pass
+```
+
+[Scripts/build-mesh.swift](Scripts/build-mesh.swift) contains three complete recipes. Run them from the repository
+root with the headless dev build:
+
+```sh
+Tools/build.sh
+for recipe in character human solid; do
+    METALRENDERER_BENCH=script METALRENDERER_SCRIPT=Scripts/build-mesh.swift \
+        METALRENDERER_SCRIPT_ARGS="$recipe" .build-dev/debug/MetalRenderer
+done
+```
+
+The script writes the assets in `Assets/Procedural`. In the Modeller's Procedural workspace, add one to a
+network from **Tab → Procedural Assets** and click the new node's blue display flag.
+Try widening `shoulder_width` to move the service robot's shoulders and arms, or changing
+`bore_diameter` to resize the hole through the plate. A scene can
+also place a variation directly, for example `proc:builder-solid?thickness=0.6&bore_diameter=0.8`.
+
+#### Changing a robot's proportions
+
+Both robots ship in the Procedural Assets menu. For **builder-character**, the compact service robot,
+the Swift recipe accepts `try serviceRobot(shoulderWidth: 1.0, legLength: 1.15)`. These dimensions are
+in metres and remain editable as `shoulder_width` and `leg_length` on a saved instance. Widening the
+torso carries the shoulder assemblies outward. Lengthening the legs stretches the pistons between the
+ankles, knees and hips, carrying the torso upward while the boots stay on the ground.
+
+**builder-human** is the articulated humanoid robot.
+Its eleven proportion controls are multipliers with a default of `1.0`. For example, set `upper_arm_length`
+to `1.25` to extend both upper arms by 25% along the rest pose's X axis. The elbow hubs move outward, carrying
+the forearms, wrists and fingers. Adjust `forearm_length` next to change the elbow-to-wrist distance independently.
+`thigh_length` and `shin_length` work similarly for the legs. **Plant Feet** on the Robot Body node keeps the
+lowest point on the floor. A scene can also place `proc:builder-human?upper_arm_length=1.25&shin_length=1.15`.
+
+In Swift, assemble a limb from its root outward. Attach the forearm at the elbow and the hand at the wrist.
+On the leg, the shin starts at the knee and the foot starts at the ankle. These shared multipliers supply the defaults for both sides.
+
+```swift
+import Procedural
+
+let builder = ProcMeshBuilder()
+let body = try builder.humanoidRobot { robot in
+    robot.upperArm = .init(length: 1.2)
+        .attaching(forearm: .init(length: 0.9))
+        .attaching(hand: .init(size: 1.1))
+    robot.thigh = .init(length: 1.15)
+        .attaching(shin: .init(length: 1.05))
+        .attaching(foot: .init(size: 1.2))
+}
+let asset = try ProcAsset(name: "Humanoid", graph: builder.build(output: body))
+
+let mesh = try asset.cookHumanoid { robot in
+    robot.upperArm.forearm.hand.size = 0.95
+    robot.thigh.shin.length = 1.25
+}.rendered
+```
+
+Use `left` or `right` to edit one side of this robot. Side names follow the robot's own left and right.
+For example, this variation lengthens the right elbow-to-wrist segment by 30% relative to its rest length
+and scales the hand and fingers around the new wrist.
+
+```swift
+let variant = try asset.cookHumanoid { robot in
+    robot.right.upperArm.forearm.length = 1.30
+    robot.right.upperArm.forearm.hand.size = 1.25
+}.rendered
+```
+
+The same paths work inside `builder.humanoidRobot` when authoring an asset. Use `robot.left.thigh`
+or `robot.right.thigh` for leg attachments. Each side inherits the shared measurements until you override
+an individual field. Set that field to its current shared value to make it inherit again.
+
+Each child follows its parent's endpoint. Lengthening a shin carries the ankle and foot with it, and **Plant Feet**
+places the resized robot back on the floor. The pelvis also connects the torso and thighs. For example,
+`robot.pelvis.torso.neck.head.size` sets the head size, and `robot.pelvis.torso.shoulders.width` sets the shoulder width.
+`robot.upperArm` and `robot.thigh` give direct access to the same limbs in that hierarchy.
+
+Inside the asset, **Human Rest Skeleton** reads the character kit from `Assets/Characters`. Each Attribute Create
+node changes the `scale` of one named joint group. **Robot Body** resolves the new joint positions from hips to
+extremities and builds mechanical parts between them. Its geometry spreadsheet exposes each face's assembly
+in the primitive `part` attribute and final joint positions in detail attributes such as `joint_LeftHand`.
+
+#### Working with the network
+
 - **Networks.** *New Network* gives the active object one (a box), *Add Procedural Object* a new object (`geo1`) with
   one. Nodes flow top to bottom: inputs on top, the output below, a click on the right end's blue strip sets the
   **display** flag (what the object shows; Option-click: render), the pink strip **template** (drawn as grey wires
@@ -2664,6 +2853,10 @@ on the right.
   and up, pscale, scale). Saved assets reload in the dev build. The **Procedural (assets)** scene
   (`METALRENDERER_SCENE=procedural`) shows the demo's: a rock field (scatter → random orient and pscale → `instance`
   rocks), a fence swept along a curve, L-system bushes of three seeds, a big rock with its own size.
+- **Procedural showcase** in the Scene picker puts all 33 furniture recipes, the service and humanoid robots, the BotConcept blockout, the drilled plate, bush,
+  fence, rock and rock field on one stage. Click an exhibit to inspect it, then press **F** for a closer view. Furniture shows its recipe dimensions,
+  seed and clutter. The procedural assets expose their editable parameters. Open **Object Inspector** with
+  Option-Cmd-I if the panel was closed. The scene is also available as `METALRENDERER_SCENE=proceduralshowcase`.
 - **A placed copy's values.** The main window's **Object** inspector (*Object Inspector*, Option-Cmd-I; it shows
   itself when a `proc:` copy is clicked, unless it was closed) lists the selected object of the scene's file and, for a
   procedural asset, the parameters it promotes: this copy's values in bold with a button back to the asset's default,

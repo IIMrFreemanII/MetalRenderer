@@ -644,7 +644,7 @@ package final class Scene {
         if let building { building(self) } else if let check = settings.lightCheck { buildLightCheck(check) } else {
         settings.kind.definition.build(self)
         // What was placed by hand (Assets/Scenes/<scene>.scene), on what the builder made.
-        if let file = SceneFile(settings.kind) { place(file) }
+        if let file = SceneFile.placements(for: settings.kind) { place(file) }
         behaviour = settings.kind.definition.behaviour?(self)
         while !openTags.isEmpty { endObject() }   // (the builder's last section, and anything it left open)
         applyMaterialAssignments()

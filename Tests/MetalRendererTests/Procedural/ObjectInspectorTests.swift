@@ -1,4 +1,5 @@
 import AppKit
+import Buildings
 import SwiftUI
 import XCTest
 import simd
@@ -101,6 +102,35 @@ final class ObjectInspectorTests: XCTestCase {
         XCTAssertTrue(model.rows.isEmpty)
     }
 
+    func testSwitchBetweenFurnitureAndProceduralAssets() throws {
+        let host = Host()
+        let model = ObjectInspectorModel(host: host, folder: folder)
+        var showsRecipe: [Bool] = []
+        model.onSelect = { _ in showsRecipe.append(model.hasRecipe) }
+        defer { model.onSelect = nil }
+
+        let sofa = FurniturePreset(.sofa)
+        host.select(0, sofa.asset, name: "Sofa")
+        let selected = try XCTUnwrap(model.furniture)
+        XCTAssertEqual(selected.kind, .sofa)
+        XCTAssertEqual(selected.width, sofa.width)
+        XCTAssertEqual(selected.depth, sofa.depth)
+        XCTAssertEqual(selected.seed, sofa.seed)
+        XCTAssertEqual(selected.clutter, sofa.clutter)
+        XCTAssertTrue(model.rows.isEmpty)
+
+        host.select(1, "proc:fence?seed=7")
+        XCTAssertNil(model.furniture)
+        XCTAssertEqual(model.rows.first { $0.id == "seed" }?.value, .int(7))
+        host.select(2, FurniturePreset(.wardrobe).asset, name: "Wardrobe")
+        XCTAssertEqual(model.furniture?.kind, .wardrobe)
+        XCTAssertNil(model.reference)
+        XCTAssertNil(model.asset)
+        host.select(3, "prefab:box", name: "Box")
+        XCTAssertNil(model.furniture)
+        XCTAssertEqual(showsRecipe, [true, true, true, false])
+    }
+
     /// A save of the asset (the Modeller's) is read again: another interface shows.
     func testAssetSavedAgain() throws {
         let host = Host()
@@ -137,5 +167,7 @@ final class ObjectInspectorTests: XCTestCase {
         try shoot("2-fence")
         host.select(0, "prefab:box", name: "Crate")
         try shoot("3-box")
+        host.select(4, FurniturePreset(.sofa).asset, name: "Sofa")
+        try shoot("4-sofa")
     }
 }

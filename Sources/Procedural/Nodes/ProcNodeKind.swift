@@ -5,9 +5,9 @@ import simd
 /// (ProcNodeKind+Cook.swift) makes its geometry.
 package enum ProcNodeKind: String, Codable, CaseIterable, Identifiable {
     // Generate
-    case box, grid, sphere, tube, torus, circle, line, add, file
+    case box, grid, sphere, tube, torus, circle, line, add, file, humanrest, humanskin, robotbody
     // Transform & combine
-    case transform, merge, copyxform, mirror
+    case transform, rigidjoint, merge, copyxform, mirror
     // Polygon
     case polyextrude, subdivide, boolean, polybevel, polyreduce, divide, fuse, clean, facet, normal, reverse, smooth,
          thicken, uvunwrap
@@ -17,7 +17,7 @@ package enum ProcNodeKind: String, Codable, CaseIterable, Identifiable {
     // Scatter & copy
     case scatter, copytopoints, attribtransfer, ray, pointjitter, voronoifracture
     // Curve
-    case curve, resample, sweep, revolve, polywire, carve, ends, lsystem
+    case curve, resample, sweep, loft, revolve, polywire, carve, ends, lsystem
     // Group
     case groupcreate, blast
     // Utility
@@ -44,6 +44,17 @@ package enum ProcNodeKind: String, Codable, CaseIterable, Identifiable {
         let pointsOrPrims = P.menu("grouptype", "Group Type", ["primitives", "points"])
         switch self {
         // MARK: Generate
+        case .humanrest:
+            return ProcNodeSpec("Human Rest Skeleton", .generate, "humanrest", symbol: "figure.stand",
+                                "The character kit's rest joints and bones, with named point groups and a unit scale on each joint.")
+        case .humanskin:
+            return ProcNodeSpec("Human Skin", .generate, "humanskin", symbol: "figure.arms.open", inputs: ["Human Joints"],
+                                params: [P.bool("ground", "Plant Feet", true)],
+                                "Propagates joint scales from parent to child and deforms the detailed human surface with its skin weights.")
+        case .robotbody:
+            return ProcNodeSpec("Robot Body", .generate, "robotbody", symbol: "gearshape.2", inputs: ["Humanoid Joints"],
+                                params: [P.bool("ground", "Plant Feet", true)] + RobotLimbPart.parameters,
+                                "Builds armor, servos and mechanical digits between the scaled joints of a humanoid skeleton.")
         case .box:
             return ProcNodeSpec("Box", .generate, "box", symbol: "cube", params: [
                 P.vec3("size", "Size", [1, 1, 1]), center, P.float("scale", "Uniform Scale", 1, 0...10),
@@ -101,6 +112,11 @@ package enum ProcNodeKind: String, Codable, CaseIterable, Identifiable {
                 P.vec3("t", "Translate", .zero), P.vec3("r", "Rotate", .zero), P.vec3("s", "Scale", [1, 1, 1]),
                 P.vec3("p", "Pivot", .zero), P.float("scale", "Uniform Scale", 1, 0...10), P.bool("invert", "Invert", false),
             ], "Moves, rotates and scales the geometry (or a group of it); normals and up vectors turn with it.")
+        case .rigidjoint:
+            return ProcNodeSpec("Rigid Joint", .transform, "rigidjoint", symbol: "rotate.3d", inputs: ["Geometry"], params: [
+                P.text("joint", "Pivot Bone"), P.text("owners", "Moving Bones"),
+                P.vec3("rotate", "Rotation (Degrees)", .zero),
+            ], "Rotates rigid parts and descendant pivots around a joint. Moving Bones lists space-separated primitive bone names.")
         case .merge:
             return ProcNodeSpec("Merge", .transform, "merge", symbol: "arrow.triangle.merge", inputs: ["Geometry"], multiInput: true,
                                 params: [], "All its inputs' geometry as one, their attributes joined.")
@@ -310,6 +326,13 @@ package enum ProcNodeKind: String, Codable, CaseIterable, Identifiable {
                 P.vec3("up", "Up", [0, 1, 0]), P.bool("endcaps", "End Caps", true), P.bool("polygonsasbackbones", "Polygons as Backbones", false),
                 P.bool("computeuvs", "Compute UVs", true, folder: "UVs"), P.vec2("uvscale", "UV Scale", [1, 1], folder: "UVs"),
             ], "A cross-section (a tube, a square, a ribbon or the second input's curve) swept along each curve, carried along it without twisting.")
+        case .loft:
+            return ProcNodeSpec("Loft", .curve, "loft", symbol: "square.stack.3d.up", params: [
+                P("points", "Section Points", .points([[-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0, -0.5], [-0.5, 0, -0.5],
+                                                      [-0.3, 1, 0.4], [0.3, 1, 0.4], [0.3, 1, -0.4], [-0.3, 1, -0.4]]), .points),
+                P.int("columns", "Points per Section", 4, 3...128), P.bool("caps", "End Caps", true),
+                P.bool("stripcaps", "Pair Outer and Inner Edges", false),
+            ], "Joins matching samples on successive closed sections. Store each perimeter counterclockwise as viewed from the last section.")
         case .revolve:
             return ProcNodeSpec("Revolve", .curve, "revolve", symbol: "rotate.3d", inputs: ["Curves"], params: [
                 P.vec3("origin", "Origin", .zero), P.vec3("dir", "Axis", [0, 1, 0]), P.int("divs", "Divisions", 24, 3...128),

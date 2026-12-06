@@ -6,20 +6,26 @@ import simd
 /// Model assets (the Modeller's, `Assets/Models/<slug>.mrmesh`) in a scene: what a scene file's `mesh:<slug>` object
 /// places, and a scene's meshes taken out again to edit.
 extension Scene {
+    /// Install an authored palette contiguously so a triangle can address its slot relative to the instance.
+    package func addMaterialSlots(_ slots: [MaterialSlot]) -> Int {
+        let first = materials.count
+        for slot in slots {
+            materials.append(GPUMaterial(albedo: SIMD4(SIMD3(slot.baseColor.x, slot.baseColor.y, slot.baseColor.z), slot.metallic),
+                                         emission: SIMD4(slot.emission, slot.roughness),
+                                         params: SIMD4(1, 1, 0, 0),
+                                         textures: SIMD4(repeating: .max)))
+        }
+        if slots.isEmpty { _ = addMaterial(albedo: [0.7, 0.7, 0.7]) }
+        return first
+    }
+
     /// The asset's rendered mesh at `transform`, with its materials (or `material` in their place).
     package func addModelAsset(_ slug: String, transform: float4x4, material override: Int? = nil) {
         guard let url = ModelStore.url(slug), let r = ModelAsset.readRendered(url), r.triangleCount > 0 else {
             print("Scene file: no model asset \(slug)")
             return
         }
-        let first = materials.count
-        for slot in r.materials {
-            materials.append(GPUMaterial(albedo: SIMD4(SIMD3(slot.baseColor.x, slot.baseColor.y, slot.baseColor.z), slot.metallic),
-                                         emission: SIMD4(slot.emission, slot.roughness),
-                                         params: SIMD4(1, 1, 0, 0),
-                                         textures: SIMD4(repeating: .max)))
-        }
-        if r.materials.isEmpty { _ = addMaterial(albedo: [0.7, 0.7, 0.7]) }
+        let first = addMaterialSlots(r.materials)
         let several = Set(r.triangleMaterial).count > 1
         let offsets: [UInt8]? = several ? r.triangleMaterial.map { UInt8(min(255, Int($0))) } : nil
         let mesh = addMesh((r.positions, r.normals, r.indices), uvs: r.uvs, materials: offsets, name: "mesh:\(slug)", label: slug)
