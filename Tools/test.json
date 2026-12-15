@@ -1,0 +1,33 @@
+{
+  "split": "*",
+  "swiftArgs": [
+    "--scratch-path",
+    ".build-dev",
+    "-Xswiftc",
+    "-O",
+    "-Xswiftc",
+    "-driver-batch-count",
+    "-Xswiftc",
+    "80",
+    "-Xcxx",
+    "-O2"
+  ],
+  "before": [
+    [
+      "python3",
+      "Tools/modules/inlinable.py",
+      ".build-dev"
+    ]
+  ],
+  "//together": "These classes write UserDefaults.standard, which every xctest process shares through cfprefsd (MetalRenderer has no defaults-suite variable): SettingsTableTests sets and restores the 'renderSettings' key (SettingsStore.load/save), BuildingEditorTests saves and clears the 'buildingDraft' key (BuildingStore.saveDraft/loadDraft, a model made with draft: true). One process runs them one after another. The other editor tests build their models with draft: false and never touch defaults; ModelingEditorTests and ProceduralEditorTests (ModelingModel) and DayClockTests (DayBar) only read keys that no test writes.",
+  "together": [
+    "MetalRendererTests.SettingsTableTests",
+    "MetalRendererTests.BuildingEditorTests"
+  ],
+  "alone": [
+    "MetalRendererTests.CarTests",
+    "MetalRendererTests.PainterUnwrapTests",
+    "MetalRendererTests.RealismTests"
+  ],
+  "//alone": "Tests with wall-clock bounds, which fail when every core is busy and pass alone: CarTests steps a car on a thread against frame times and checks smoothness; PainterUnwrapTests unwraps 50k triangles in under 1.5 s; RealismTests remakes a workshop scene in under 1.2 s."
+}
