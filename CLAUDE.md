@@ -33,6 +33,18 @@ Plan and build them with the `data-oriented` skill (`.claude/skills/data-oriente
 things is written in the fast subset of Swift and proven with a profile and `Tools/perf/hotcalls.py`; the rest stays
 plain Swift.
 
+## Build and test
+
+Tests run through `python3 Tools/test.py`, in parallel: the whole suite is `python3 Tools/test.py`, the related
+tests `python3 Tools/test.py <Target>` or `<Target>.<Class> …`, golden images are re-recorded with
+`RECORD_SNAPSHOTS=1 python3 Tools/test.py <the tests>`. It builds in `.build-dev` with the dev build's flags and runs
+`Tools/modules/inlinable.py` first (both in `Tools/test.json`). `Tools/test.py` is MetalGraphics' runner, kept identical
+to `../MetalGraphics/Tools/test.py` by that repo's `Tools/test-consumers.py`, so it is copied, never edited.
+`Tools/build.sh test --filter <Target>.<Class>` remains for a single class. MetalRenderer has no preferences-suite
+variable, so the classes that write `UserDefaults.standard` run together in one process (`together` in `Tools/test.json`);
+tests with wall-clock bounds (`CarTests`, `PainterUnwrapTests`, `RealismTests`) run alone after the parallel shards
+(`alone`): with every core busy they fail. A new test that times itself goes there too.
+
 ## Delegation
 
 Work beyond a small edit is planned in the main session and implemented by the `implementer-fast` (Haiku) and
