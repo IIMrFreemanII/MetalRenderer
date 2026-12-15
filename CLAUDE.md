@@ -45,6 +45,19 @@ variable, so the classes that write `UserDefaults.standard` run together in one 
 tests with wall-clock bounds (`CarTests`, `PainterUnwrapTests`, `RealismTests`) run alone after the parallel shards
 (`alone`): with every core busy they fail. A new test that times itself goes there too.
 
+Run what a change can break: the test classes in the feature's folder of `Tests/MetalRendererTests`
+(`python3 Tools/test.py MetalRendererTests.<Class> …`, a class per file there; a prefix such as
+`MetalRendererTests.Car` selects every class starting with it), plus those of the modules that
+use the changed code. The whole suite once before finishing a feature. A live check (the
+`offscreen` skill, a headless app through `app-control`) only for a visual change or what the
+tests cannot reach. A new test is run against the old code (red, then green) only when the bug
+is subtle. There is no CI: name in the summary what was not run.
+
+The `metalrenderer` MCP server does not speak the automation contract (`launch`, `command`,
+`inspect`, `perf`, `audit`) that MetalGraphics' `Tools/coverage.py` drives, so this project has no
+coverage check yet; a new user action still gets its typed tool or script command, a line in the
+`app-control` skill and a test.
+
 ## Delegation
 
 Work beyond a small edit is planned in the main session and implemented by the `implementer-fast` (Haiku) and
